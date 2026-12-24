@@ -1,24 +1,53 @@
 # Twiggy Genie design reference
 
-## Amit’s direction
+## Amit's direction
 
-“Need design like a 10years ex designer”
+"Need design like a 10years ex designer" · "extract designs of good apps like
+eat cliv" (EatClub) · "I need compact and clean design. No ai slop casual
+design!" · "tell it to extract Ui of best food apps… Check blinkit, Zomato,
+swiggy, Eatclub all!"
 
-“Can you extract designs of good apps like eat cliv”
+## Rejection record (24 Dec 2026)
 
-“I need compact and clean design. No ai slop casual design!”
+Amit tested the first compact redesign on his phone and rejected it:
+**"Bull shit design!"** He was right. Diagnosis: giant rounded container card
+floating on beige, eight big beige tiles with thin line icons, oversized hero
+heading, coupon strip and chips clipped at the right edge, washed-out send
+button, and zero food imagery. Root cause: patterns were extracted as text but
+applied as beige minimalism, and "no fake food photos" was over-applied into
+no photos at all. Real food apps are photo-led.
 
-## Patterns from the supplied public-page and app-listing notes
+## Measured extraction (Blinkit, Zomato, Swiggy, EatClub)
 
-| App | Pattern and purpose |
+Studied from public web UIs, public app screenshots, and publicly served CSS
+tokens. Reference downloads were kept outside the repo and deleted after use.
+Patterns are implemented in our own original code and identity — no copied
+code, logos, photos, assets, or branding.
+
+| App | Measured patterns |
 | --- | --- |
-| EatClub (primary) | Curated brand and category tiles, combos and short navigation narrow the choice. A flat discount, zero delivery, packaging and platform fees and a 15–25 minute promise put value upfront. A prominent cart bar shows savings. |
-| Swiggy | A flat white canvas and one orange accent let bold names, green star rating pills, time and cuisine tags carry each restaurant decision. A dashed rule separates the offer. Filter rails, square diet marks, clear prices and prominent ADD buttons speed up selection. |
-| Zomato | Collections, veg mode and filters for sort, fast delivery, veg and offers narrow results. Distinct card sections separate trust and bestseller labels from prices and ADD. Tracking pairs a status headline with an honest estimate such as “33 mins · On Time”. |
-| EatSure | Breakfast, lunch, snacks and dinner guide a multi-brand food court. Consistent colour and simple steps make a single order easy to follow. |
+| Blinkit | Okra type, most text 12–14px, section titles 18px/800. Dense grid, 12–16px gutters. Category tiles ~88x90, radius 12. ADD button 66x32, pale-green fill, 1px green border, radius 6, 13px semibold. Grays #666/#828282/#999, borders #e8e8e8, white canvas. Header = delivery ETA + location, then search, category tabs, shelves. Solid cart bar at bottom. |
+| Swiggy | White canvas, ink #282c3f, muted #686b78, border #e9e9eb, one orange accent, green rating pill. Restaurant card: 16:10 photo, dark bottom scrim with bold white offer, name 17–18px/800, rating pill with star, 13px time/cuisine meta, dashed offer footer. "What's on your mind?" circular photo rail (~56–64px, 12px label). Filter chips ~32px, horizontal scroll. Dish: square photo radius ~12, ADD overlapping photo bottom-right, veg/non-veg square marks, bold price. |
+| Zomato | Ink #1c1c1c, bg #f8f8f8, rating green #267e3e, type scale 12/13/14/16/18/20, radius 6–8 controls / ~12 images. Circular "inspiration" photo rail, top-brands rail, restaurant cards with offer badge on photo, name bold + green rating pill right, cuisine/cost/time meta row. Partially-hidden chips signal scroll. |
+| EatClub | Mulish, type 12/14/16/20/24, ink #0c0d0d, radius 10–12. Curated brand photo cards with badge overlay, flat offer stated upfront in a bold strip, cart bar with total + savings, short navigation, mood entry points, value anchors (meals from ₹99). |
 
-## Twiggy choices
+## Twiggy system (adopted)
 
-- **Adopt** compact white cards with hairline borders, DM Sans, bold names and prices, green rating pills, prominent delivery times, veg and non-veg marks on each dish, a craving rail and category tiles. Show the cart total and savings together so users can compare cost quickly.
-- **Adapt** brand tiles into cuisine searches and send cravings directly through chat. Use Lucide icons or flat cuisine-tinted initials where photos are unavailable. A single strip lists TWIGGY50, FREEDEL and FIRSTORDER using the [coupon rules](domain-rules.md). Use actual delivery estimates and respect the single-restaurant cart.
-- **Reject** photo scrims, invented food photos, gradients, glass effects, oversized shadows, rotating banners, emoji and decorative illustrations. They compete with the food choices and push actions down the screen.
+- White canvas, ink #1c1917, muted #78716c, border #e7e5e4, our burnt-orange
+  accent #c2410c, rating/veg green #15803d. DM Sans. 16px mobile gutters.
+- Mobile-first full-bleed: compact header with delivery location, black offer
+  strip (fully visible, wraps — never clipped), circular cuisine photo rail,
+  craving chips with fade-edge scroll affordance, photo-led restaurant feed.
+- Section titles 17px/700, restaurant name 16px/700, meta 12–13px, chips 32px,
+  category circles 64px, restaurant image 16:10 radius 12, dish thumb 104px
+  square with overlapping ADD. Hairline borders, minimal shadow.
+- Composer sticky at bottom above the ink cart bar; solid orange send button.
+- Reject: beige tile grids, line-icon category tiles, hero headings, floating
+  container cards, gradients/blobs, emoji icons, playful copy, clipped strips.
+
+## Photography
+
+Food photos are Unsplash CDN images (`images.unsplash.com`), mapped by
+cuisine/dish keyword in `frontend/genie/src/lib/food-images.ts`, each URL
+verified to load. Unsplash License: free to use; attribution appreciated —
+photos via Unsplash contributors. No EatClub/Swiggy/Zomato/Blinkit assets.

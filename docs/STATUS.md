@@ -19,6 +19,7 @@ Twiggy Genie is implemented and **deployed live**: Genie on Vercel at https://tw
 
 | Area | Evidence |
 |---|---|
+| Design redo (24 Dec) | Amit rejected the beige-tile redesign on his phone ("Bull shit design!"). Blinkit, Zomato, Swiggy and EatClub were re-studied with measurements (reference downloads kept outside the repo and deleted; see [design reference](design-reference.md)). Genie is now mobile-first full-bleed white, photo-led (Unsplash, cuisine-matched), circular category rail, black offer strip, sticky composer above ink cart bar. Verified with true 390x844 emulation and 1440 desktop screenshots against the live backend; lint and webpack build pass (one pre-existing PostCSS warning). |
 | Genie screens | Local webpack build and lint passed with the existing PostCSS warning. Chrome at 390 and 1440 px checked login, both connector session states, cart, address selection, checkout and tracking with simulated responses. The 48 px bar cleared the composer, including at 844 × 390. Hosted review is pending. |
 | Catalog and cart | Chrome at 390 and 1440 px passed with mocked agent and MCP responses. Long names, expanded JSON, menu, add, retry, quantities, coupons, delivery progress, removal and checkout opening fit both layouts. Lint passed with the existing PostCSS warning and the webpack build passed. |
 | Backend suites | Craving search pass: 29 REST (sample catalog and isolated SQLite), four MCP and 12 agent tests passed. |
