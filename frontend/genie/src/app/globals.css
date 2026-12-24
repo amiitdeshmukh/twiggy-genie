@@ -2,20 +2,26 @@
 
 @theme inline {
   --font-sans: "DM Sans Variable", Arial, sans-serif;
-  --color-background: #faf6f0;
-  --color-foreground: #251b16;
-  --color-card: #fffdfa;
+  --color-background: #f8f7f4;
+  --color-foreground: #241f1b;
+  --color-card: #fff;
   --color-primary: #bc461c;
-  --color-primary-foreground: #fffdfa;
-  --color-muted: #f6eee5;
-  --color-muted-foreground: #6e6056;
-  --color-accent: #f7e8da;
+  --color-primary-foreground: #fff;
+  --color-muted: #f5f3ef;
+  --color-muted-foreground: #6b635c;
+  --color-accent: #fceee6;
   --color-accent-foreground: #8f3618;
-  --color-border: #eae0d5;
-  --color-input: #ded1c4;
+  --color-border: #e7e3dd;
+  --color-input: #d8d2ca;
   --color-ring: #bc461c;
   --color-destructive: #a13224;
-  --shadow-card: 0 2px 4px #361c1005, 0 14px 44px #361c100a;
+  --color-rating: #19743b;
+  --color-rating-soft: #eaf6ed;
+  --color-amber: #995c08;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+  --radius-2xl: 12px;
+  --shadow-card: none;
 }
 
 @layer base {
@@ -24,9 +30,8 @@
   ::selection { @apply bg-accent text-accent-foreground; }
 }
 
-.plate-art {
-  background: radial-gradient(circle at 48% 44%, #d76030, transparent 65%), #a43917;
-}
+/* Retire with the login artwork. */
+.plate-art { background: var(--color-primary); }
 
 .cart-sheet {
   inset: auto 0 0;

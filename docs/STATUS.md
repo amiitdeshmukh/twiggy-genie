@@ -15,6 +15,8 @@ Twiggy Genie is implemented and **deployed live**: Genie on Vercel at https://tw
 
 ## Verified locally
 
+[Genie shell and chat](design-reference.md) passed local Chrome layout checks at 320, 390, 1024 and 1440 px with mocked chat and cart responses. Visual review is pending.
+
 | Area | Evidence |
 |---|---|
 | Backend suites | Craving search pass: 29 REST (sample catalog and isolated SQLite), four MCP and 12 agent tests passed. |

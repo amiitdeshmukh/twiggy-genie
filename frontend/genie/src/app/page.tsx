@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { LogOut, Plug } from "lucide-react";
+import { LogOut, Plug, Utensils } from "lucide-react";
 import { useState } from "react";
 import { CartPanel } from "@/components/cart-panel";
 import { Checkout } from "@/components/checkout";
-import { Login, Wordmark } from "@/components/login";
+import { Login } from "@/components/login";
 import { OrderTracking } from "@/components/order-tracking";
 import { Button } from "@/components/ui/button";
 import { Chat } from "@/components/chat";
@@ -26,25 +26,30 @@ function Shell({ session, onExpired }: { session: Session; onExpired: () => void
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="border-b border-border bg-card">
-        <div className="mx-auto flex h-16 max-w-[90rem] items-center justify-between px-4 sm:px-8">
-          <Wordmark />
-          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-            <Link href="/connect" className="flex shrink-0 items-center gap-1.5 rounded-xl px-2 py-2 text-sm font-medium text-accent-foreground hover:bg-accent">
-              <Plug size={16} aria-hidden />Connect
+      <header className="h-13 border-b border-border bg-card">
+        <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-2 px-3 sm:px-4">
+          <div className="flex shrink-0 items-center gap-2 text-[15px] font-semibold tracking-tight">
+            <span className="grid size-7 place-items-center rounded-lg bg-primary text-primary-foreground">
+              <Utensils size={16} aria-hidden />
+            </span>
+            Twiggy Genie
+          </div>
+          <div className="flex min-w-0 items-center gap-1 text-[13px] font-medium sm:gap-2">
+            <Link href="/connect" className="flex h-8 shrink-0 items-center gap-1 rounded-lg px-1.5 hover:bg-muted">
+              <Plug size={14} aria-hidden />Connect
             </Link>
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-sm font-bold text-accent-foreground">
+            <span title={session.user.name} className="grid size-7 shrink-0 place-items-center rounded-full bg-muted text-xs font-semibold">
               {firstName[0]?.toUpperCase()}
             </span>
-            <span className="hidden truncate text-sm font-medium sm:block sm:max-w-48">{session.user.name}</span>
-            <Button variant="ghost" size="icon" aria-label="Log out" title="Log out" onClick={logout}>
+            <span className="hidden max-w-48 truncate min-[380px]:block">{firstName}</span>
+            <Button variant="ghost" size="icon-sm" className="rounded-lg text-muted-foreground" aria-label="Log out" title="Log out" onClick={logout}>
               <LogOut />
             </Button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto grid w-full max-w-[90rem] flex-1 gap-5 px-4 pt-4 pb-24 sm:px-8 sm:pt-7 lg:grid-cols-[minmax(0,1fr)_23rem] lg:pb-7">
+      <main className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 gap-4 p-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:grid-cols-[minmax(0,1fr)_22rem] lg:pb-4">
         <Chat firstName={firstName} token={session.token} onExpired={onExpired}
           onCartChange={refreshCart} onTrack={(id, placed) => {
             if (!checkout) openTracking(id, placed);
