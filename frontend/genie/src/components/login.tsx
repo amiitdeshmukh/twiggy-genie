@@ -48,7 +48,7 @@ export function Login({ onLogin }: { onLogin: (session: Session) => void }) {
   }
 
   return (
-    <main className="grid min-h-dvh place-items-center px-4 py-6 sm:px-8 sm:py-10">
+    <main className="flex min-h-dvh items-center justify-center px-4 py-6 sm:px-8 sm:py-10">
       <div className="grid w-full min-w-0 max-w-5xl overflow-hidden rounded-3xl border border-border bg-card shadow-card md:grid-cols-[1.05fr_1fr]">
         <div className="plate-art relative hidden min-h-[36rem] place-items-center overflow-hidden text-white md:grid" aria-hidden>
           <div className="absolute size-[28rem] rounded-full border border-white/15" />
