@@ -27,6 +27,7 @@ class AgentTests(unittest.TestCase):
             "list_addresses": {"addresses": [{"id": "A001", "label": "Home", "line": "Demo Lane"}]},
             "place_order": {"id": "ORD123", "totals": {"total": 250}},
             "add_to_cart": {"items": [{"id": "D0123", "name": "Dal Rice", "qty": 1}], "totals": {"total": 250}},
+            "apply_coupon": {"items": [{"qty": 1}], "totals": {"total": 200}},
         }
 
         async def invoke(request):
@@ -88,7 +89,7 @@ class AgentTests(unittest.TestCase):
             ("something sweet in Pune", {"q": "pune", "cuisine": "Desserts"}),
             ("cheap veg biryani", {"veg": True, "cuisine": "Biryani", "sort": "price_low"}),
             ("quick delivery non-veg", {"sort": "delivery_time", "max_delivery_mins": 35}),
-            ("pure veg under ₹300", {"veg": True, "sort": "price_low", "budget": 300}),
+            ("pure veg under ₹300", {"veg": True, "budget": 300}),
         ]:
             with self.subTest(message=message):
                 self.assertEqual(intent(message), ("search_restaurants", args))
@@ -185,10 +186,10 @@ class AgentTests(unittest.TestCase):
             ("Can you orderbiryani for me?", {"cuisine": "Biryani"}),
             ("order biryani for me", {"cuisine": "Biryani"}),
             ("biriyani pls", {"cuisine": "Biryani"}),
-            ("biryani under 300", {"cuisine": "Biryani", "budget": 300, "sort": "price_low"}),
+            ("biryani under 300", {"cuisine": "Biryani", "budget": 300}),
             ("veg dinner for 2", {"cuisine": "North Indian", "veg": True, "meal": "dinner", "people": 2}),
             ("spicy chinese", {"cuisine": "Chinese"}),
-            ("healthy lunch under 250", {"cuisine": "Healthy", "budget": 250, "sort": "price_low"}),
+            ("healthy lunch under 250", {"cuisine": "Healthy", "budget": 250}),
         ]:
             with self.subTest(message=message):
                 self.assertEqual(intent(message), ("search_restaurants", args))
@@ -219,6 +220,12 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(self.calls[-1], ("get_menu", {"restaurant_id": "R005"}))
         events = self.chat("track my order")
         self.assertIn("Orders below", events[-2]["delta"])
+
+    def test_coupon_error_is_human(self):
+        self.results["apply_coupon"] = "Error executing tool apply_coupon: Coupon already used"
+        events = self.chat("apply TWIGGY50")
+        self.assertIn("TWIGGY50 is already used on this account", events[-2]["delta"])
+        self.assertNotIn("Error executing tool", events[-2]["delta"])
 
     def test_tool_error(self):
         self.results["view_cart"] = "Valid Bearer token required"

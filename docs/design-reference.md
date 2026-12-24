@@ -51,3 +51,25 @@ Food photos are Unsplash CDN images (`images.unsplash.com`), mapped by
 cuisine/dish keyword in `frontend/genie/src/lib/food-images.ts`, each URL
 verified to load. Unsplash License: free to use; attribution appreciated —
 photos via Unsplash contributors. No EatClub/Swiggy/Zomato/Blinkit assets.
+
+## V2 rejection + V3 direction (24 Dec 2026, evening)
+
+Amit rejected the photo-led redo on his phone too: **"Still feels like slop!!!
+Dont you review it!! I need out of the box compact and user friendly design!"**
+He was right again: half the screen was an empty white void while the feed
+loaded, a "Loading cart…" bar sat at the bottom, the black offer strip and
+greeting + "What's on your mind?" circles were a generic Swiggy clone, and
+nothing was agent-first. Screenshot review had missed loading/empty states.
+
+V3 is agent-first, compact, and dense — a food counter with a concierge, not a
+Swiggy clone. Mobile above-fold contract (390x844, screenshot-proven loaded
+and loading): 48px header with location + avatar; sticky agent bar with
+rotating example cravings; one slim dashed offer line; one craving-chip row;
+"Popular near you" with filter chips and at least two compact restaurant rows
+(76px photo, name, green rating pill, time/price/veg, offer line) visible
+without scrolling; bottom nav (Home, Orders, Connect, Cart with badge); cart
+bar only when the cart has items. Loading is skeleton rows plus a
+waking-the-kitchen note — never a blank void, never "Loading cart…". Feed is
+cached in sessionStorage and prefetched via MCP `search_restaurants`.
+Ticket details (dashed separators, offer lines) are the identity; no
+gradients, blobs, emoji, hero, beige tiles, or black banner.

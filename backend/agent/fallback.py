@@ -99,7 +99,6 @@ def food_search(text):
     args = {}
     if budget := re.search(r"\b(?:under|below|max|upto|up to|within|less than)\s*(?:rs\s*)?(\d{2,5})\b", text):
         args["budget"] = int(budget[1])
-        args["sort"] = "price_low"
     if people := re.search(r"\bfor\s+(\d+|one|two|three|four|five|six)\b", text):
         args["people"] = NUMBER_WORDS.get(people[1], None) or int(people[1])
     if city := re.search(rf"\b({CITIES})\b", text):
@@ -185,7 +184,7 @@ async def _budget(call, rows, budget, filters):
         return rows
     dish_word = {"Biryani": "biryani", "Desserts": "jamun"}.get(filters.get("cuisine"), "")
     checked = []
-    for row in rows[:6]:
+    for row in rows[:8]:
         menu_args = {"restaurant_id": row["id"], "limit": 30}
         if dish_word:
             menu_args["q"] = dish_word
@@ -200,6 +199,9 @@ async def _budget(call, rows, budget, filters):
     within = [row for row in checked if row["_dish"]["price"] <= budget]
     if within:
         return sorted(within, key=lambda row: -row["rating"])
+    if filters.get("sort") != "price_low":
+        cheaper = await _rows(call, {**filters, "sort": "price_low"})
+        return await _budget(call, cheaper, budget, {**filters, "sort": "price_low"})
     return sorted(checked, key=lambda row: row["_dish"]["price"]) or rows
 
 
@@ -302,7 +304,16 @@ async def reply(call, action, args, history):
         if len(matches) != 1:
             return "Tap Add on the dish you’d like from the menu."
         action, args = "add_to_cart", {"dish_id": matches[0]["id"]}
-    result = await call(action, **args)
+    try:
+        result = await call(action, **args)
+    except Exception as error:
+        message = str(error).lower()
+        if "already used" in message or "already redeemed" in message:
+            code = args.get("code", "That coupon")
+            return f"{code} is already used on this account — try FREEDEL or FIRSTORDER instead."
+        if "empty" in message and action == "apply_coupon":
+            return "Your cart is empty — add a dish first, then apply the coupon."
+        raise
     if action == "list_addresses":
         names = ", ".join(address["label"] for address in result["addresses"])
         return f"Saved addresses: {names}." if names else "You have no saved delivery addresses."
