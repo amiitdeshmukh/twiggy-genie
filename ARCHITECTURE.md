@@ -5,8 +5,9 @@ This describes the target architecture; implementation status is tracked in [STA
 ```mermaid
 flowchart LR
     Browser --> Genie[Next.js server]
-    Genie <--> LLM[Gemini Flash]
-    Genie --> MCP[Remote Streamable HTTP MCP]
+    Genie --> Agent[FastAPI Genie agent]
+    Agent <--> LLM[Gemini Flash]
+    Agent --> MCP[Remote Streamable HTTP MCP]
     External[External MCP client] --> MCP
     MCP --> API[FastAPI REST]
     API --> DB[(Neon PostgreSQL)]
@@ -16,14 +17,15 @@ flowchart LR
 
 | Service | Responsibility |
 |---|---|
-| Genie | Login/session UI, streaming chat, bounded LLM loop, MCP client, structured cards and live state |
+| Genie | Planned login/session UI, streaming chat client, structured cards and live state |
+| Agent | Chat SSE, bounded Gemini loop or deterministic fallback, request-scoped MCP client and checkout confirmation |
 | MCP | Exact ten-tool surface, authenticated request context, schema validation, REST forwarding and safe tool errors |
 | REST | Authorization, search/menu, pricing, cart, address, coupons, atomic orders, tracking |
 | Neon PostgreSQL | Durable commerce state and atomic checkout writes |
 
 Login through Next server to the API's eventual verified auth endpoint. Genie retains the expiring bearer server-side through an HttpOnly session cookie. MCP receives it over HTTPS, verifies/handles identity according to the final auth design and forwards it per request. REST validates identity and ownership. External clients connect to the same MCP endpoint. Login path and OAuth compatibility are pending; [security](docs/security.md) owns details.
 
-Chat sends conversation context and MCP schemas to the LLM; each tool call is executed through MCP; results feed the model and typed UI. Bounded loop, timeouts and malformed argument handling. SSE events (with correlation IDs): assistant_delta, tool_started, tool_result, cart_updated, order_updated, error, done. Cards render structured tool results; state update events carry authoritative MCP results. Card buttons also traverse Next route handlers and MCP. Basic multi-turn continuity is required; durable conversation memory is optional.
+The [agent chat contract](backend/agent/README.md#chat-and-suggestion-chips) accepts conversation history and streams text, tool calls, structured results, errors and completion. The agent sends MCP schemas to Gemini when configured. Fallback uses history to recover search and menu context. Future cards can render tool results directly and route commerce actions through the agent to MCP.
 
 ## Planned data model
 
@@ -58,7 +60,8 @@ Scale only after mandatory delivery: stateless MCP if supported, more service in
 
 Create these modules as real features require them; the current boilerplates contain only entry points and generated files.
 
-- Genie: src/app/login, orders/[orderId], api/auth, api/chat, api/actions; components grouped by layout, chat, restaurants, cart, orders and generated UI; features/auth and features/chat for hooks/reducer; server/auth, server/agent and server/mcp for server-only logic; types for shared commerce, chat, MCP and stream-event definitions. Start cart/order state within application state, split modules when warranted.
+- Genie: src/app/login, orders/[orderId], api/auth, api/chat, api/actions; components grouped by layout, chat, restaurants, cart, orders and generated UI; features/auth and features/chat for hooks/reducer; server/auth for server-side session handling; types for shared commerce, chat, MCP and stream-event definitions. Start cart/order state within application state, split modules when warranted.
+- Agent: `backend/agent/main.py` handles SSE, MCP and Gemini; `fallback.py` handles command parsing and checkout.
 - API: app/api/routes and deps, core/config/security/errors, db/base/session/seed, domain models and request/response schemas, services for auth, restaurant, cart, coupon, pricing, order and ETA as needed. Alembic migrations and unit/integration/contract tests.
 - MCP: app/main, server, config, auth, commerce_client, errors, schemas; tool groups restaurants, cart and orders; registry/auth/tool tests and an external smoke script.
 - Evaluation runner: evals/run_intents.py when implemented, with redacted results only after real runs.

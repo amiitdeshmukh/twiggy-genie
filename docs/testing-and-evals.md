@@ -14,6 +14,7 @@ Verified 120 restaurants (20 each Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, 
 | Integration | Real PostgreSQL constraints, transactions, cart/order ownership, seed rerun |
 | REST contract | Verified method/path, schema, status and errors |
 | MCP | Exactly ten tools, schemas, errors, bearer forwarding, external client |
+| Agent | Fallback intents, history, checkout confirmation, SSE shape and MCP error propagation |
 | Security | Injection, isolation, invalid auth, dietary constraints, confirmation |
 | Playwright | One full login-to-track journey with tool visibility, live cart and mobile view |
 | Production smoke | Public frontend/API/MCP HTTPS, streaming, migration/seed, persistence |
@@ -28,3 +29,5 @@ Implement a runner (planned evals/run_intents.py) using actual Genie or complete
 ## Commands
 
 Run the isolated API suite using the [backend API skill](../skills/backend-api/SKILL.md#commands). Checkout coverage includes snapshots, ownership, failed writes, concurrent checkout, coupon reuse, store reload and tracking boundaries. The Neon smoke uses TestClient with the root `.env` and reloads the store to check the persisted order. See [STATUS](STATUS.md) for results. Run `uv run pytest -q` in `backend/mcp-server` for SDK registry and structured result checks, catalog filters, missing and invalid Bearer headers, and a mocked REST cart flow over in-process Streamable HTTP. [STATUS](STATUS.md) records the separate localhost TCP smoke. Browser and deployed checks are pending.
+
+Run the [agent tests](../backend/agent/README.md#chat-and-suggestion-chips) with mocked MCP tools. See [STATUS](STATUS.md#genie-agent-verification) for the live check.

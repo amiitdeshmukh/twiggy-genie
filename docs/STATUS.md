@@ -1,6 +1,6 @@
 # Project status — 24 December 2026 IST
 
-Target Saturday 26 Dec evening submission; Sunday 27 Dec contingency before 23:59 IST deadline. Authenticated MCP passed locally. Genie and application deployment remain pending.
+Target Saturday 26 Dec evening submission; Sunday 27 Dec contingency before 23:59 IST deadline. Authenticated MCP and the Genie agent fallback passed locally. Genie UI and application deployment remain pending.
 
 ## Restaurant read API
 
@@ -19,10 +19,11 @@ Hosted Neon PostgreSQL is the only runtime database. SQLite is for tests. See [d
 | API | Restaurant reads, menu, demo login, owned addresses, cart, coupons, orders and tracking covered by the API suite |
 | MCP | Ten FastMCP tools at `/mcp`, with request-scoped Bearer forwarding to REST |
 | Database | Neon checkout and store reload verified using gitignored `.env` |
-| Dependencies/runtime | API and MCP runtimes verified in local virtual environments |
+| Agent | FastAPI chat SSE with LangGraph/Gemini and deterministic MCP fallback |
+| Dependencies/runtime | API, MCP and agent runtimes verified in local virtual environments |
 | Git | Local repository and scaffold commits present |
 | Deployment | Pending, no live URLs or evaluator credentials |
-| Features/evals | Genie flow and intent evals pending |
+| Features/evals | Genie agent search, menu and cart verified locally; UI journey and intent evals pending |
 
 ## Blockers and next steps
 
@@ -48,6 +49,10 @@ Walkthrough timing varies between supplied sources; verify invite deadline and c
 ## MCP verification
 
 Four MCP tests and all 29 REST regression tests passed. A Python SDK client connected over TCP to `http://127.0.0.1:8001/mcp` using a token from a successful REST demo login with isolated SQLite. It discovered 10 tools. `search_restaurants(q="Bengaluru")` returned 8 of 20 matches and `view_cart()` returned an empty cart with a ₹0 total. Removing the header produced a Bearer setup tool error. Both processes were stopped. Production and Claude Code/Cursor/Inspector execution remain pending.
+
+## Genie agent verification
+
+Six [agent tests](../backend/agent/README.md#chat-and-suggestion-chips) passed with stubbed MCP tools. With the configured Neon database and REST demo login, the local fallback agent streamed `tool_call`, structured `tool_result`, `text` and `done` for search (eight of 14 biryani restaurants) and cart (empty, ₹0). A Pune biryani search returned zero matches, offered other Pune restaurants, and `Show menu` with history fetched the top alternative's menu. All three servers stopped. The LangGraph event mapping passed an isolated check with a fake chat model. A live Gemini provider call, UI and deployment remain pending.
 
 ## Initial documentation verification
 

@@ -15,6 +15,8 @@ Record assistance, Amit's decisions and actual verification continuously. This i
 
 | 24 Dec | Amit scoped the MCP slice to ten tools, chose established packages, and updated the product and deployment decisions. Codex implemented the FastMCP adapters and client setup. | Four MCP tests and 29 API regression tests passed. The live Python SDK client verified login, search, cart and missing auth. See [STATUS](STATUS.md). |
 
+| 24 Dec | Amit scoped a standalone FastAPI Genie agent with LangGraph, Gemini and deterministic fallback. Codex wired both modes to authenticated MCP and used a shared deterministic checkout confirmation flow. | Six agent tests passed. Live fallback search, menu and cart used the configured Neon database. LangGraph streaming was checked with a fake model. See [STATUS](STATUS.md#genie-agent-verification). |
+
 Amit must be able to explain service boundaries, auth, pricing, coupons, transactions, prompt injection and streaming, debug a real failure and make a small live change during the 20-minute walkthrough. Review generated changes before authorized commits; record human decisions and reproducible checks. Do not claim AI-assisted implementation or test completion that has not happened.
 
 The 22 December documentation check found 17 non-empty Markdown files, all relative link targets present and all seven original dataset file hashes unchanged.
