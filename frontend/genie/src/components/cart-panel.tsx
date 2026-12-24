@@ -4,7 +4,8 @@ import { ChevronUp, Minus, Plus, RefreshCw, ShoppingBag, Tag, Trash2, Truck, X }
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { api, ApiError, billingRows, rupees, type Cart } from "@/lib/api";
+import { ApiError, billingRows, rupees, type Cart } from "@/lib/api";
+import { callTool } from "@/lib/mcp";
 
 const freeDelivery = 499;
 const diets: Record<string, { label: string; color: string }> = {
@@ -13,7 +14,8 @@ const diets: Record<string, { label: string; color: string }> = {
   egg: { label: "Contains egg", color: "text-amber-700" },
 };
 
-type CartState = { cart?: Cart; error?: string; notice?: string };
+type CartState = { cart?: Cart; error?: string };
+type CartAction = "view_cart" | "update_cart_item" | "remove_from_cart" | "apply_coupon";
 
 export function CartPanel({ token, onExpired, revision, onCheckout }: {
   token: string; onExpired: () => void; revision: number; onCheckout: (cart: Cart) => void;
@@ -28,7 +30,7 @@ export function CartPanel({ token, onExpired, revision, onCheckout }: {
   useEffect(() => {
     if (busy || loadedRevision.current === revision) return;
     const controller = new AbortController();
-    api<Cart>("/cart", { signal: controller.signal }, token)
+    callTool<Cart>(token, "view_cart", {}, controller.signal)
       .then((cart) => {
         if (controller.signal.aborted) return;
         loadedRevision.current = revision;
@@ -52,19 +54,16 @@ export function CartPanel({ token, onExpired, revision, onCheckout }: {
     return () => desktop.removeEventListener("change", closeOnDesktop);
   }, []);
 
-  async function change(path = "/cart", options?: RequestInit) {
+  async function change(name: CartAction, args?: Record<string, unknown>) {
     if (inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
     setState((previous) => ({ cart: previous.cart }));
     try {
-      if (options) {
-        const cart = await api<Cart>(path, options, token);
-        setState({ cart });
-      }
-      const cart = await api<Cart>("/cart", {}, token);
-      if (path === "/cart/coupon") setCode("");
-      setState({ cart, notice: path === "/cart/coupon" && cart.coupon ? `${cart.coupon} applied.` : undefined });
+      const cart = await callTool<Cart>(token, name, args);
+      if (name === "view_cart") loadedRevision.current = revision;
+      if (name === "apply_coupon") setCode("");
+      setState({ cart });
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) onExpired();
       else setState((previous) => ({
@@ -77,7 +76,7 @@ export function CartPanel({ token, onExpired, revision, onCheckout }: {
     }
   }
 
-  const { cart, notice, error } = state;
+  const { cart, error } = state;
   const loading = !cart && !error;
   const remaining = Math.max(0, freeDelivery - (cart?.totals.subtotal ?? 0));
   const count = cart?.items.reduce((total, item) => total + item.qty, 0) ?? 0;
@@ -90,7 +89,7 @@ export function CartPanel({ token, onExpired, revision, onCheckout }: {
           {cart?.restaurant_name && <p className="truncate text-xs text-muted-foreground">{cart.restaurant_name}</p>}
         </div>
         <Button variant="outline" size="icon" aria-label="Refresh cart" title="Refresh cart" disabled={busy || loading}
-          onClick={() => void change()}><RefreshCw className={busy ? "motion-safe:animate-spin" : undefined} /></Button>
+          onClick={() => void change("view_cart")}><RefreshCw className={busy ? "motion-safe:animate-spin" : undefined} /></Button>
       </div>
 
       <div className="space-y-5 p-5" aria-busy={busy || loading}>
@@ -99,7 +98,12 @@ export function CartPanel({ token, onExpired, revision, onCheckout }: {
           <div className="h-12 rounded-xl bg-muted" />
           <div className="h-4 w-1/2 rounded-full bg-muted" />
         </div>}
-        {error && <p role="alert" className="rounded-xl bg-[#fbece5] p-3 text-sm text-destructive">{error}</p>}
+        {error && (
+          <div className="space-y-2 rounded-xl bg-[#fbece5] p-3">
+            <p role="alert" className="text-sm text-destructive">{error}</p>
+            <Button variant="outline" size="sm" disabled={busy} onClick={() => void change("view_cart")}>Retry</Button>
+          </div>
+        )}
         {cart && !count && (
           <div className="py-10 text-center">
             <div className="mx-auto mb-4 grid size-[5.5rem] place-items-center rounded-full border border-dashed border-[#e8c8af]">
@@ -117,8 +121,7 @@ export function CartPanel({ token, onExpired, revision, onCheckout }: {
             <ul className="divide-y divide-border">
               {cart.items.map((item) => {
                 const diet = diets[item.veg_type];
-                const path = `/cart/items/${encodeURIComponent(item.id)}`;
-                const setQuantity = (qty: number) => void change(path, { method: "PATCH", body: JSON.stringify({ qty }) });
+                const setQuantity = (qty: number) => void change("update_cart_item", { item_id: item.id, qty });
                 return (
                   <li key={item.id} className="flex items-start gap-2.5 py-3 first:pt-0 last:pb-0">
                     {diet && <span role="img" aria-label={diet.label} title={diet.label}
@@ -137,7 +140,7 @@ export function CartPanel({ token, onExpired, revision, onCheckout }: {
                         </div>
                         <Button variant="ghost" size="icon-sm" className="text-muted-foreground"
                           aria-label={`Remove ${item.name}`} disabled={busy}
-                          onClick={() => void change(path, { method: "DELETE" })}><Trash2 /></Button>
+                          onClick={() => void change("remove_from_cart", { item_id: item.id })}><Trash2 /></Button>
                       </div>
                     </div>
                     <span className="shrink-0 text-sm font-semibold tabular-nums">{rupees(item.line_total)}</span>
@@ -157,13 +160,13 @@ export function CartPanel({ token, onExpired, revision, onCheckout }: {
 
             <form className="flex items-center gap-2" onSubmit={(event) => {
               event.preventDefault();
-              if (code.trim()) void change("/cart/coupon", { method: "POST", body: JSON.stringify({ code: code.trim() }) });
+              if (code.trim()) void change("apply_coupon", { code: code.trim() });
             }}>
               <Tag size={16} className="shrink-0 text-primary" aria-hidden />
               <Input aria-label="Coupon code" placeholder="Coupon code" value={code} onChange={(event) => setCode(event.target.value)} />
               <Button type="submit" variant="outline" disabled={busy || !code.trim()}>Apply</Button>
             </form>
-            {cart.coupon && <p className="-mt-3 text-xs font-medium text-green-800" role="status">{notice ?? `${cart.coupon} applied.`}</p>}
+            {cart.coupon && <p className="-mt-3 text-xs font-medium text-green-800" role="status">{cart.coupon} applied.</p>}
 
             <dl className="space-y-2 border-t border-border pt-4 text-sm tabular-nums">
               {billingRows(cart.totals).map(([label, amount]) => (

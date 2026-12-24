@@ -4,8 +4,9 @@ import { ArrowRight, LoaderCircle, MapPin, ShoppingBag, Tag } from "lucide-react
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { OrderDialog } from "@/components/ui/order-dialog";
-import { api, ApiError, billingRows, orderId, rupees, type Address, type Cart } from "@/lib/api";
+import { ApiError, billingRows, orderId, rupees, type Address, type Cart } from "@/lib/api";
 import { streamChat } from "@/lib/chat";
+import { callTool } from "@/lib/mcp";
 
 export function Checkout({ cart, token, onExpired, onClose, onPlaced, onCheckOrders }: {
   cart: Cart; token: string; onExpired: () => void; onClose: () => void;
@@ -22,7 +23,7 @@ export function Checkout({ cart, token, onExpired, onClose, onPlaced, onCheckOrd
 
   useEffect(() => {
     const controller = new AbortController();
-    api<{ addresses: Address[] }>("/addresses", { signal: controller.signal }, token)
+    callTool<{ addresses: Address[] }>(token, "list_addresses", {}, controller.signal)
       .then((result) => { if (!controller.signal.aborted) setAddresses(result.addresses); })
       .catch((error: Error) => {
         if (controller.signal.aborted) return;

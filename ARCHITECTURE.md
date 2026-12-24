@@ -7,13 +7,14 @@ flowchart LR
     Agent -->|Streamable HTTP| MCP["Twiggy MCP · FastMCP"]
     External["External assistant"] -->|Streamable HTTP| MCP
     MCP -->|REST with caller Bearer| REST["Commerce API · FastAPI"]
-    Genie -.->|login, cart controls, address and order reads| REST
+    Genie -->|cart, addresses and tracking via same-origin proxy| MCP
+    Genie -.->|login and order snapshots| REST
     REST --> Neon[("Neon PostgreSQL")]
 ```
 
 ## Boundaries and flows
 
-- **Genie** (`frontend/genie`) uses Next.js and shadcn/ui. It renders structured tool results as cards and sends menu, add-to-cart and checkout actions through chat. The cart panel reads, updates quantities, removes items and applies coupons through same-origin REST rewrites. Saved addresses, recent orders and tracking use authenticated GET-only proxies. Tracking polls every five seconds until delivery. The demo session is kept in browser local storage.
+- **Genie** (`frontend/genie`) uses Next.js and shadcn/ui. It renders structured tool results as cards and sends menu, add-to-cart and checkout actions through chat. The cart panel, saved addresses and live tracking call MCP over Streamable HTTP through the same-origin `/mcp-server` proxy. Cart controls use the returned cart and show a manual read retry if a request fails. Login issues the demo token through REST. Recent orders and order snapshots use a GET-only REST proxy because MCP has no history or snapshot tool. Tracking polls every five seconds until delivery. The demo session is kept in browser local storage.
 - **Agent** (`backend/agent`) streams text, tool calls, tool results, errors and completion from `POST /agent/chat`. `GEMINI_API_KEY` enables the bounded LangGraph/LangChain loop with Gemini Flash (default `gemini-2.5-flash`). With the key unset, deterministic commands call the same MCP server. Both modes route checkout through deterministic confirmation, with a second confirmation when the total exceeds ₹2,000. See the [chat contract](backend/agent/README.md#chat-and-suggestion-chips).
 - **MCP** (`backend/mcp-server`) uses the Python MCP SDK's Streamable HTTP transport. It exposes [ten typed tools](docs/contracts/mcp-tools.md), forwards each caller's Bearer token to REST and returns structured results or tool errors.
 - **REST** (`backend/api`) resolves token identity, enforces ownership, calculates prices and owns commerce persistence. `POST /api/orders` validates and records a purchase. External assistants follow the `place_order` tool's confirmation instruction before calling it.

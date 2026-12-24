@@ -9,5 +9,6 @@ Amit Deshmukh owns scope, product and engineering decisions, and commit and depl
 | 24 Dec 2026 | Amit chose LangGraph with Gemini Flash and a deterministic fallback, plus a responsive Next.js and shadcn/ui Genie. Codex wired streaming and the MCP-backed agent, then built sign-in, tool and catalog cards, cart, checkout and tracking. |
 | 24 Dec 2026 | Amit chose a single backend service and authorized the catalog seed. Codex built the unified entry point, Neon seed and hosting configuration. |
 | 24 Dec 2026 | Amit authorized the final five-file docs pass and Git push. Codex checked the docs against implementation, verified public access to `main`, and re-ran the backend suites, unified backend smoke and Genie lint. |
+| 24 Dec 2026 | Amit requested MCP-only cart controls. Codex migrated the cart panel, saved addresses and live tracking to the same-origin MCP proxy and checked the browser request trace. |
 
 [Status](STATUS.md) records local evidence and remaining hosted checks. Live Gemini, deployment and intent evaluation results remain pending.

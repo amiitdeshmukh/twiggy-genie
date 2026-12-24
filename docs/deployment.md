@@ -12,7 +12,7 @@ uv pip install -r requirements.txt
 PORT=8010 uv run --no-project --env-file ../.env -- .venv/bin/python server.py
 ```
 
-The service binds to `PORT` (default 8000). It derives `TWIGGY_API_URL=http://127.0.0.1:$PORT/api` and `TWIGGY_MCP_URL=http://127.0.0.1:$PORT/mcp` unless explicitly overridden. For the local Next.js frontend, set `NEXT_PUBLIC_API_URL=http://127.0.0.1:8010/api` and `NEXT_PUBLIC_AGENT_URL=http://127.0.0.1:8010/agent` before starting it.
+The service binds to `PORT` (default 8000). It derives `TWIGGY_API_URL=http://127.0.0.1:$PORT/api` and `TWIGGY_MCP_URL=http://127.0.0.1:$PORT/mcp` unless explicitly overridden. For the local Next.js frontend, set `NEXT_PUBLIC_API_URL=http://127.0.0.1:8010/api`, `NEXT_PUBLIC_AGENT_URL=http://127.0.0.1:8010/agent` and `NEXT_PUBLIC_MCP_URL=http://127.0.0.1:8010/mcp` before starting it.
 
 ## Seed the target Neon database
 
@@ -37,7 +37,7 @@ For Railway, use a single GitHub service with the repository root and `railway.j
 ## Vercel frontend and external MCP
 
 1. In Vercel, choose **Add New → Project**, import the same GitHub repo from `main`, and set **Root Directory** to `frontend/genie`. Use the Next.js preset.
-2. Before clicking **Deploy**, add `NEXT_PUBLIC_API_URL=https://<be>/api` and `NEXT_PUBLIC_AGENT_URL=https://<be>/agent` under **Environment Variables**, with `<be>` replaced by the live backend hostname. For an existing project, update those variables under **Settings → Environment Variables** and redeploy.
+2. Before clicking **Deploy**, add `NEXT_PUBLIC_API_URL=https://<be>/api`, `NEXT_PUBLIC_AGENT_URL=https://<be>/agent` and `NEXT_PUBLIC_MCP_URL=https://<be>/mcp` under **Environment Variables**, with `<be>` replaced by the live backend hostname. For an existing project, update those variables under **Settings → Environment Variables** and redeploy.
 3. For an external MCP client, log in with `POST https://<be>/api/auth/login` and configure Streamable HTTP at `https://<be>/mcp` with the private header `Authorization: Bearer <login-token>`. List the ten tools, run a restaurant search, and read the signed-in cart. See the [MCP client setup](../backend/mcp-server/README.md#connect-an-mcp-client).
 4. Verify Genie sign-in, streaming, checkout and tracking against the hosted backend. Check HTTPS, mobile layout and persistence across a backend restart. Record verified URLs and auth instructions in [STATUS](STATUS.md).
 

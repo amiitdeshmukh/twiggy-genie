@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { OrderDialog } from "@/components/ui/order-dialog";
 import { api, ApiError, rupees, type Order, type Tracking } from "@/lib/api";
+import { callTool } from "@/lib/mcp";
 
 const stages = [
   ["PLACED", "Order placed", ShoppingBag],
@@ -45,7 +46,7 @@ export function OrderTracking({ id, placed, token, onExpired, onClose }: {
 
     async function poll(orderId: string) {
       try {
-        const next = await api<Tracking>(`/orders/${orderId}/track`, { signal: controller.signal }, token);
+        const next = await callTool<Tracking>(token, "track_order", { order_id: orderId }, controller.signal);
         if (controller.signal.aborted) return;
         setTracking(next);
         setPollError("");

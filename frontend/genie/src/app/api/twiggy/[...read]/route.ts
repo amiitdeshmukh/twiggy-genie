@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 
 export async function GET(request: NextRequest) {
   const path = request.nextUrl.pathname.slice("/api/twiggy".length);
-  if (!/^\/(?:addresses|orders(?:\/ORD[A-Z0-9]+(?:\/track)?)?)$/.test(path)) {
+  if (!/^\/orders(?:\/ORD[A-Z0-9]+)?$/.test(path)) {
     return new Response(null, { status: 404 });
   }
 

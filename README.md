@@ -1,6 +1,6 @@
 # Twiggy Genie
 
-A food-ordering demo for India AI Open Round 2. Genie is a Next.js app with shadcn/ui for demo sign-in, streaming chat, expandable tool calls and results, restaurant and dish cards, a live cart, checkout and order tracking. External assistants use the same MCP tools as the Genie agent.
+A food-ordering demo for India AI Open Round 2. Genie is a Next.js app with shadcn/ui for demo sign-in, streaming chat, expandable tool calls and results, restaurant and dish cards, a live cart, checkout and order tracking. Genie chat, cart controls, checkout and live tracking use the same MCP service as external assistants. Demo login and order history use REST.
 
 [GitHub repository](https://github.com/amiitdeshmukh/twiggy-genie) · [Assignment](https://indiaaiopen.acciojob.com/aiopen/) · [Architecture](ARCHITECTURE.md)
 
@@ -24,6 +24,7 @@ The default backend port is 8000. In a second terminal from the repository root,
 cd frontend/genie
 npm install
 NEXT_PUBLIC_API_URL=http://127.0.0.1:8000/api \
+NEXT_PUBLIC_MCP_URL=http://127.0.0.1:8000/mcp \
 NEXT_PUBLIC_AGENT_URL=http://127.0.0.1:8000/agent npm run dev
 ```
 

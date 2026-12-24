@@ -6,11 +6,10 @@ const agentUrl = (process.env.NEXT_PUBLIC_AGENT_URL || "http://127.0.0.1:8002").
 
 const nextConfig: NextConfig = {
   async rewrites() {
-    const api = ["/auth/login", "/cart", "/cart/items/:id", "/cart/coupon"].map((path) => ({
-      source: `/api/twiggy${path}`,
-      destination: `${apiUrl}${path}`,
-    }));
-    return [...api, { source: "/agent/chat", destination: `${agentUrl}/chat` }];
+    return [
+      { source: "/api/twiggy/auth/login", destination: `${apiUrl}/auth/login` },
+      { source: "/agent/chat", destination: `${agentUrl}/chat` },
+    ];
   },
 };
 
