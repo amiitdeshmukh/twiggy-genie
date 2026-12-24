@@ -18,7 +18,10 @@ class AgentTests(unittest.TestCase):
         self.client = TestClient(app)
         self.calls = []
         self.results = {
-            "search_restaurants": {"restaurants": [{"id": "R005", "name": "Tadka"}], "total": 1},
+            "search_restaurants": {"restaurants": [
+                {"id": "R005", "name": "Tadka", "rating": 4.8, "delivery_mins": 25, "price_band": 2},
+                {"id": "R006", "name": "Saffron", "rating": 4.6, "delivery_mins": 32, "price_band": 3},
+            ], "total": 2},
             "get_menu": {"dishes": [{"id": "D0123", "name": "Dal Rice", "price": 200}]},
             "view_cart": {"items": [{"qty": 1}], "totals": {"total": 250}},
             "list_addresses": {"addresses": [{"id": "A001", "label": "Home", "line": "Demo Lane"}]},
@@ -30,6 +33,8 @@ class AgentTests(unittest.TestCase):
             name, args = request["name"], request["args"]
             self.calls.append((name, args))
             result = self.results[name]
+            if isinstance(result, list):
+                result = result.pop(0)
             if isinstance(result, str):
                 return ToolMessage(content=result, status="error", tool_call_id=name)
             return ToolMessage(content="", artifact={"structured_content": result}, tool_call_id=name)
@@ -52,7 +57,7 @@ class AgentTests(unittest.TestCase):
     def test_intents(self):
         for message, expected in [
             ("Find veg biryani in Pune rated 4.5+",
-             ("search_restaurants", {"q": "pune", "cuisine": "biryani", "veg": True, "rating": 4.5})),
+             ("search_restaurants", {"q": "pune", "cuisine": "Biryani", "veg": True, "rating": 4.5})),
             ("Menu of R005", ("get_menu", {"restaurant_id": "R005"})),
             ("Show menu of The Curry Cart (R005)", ("get_menu", {"restaurant_id": "R005", "name": "The Curry Cart"})),
             ("Show my cart", ("view_cart", {})),
@@ -63,10 +68,60 @@ class AgentTests(unittest.TestCase):
             with self.subTest(message=message):
                 self.assertEqual(intent(message), expected)
 
+    def test_cravings(self):
+        for message, cuisine in [
+            ("find something sweet", "Desserts"), ("I want something sweet", "Desserts"),
+            ("dessert please", "Desserts"), ("something spicy", "North Indian"),
+            ("healthy lunch", "Healthy"), ("spicy biryani", "Biryani"),
+            ("meetha", "Desserts"), ("breakfast", "South Indian"), ("momos", "Chinese"),
+            ("fish", "Seafood"), ("chaat", "Street Food"),
+        ]:
+            with self.subTest(message=message):
+                events = self.chat(message)
+                self.assertEqual(self.calls[-1], ("search_restaurants", {"cuisine": cuisine}))
+                self.assertIn("picks: Tadka (4.8★, 25 min, ₹₹) and Saffron (4.6★, 32 min, ₹₹₹). "
+                              "Want me to open Tadka’s menu?", events[-2]["delta"])
+
+    def test_search_filters_and_filler(self):
+        for message, args in [
+            ("something sweet in Pune", {"q": "pune", "cuisine": "Desserts"}),
+            ("cheap veg biryani", {"veg": True, "cuisine": "Biryani", "sort": "price_low"}),
+            ("quick delivery non-veg", {"sort": "delivery_time"}),
+            ("pure veg under ₹300", {"veg": True, "sort": "price_low"}),
+            ("show me Tadka please", {"q": "tadka"}),
+        ]:
+            with self.subTest(message=message):
+                self.assertEqual(intent(message), ("search_restaurants", args))
+
+    def test_missing_food(self):
+        for food in ("pizza", "burger"):
+            events = self.chat(f"{food} please")
+            self.assertEqual(self.calls[-1], ("search_restaurants", {"cuisine": "Street Food"}))
+            self.assertIn(f"No {food} in the Twiggy catalog yet. Street Food picks: Tadka", events[-2]["delta"])
+
+    def test_broaden_empty_search(self):
+        self.results["search_restaurants"] = [{"restaurants": []}] * 3 + [self.results["search_restaurants"]]
+        events = self.chat("veg dessert in Pune")
+        self.assertEqual([args for _, args in self.calls], [
+            {"q": "pune", "cuisine": "Desserts", "veg": True},
+            {"cuisine": "Desserts", "veg": True}, {"veg": True}, {},
+        ])
+        self.assertIn("I found matches after dropping Pune, Desserts, veg from the search. "
+                      "Top-rated picks: Tadka", events[-2]["delta"])
+
+    def test_retry_stops_at_first_match_and_keeps_menu_context(self):
+        match = {"restaurants": self.results["search_restaurants"]["restaurants"][:1]}
+        self.results["search_restaurants"] = [{"restaurants": []}, match] * 2
+        events = self.chat("something sweet in Pune")
+        self.assertEqual(len(self.calls), 2)
+        self.assertIn("Pune from the search. Dessert picks: Tadka", events[-2]["delta"])
+        self.chat("show menu", "something sweet in Pune")
+        self.assertEqual(self.calls[-1], ("get_menu", {"restaurant_id": "R005"}))
+
     def test_sse_shape_and_request_auth(self):
         events = self.chat("find biryani restaurants")
         self.assertEqual(events[:2], [
-            {"type": "tool_call", "name": "search_restaurants", "args": {"cuisine": "biryani"}},
+            {"type": "tool_call", "name": "search_restaurants", "args": {"cuisine": "Biryani"}},
             {"type": "tool_result", "name": "search_restaurants", "result": self.results["search_restaurants"]},
         ])
         self.assertEqual(events[2]["type"], "text")

@@ -1,10 +1,22 @@
 import re
 
 CITIES = r"bengaluru|mumbai|delhi|hyderabad|chennai|pune"
-CUISINES = r"biryani|north indian|south indian|chinese|seafood|street food|healthy|desserts"
+CRAVINGS = {
+    "Biryani": "biryanis",
+    "South Indian": "breakfast|dosa|idli",
+    "Chinese": "noodles|momos",
+    "Seafood": "fish|prawn|prawns",
+    "Street Food": "snack|snacks|chaat",
+    "North Indian": "paneer|butter chicken|spicy|masaledar|teekha",
+    "Healthy": "light|diet|salad|protein",
+    "Desserts": ("sweet|sweets|dessert|mithaas|meetha|meethi|ice cream|cake|brownie|"
+                 "gulab jamun|rasmalai|kulfi|chocolate"),
+}
 CHECKOUT = "place order to my first address"
 ADDRESS_CHECKOUT = re.compile(r"(?:confirm(?: high-value)? )?place order to address (a\d+)")
-HELP = "Try finding biryani restaurants, opening a menu, or asking to see your cart."
+HELP = "Try: something sweet, spicy biryani, healthy lunch, or show my cart."
+FILLER = (r"\b(find|search for|search|show me|i want|something|please|give me|order|food|"
+          r"restaurants?|i'd like|can you|can i get|i am craving|i'm craving|i feel like)\b")
 
 
 def intent(message):
@@ -30,31 +42,71 @@ def intent(message):
     if restaurant := re.search(r"\br\d+\b", text):
         return "get_menu", {"restaurant_id": restaurant[0].upper()}
     if menu := re.search(r"\bmenu(?: (?:of|for|at) (.+))?$", text):
-        return "menu", {"name": menu[1] or ""}
-    city = re.search(rf"\b({CITIES})\b", text)
-    cuisine = re.search(rf"\b({CUISINES})\b", text)
-    veg = re.search(r"\b(?:veg|vegetarian)\b", text)
+        return "menu", {"name": (menu[1] or "").removesuffix(" please")}
+    return food_search(text)
+
+
+def food_search(text):
+    args = {}
+    if city := re.search(rf"\b({CITIES})\b", text):
+        args["q"] = city[0]
+    if missing := re.search(r"\b(pizza|burger|sandwich|pasta|coffee)\b", text):
+        args["missing"] = missing[0]
+        args["cuisine"] = "Street Food"
+    else:
+        for cuisine, words in CRAVINGS.items():
+            if re.search(rf"\b({cuisine.lower()}|{words})\b", text):
+                args["cuisine"] = cuisine
+                break
+    if re.search(r"\bveg(?:etarian)?\b", text) and not re.search(r"\bnon[- ]?veg(?:etarian)?\b", text):
+        args["veg"] = True
     rating = re.search(r"\b([0-5](?:\.\d+)?)\s*(?:\+|stars?\b)", text)
     rating = rating or re.search(r"\brating (?:above |over |at least )?([0-5](?:\.\d+)?)\b", text)
-    if city or cuisine or veg or rating or re.search(r"\b(find|search|restaurants?)\b", text):
-        args = {"q": city[0]} if city else {}
-        if cuisine:
-            args["cuisine"] = cuisine[0]
-        if veg and not re.search(r"\b(?:non[- ]?veg|non[- ]?vegetarian)\b", text):
-            args["veg"] = True
-        if rating:
-            args["rating"] = min(5, float(rating[1]))
-        return "search_restaurants", args
-    return "name", {"name": text}
+    if rating:
+        args["rating"] = min(5, float(rating[1]))
+    if re.search(r"\b(cheap|budget|pocket[- ]friendly|under\s*₹?\s*\d+)\b", text):
+        args["sort"] = "price_low"
+    elif re.search(r"\b(fast|quick)\b", text):
+        args["sort"] = "delivery_time"
+    if not args:
+        name = " ".join(re.sub(FILLER, "", text).split()).strip(", ")
+        if name and name == text:
+            return "name", {"name": name}
+        if name:
+            args["q"] = name
+    return "search_restaurants", args
 
 
-async def search(call, args):
-    rows = (await call("search_restaurants", **args))["restaurants"]
-    if rows or not (args.get("q") and args.get("cuisine")):
-        return rows, ""
-    alternatives = {key: value for key, value in args.items() if key != "cuisine"}
-    rows = (await call("search_restaurants", **alternatives))["restaurants"]
-    return rows, f"No {args['cuisine']} matches in {args['q'].title()}. "
+async def search(call, missing=None, **filters):
+    note = f"No {missing} in the Twiggy catalog yet. " if missing else ""
+    dropped = []
+    while True:
+        rows = (await call("search_restaurants", **filters))["restaurants"]
+        if rows or not filters:
+            break
+        if "q" in filters:
+            dropped.append(filters.pop("q").title())
+        elif "cuisine" in filters:
+            dropped.append(filters.pop("cuisine"))
+        else:
+            dropped.extend(key for key in filters if key != "sort")
+            filters.clear()
+    if dropped:
+        note += f"I found matches after dropping {', '.join(dropped)} from the search. "
+    if filters.get("sort") == "price_low":
+        note += "I can rank by price band but can’t enforce a rupee limit. "
+    elif filters.get("sort") == "delivery_time":
+        note += "Fastest delivery first. "
+    label = "Top-rated" if dropped and not filters else filters.get("cuisine", "Restaurant")
+    return rows, f"{note}{label.removesuffix('s')} picks"
+
+
+def recommendations(rows, lead):
+    picks = " and ".join(
+        f"{row['name']} ({row['rating']}★, {row['delivery_mins']} min, {'₹' * row['price_band']})"
+        for row in rows[:2]
+    )
+    return f"{lead}: {picks}. Want me to open {rows[0]['name']}’s menu?"
 
 
 async def restaurant(call, action, args, history):
@@ -68,7 +120,7 @@ async def restaurant(call, action, args, history):
             if found := await restaurant(call, previous, filters, []):
                 return found
         if previous == "search_restaurants":
-            rows, _ = await search(call, filters)
+            rows, _ = await search(call, **filters)
             return rows[0] if rows else None
     return None
 
@@ -105,12 +157,17 @@ async def reply(call, action, args, history):
         return await checkout(call, args["command"], previous)
     if action == "help":
         return args["text"]
-    if action == "search_restaurants":
-        rows, note = await search(call, args)
-        return f"{note}Pick a restaurant below to see its menu." if rows else f"{note}No restaurants found."
+    if action in {"search_restaurants", "name"}:
+        filters = {"q": args["name"]} if action == "name" else args
+        rows, lead = await search(call, **filters)
+        if not rows:
+            return "The catalog returned no restaurants. Try again shortly."
+        if action == "search_restaurants" or rows[0]["name"].casefold() != args["name"]:
+            return recommendations(rows, lead)
+        action, args = "get_menu", {"restaurant_id": rows[0]["id"], "name": rows[0]["name"]}
     if action == "add" and re.fullmatch(r"d\d+", args["dish"]):
         action, args = "add_to_cart", {"dish_id": args["dish"].upper()}
-    if action in {"menu", "get_menu", "name", "add"}:
+    if action in {"menu", "get_menu", "add"}:
         found = await restaurant(call, action, args, history)
         if not found:
             return HELP

@@ -17,7 +17,7 @@ Twiggy Genie is implemented and **deployed live**: Genie on Vercel at https://tw
 
 | Area | Evidence |
 |---|---|
-| Backend suites | Re-run for this docs pass: 29 REST, four MCP and seven agent tests passed. The REST suite isolates state in SQLite. |
+| Backend suites | Craving search pass: 29 REST (sample catalog and isolated SQLite), four MCP and 12 agent tests passed. |
 | Neon | The configured database was seeded twice with 120 restaurants and 3,000 dishes. A DB-only catalog read matched original IDs and dish-to-restaurant links. A fresh store load after checkout found the order, empty cart and persisted coupon redemption. |
 | Unified backend | Re-run on localhost with disposable SQLite: manifest, both health checks, 120 restaurants from local dataset files, demo login, ten MCP tools, authenticated cart read and fallback SSE. A prior smoke accepted a simulated Render hostname and rejected an untrusted Origin with 403. |
 | Frontend | Production webpack build passed after Turbopack could not bind its worker port. Lint passed with one existing PostCSS warning. Headless Chrome passed the [MCP cart smoke](#genie-chat-verification). |
@@ -25,7 +25,7 @@ Twiggy Genie is implemented and **deployed live**: Genie on Vercel at https://tw
 
 ### Genie agent verification
 
-Fallback search, menu and cart ran through the local MCP server. The LangGraph event mapping was exercised with a fake model. Live Gemini inference is pending.
+Fallback search, menu and cart ran through the local MCP server. Mocked chat tests verified craving filters, pizza and burger alternatives, broader retries and ranked replies. The Gemini prompt shares the craving table. Live Gemini inference and hosted craving checks are pending.
 
 ### Genie chat verification
 

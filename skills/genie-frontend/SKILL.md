@@ -14,6 +14,7 @@ Use for the FastAPI agent, Next.js routes, sessions, chat, SSE, cards, cart or t
 5. Validate full journey, visible tool calls, mobile layout, mutation buttons and no-bypass data flow. Update architecture/contracts if changed, testing, STATUS, AI usage and skill commands.
 
 Agent commands from `backend/agent`: `uv pip install -r requirements.txt`, `.venv/bin/python main.py`, `.venv/bin/python -m unittest discover -s tests -v`.
+For craving changes, edit `CRAVINGS` in `fallback.py` (also used by the Gemini prompt). Check the streamed search filters, relaxed filters on empty results and first menu against mocked MCP cards.
 For the shared backend, point Next.js at the `/api` and `/agent` bases and the full `/mcp` endpoint in the [deployment runbook](../../docs/deployment.md#local-and-environment).
 
 Commands from frontend/genie: `npm install`, `npm run dev`, `npm run lint`, `npm run build`. Use the [browser smoke flow](../../docs/testing-and-evals.md#commands) to check chat, cart, desktop and mobile checkout, and live tracking against the fallback agent.

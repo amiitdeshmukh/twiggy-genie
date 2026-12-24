@@ -68,8 +68,11 @@ async def search_restaurants(
 ) -> dict[str, Any]:
     """Find restaurants before choosing a menu. No login required.
 
-    q matches name, cuisine or city. cuisine matches a cuisine exactly. veg=true
-    requires a vegetarian dish, veg=false requires none, and omission allows either.
+    q matches name, cuisine or city. Use short terms, never a full sentence.
+    Exact cuisine choices include Biryani, North Indian (spicy, paneer), South Indian
+    (breakfast, dosa), Chinese (noodles), Seafood (fish), Street Food (chaat),
+    Healthy (light, salad) and Desserts (sweet, meetha). Check get_menu for dishes.
+    veg=true requires a vegetarian dish, veg=false requires none, and omission allows either.
     rating is a minimum out of 5, max_delivery_mins an inclusive ETA ceiling,
     sort the ordering, and limit the number of restaurants (1 to 50).
     Returns restaurant cards with IDs, diet and open status, plus the total matched.
