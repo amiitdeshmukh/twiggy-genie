@@ -28,7 +28,7 @@ export function OrderTracking({ id, placed, token, onExpired, onClose }: {
 
   useEffect(() => {
     const controller = new AbortController();
-    const options = { signal: controller.signal };
+    const options = { signal: controller.signal, retry: true };
     const read = id ? api<Order>(`/orders/${id}`, options, token)
       : api<{ orders: Order[] }>("/orders", options, token).then(({ orders }) => orders[0] ?? null);
     read.then((order) => { if (!controller.signal.aborted) setOrder(order); })

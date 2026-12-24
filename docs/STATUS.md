@@ -70,3 +70,18 @@ live after deploy.
 
 - Agent: one `search_restaurants` (limit 5) for picks, `get_menu` only on explicit menu/dish/budget ask, max two tool rounds; MCP tool schemas cached per token (10 min); instant SSE `status` event; history trimmed. Warm first text ~1.7–2.4s typical (was ~3–7.5s with menu rounds); free-tier Gemini variance/503s remain, fallback covers invisibly, including when Gemini dies after tool cards but before text. Note: `thinking_budget`/temperature/max-token params are rejected by gemini-3.5-flash-lite (400) — do not re-add.
 - Genie UI: Ask Genie composer docked at bottom (stack: content / cart bar / composer / bottom nav; desktop bottom of main column, cart rail unchanged), visualViewport height so it rides above the iOS keyboard. Working phrases tied to real tool state rotate ~1.2s until first text. Motion package: sliding nav/filter indicators, home↔thread slide, row/chip stagger, ADD→Added morph, cart bar slide-up + count bump, sheet/dialog entrances, tracking progress + pulsing stage, login entrance, press scale; `prefers-reduced-motion` respected.
+
+## Cold-start self-heal (25 Dec 00:47)
+Amit hit "Couldn't load restaurants" + "Check cart" bar on a sleeping Render
+backend. Root cause: 20s MCP client deadline and 10-20s proxy timeouts vs a
+30-60s Render wake, no retry, and the warm ping fetched /agent/health which
+404'd on Vercel (no rewrite) so it never woke anything. Fixes: proxy/client
+timeouts raised (75s/60s, maxDuration 60), /agent/health rewrite added, warm
+ping on app mount + login + return-after-10min-idle, idempotent initial loads
+(feed, cart, orders, addresses, login) auto-retry with backoff ~85s behind
+skeleton + rotating waking phrases, error+Retry only after exhaustion,
+localStorage stale-while-revalidate feed cache with "Updating…", cart bar
+only when cart known non-empty, agent ask retries once with waking phrases.
+Simulated cold start (502 proxy): waking phrase at 3s, feed self-healed at
+32s, cached reload instant, dead backend errored only at ~80s. Render free
+sleep remains — wake before evaluation still advised, app now self-heals.

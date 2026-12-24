@@ -2,11 +2,12 @@
 
 import { ArrowRight, LoaderCircle, Utensils } from "lucide-react";
 import { motion } from "motion/react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api, type Session } from "@/lib/api";
 import { loginPhoto } from "@/lib/food-images";
+import { warmBackend } from "@/lib/retry";
 
 export const accounts = [
   { name: "Demo", email: "demo@twiggy.in", password: "demo1234" },
@@ -27,6 +28,8 @@ export function Wordmark() {
 export function Login({ onLogin }: { onLogin: (session: Session) => void }) {
   const [pending, setPending] = useState("");
   const [error, setError] = useState("");
+  // Start waking Render while the user reads the login screen.
+  useEffect(() => { warmBackend(true); }, []);
 
   async function login(email: string, password: string, source: string) {
     setPending(source);
@@ -35,6 +38,7 @@ export function Login({ onLogin }: { onLogin: (session: Session) => void }) {
       onLogin(await api<Session>("/auth/login", {
         method: "POST",
         body: JSON.stringify({ email, password }),
+        retry: true,
       }));
     } catch (error) {
       setError(error instanceof Error ? error.message : "Couldn’t sign in. Try again.");

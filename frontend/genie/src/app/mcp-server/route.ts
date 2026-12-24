@@ -1,3 +1,5 @@
+export const maxDuration = 60; // hold the request while Render wakes
+
 const endpoint = process.env.NEXT_PUBLIC_MCP_URL || "http://127.0.0.1:8001/mcp";
 
 async function proxy(request: Request) {
@@ -18,7 +20,7 @@ async function proxy(request: Request) {
       body: request.method === "POST" ? await request.text() : undefined,
       cache: "no-store",
       redirect: "error",
-      signal: AbortSignal.any([request.signal, AbortSignal.timeout(20_000)]),
+      signal: AbortSignal.any([request.signal, AbortSignal.timeout(75_000)]),
     });
     const responseHeaders = new Headers({ "Cache-Control": "no-store" });
     for (const name of ["content-type", "mcp-session-id"]) {

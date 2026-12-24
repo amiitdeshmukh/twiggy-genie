@@ -42,8 +42,12 @@ function phrases(message: string, tools: Tool[]): string[] {
   }
 }
 
-export function WorkingPhrases({ message, tools }: { message: string; tools: Tool[] }) {
-  const list = phrases(message, tools);
+export function WorkingPhrases({ message, tools, waking }: {
+  message: string; tools: Tool[]; waking?: boolean;
+}) {
+  const list = waking
+    ? ["Waking the kitchen…", "First load can take up to a minute…", "Almost there — plating the menu…"]
+    : phrases(message, tools);
   const key = list.join("|");
   const [tick, setTick] = useState({ key, index: 0 });
   useEffect(() => {

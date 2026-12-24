@@ -11,6 +11,7 @@ import { OrderTracking } from "@/components/order-tracking";
 import { Button } from "@/components/ui/button";
 import { Chat } from "@/components/chat";
 import type { Cart, Session } from "@/lib/api";
+import { warmBackend } from "@/lib/retry";
 import { logout, saveSession, useSession } from "@/lib/session";
 
 function Shell({ session, onExpired }: { session: Session; onExpired: () => void }) {
@@ -126,5 +127,15 @@ function Shell({ session, onExpired }: { session: Session; onExpired: () => void
 
 export default function Home() {
   const { session, expire } = useSession();
+  useEffect(() => {
+    warmBackend(true);
+    let hiddenAt = 0;
+    const onVisibility = () => {
+      if (document.hidden) hiddenAt = Date.now();
+      else if (hiddenAt && Date.now() - hiddenAt > 10 * 60_000) warmBackend(true);
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
   return session ? <Shell key={session.token} session={session} onExpired={expire} /> : <Login onLogin={saveSession} />;
 }

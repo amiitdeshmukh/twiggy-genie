@@ -39,7 +39,7 @@ export function CartPanel({ token, onExpired, revision, onCheckout, onCountChang
   useEffect(() => {
     if (busy || loadedRevision.current === revision) return;
     const controller = new AbortController();
-    callTool<Cart>(token, "view_cart", {}, controller.signal)
+    callTool<Cart>(token, "view_cart", {}, controller.signal, { retry: true })
       .then((cart) => {
         if (controller.signal.aborted) return;
         loadedRevision.current = revision;
@@ -89,7 +89,8 @@ export function CartPanel({ token, onExpired, revision, onCheckout, onCountChang
   const loading = !cart && !error;
   const remaining = Math.max(0, freeDelivery - (cart?.totals.subtotal ?? 0));
   const count = cart?.items.reduce((total, item) => total + item.qty, 0) ?? 0;
-  const highlightBar = count > 0 || !!error;
+  // Bar appears only once the cart is known and non-empty — never a placeholder.
+  const highlightBar = count > 0;
   useEffect(() => { onCountChange?.(count); }, [count, onCountChange]);
   useEffect(() => {
     const open = () => sheet.current?.showModal();
@@ -237,7 +238,7 @@ export function CartPanel({ token, onExpired, revision, onCheckout, onCountChang
             className="h-11 w-full justify-between rounded-[10px] bg-[#1c1917] px-4 font-bold text-white shadow-[0_4px_16px_rgba(28,25,23,0.25)] hover:bg-black">
             <motion.span key={count} className="tabular-nums" initial={{ scale: 1.12 }} animate={{ scale: 1 }}
               transition={{ type: "spring", stiffness: 500, damping: 22 }}>
-              {count ? `${count} ${count === 1 ? "item" : "items"} · ${rupees(cart?.totals.total ?? 0)}` : "Check cart"}
+              {`${count} ${count === 1 ? "item" : "items"} · ${rupees(cart?.totals.total ?? 0)}`}
             </motion.span>
             <span className="flex items-center gap-1">View cart <ChevronUp /></span>
           </Button>

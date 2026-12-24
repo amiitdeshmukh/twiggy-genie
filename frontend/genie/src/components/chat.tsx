@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { ApiError, orderId } from "@/lib/api";
 import { cartTools, streamChat, type Message, type Tool } from "@/lib/chat";
 import { callTool } from "@/lib/mcp";
+import { warmBackend } from "@/lib/retry";
 
 const cravings = [
   { text: "Something sweet", label: "Sweet", icon: CakeSlice },
@@ -32,7 +33,23 @@ const examples = [
 const filters = ["All", "Veg", "Fast", "Top rated"] as const;
 type Filter = (typeof filters)[number];
 
-type Turn = { message: string; label: string; reply: string; tools: Tool[]; error?: string; retry?: boolean };
+type Turn = { message: string; label: string; reply: string; tools: Tool[]; error?: string; retry?: boolean; waking?: boolean };
+
+const feedCacheKey = "twiggy-popular-v1";
+const wakingPhrases = [
+  "Waking the kitchen…",
+  "First load can take up to a minute…",
+  "Almost there — plating the menu…",
+];
+
+function cachedFeed(): Restaurant[] | null {
+  try {
+    const raw = localStorage.getItem(feedCacheKey);
+    if (raw) return (JSON.parse(raw) as { restaurants: Restaurant[] }).restaurants;
+    const legacy = sessionStorage.getItem("twiggy-popular");
+    return legacy ? JSON.parse(legacy) as Restaurant[] : null;
+  } catch { return null; }
+}
 
 function SkeletonRows() {
   return (
@@ -82,14 +99,13 @@ export function Chat({ token, onExpired, onCartChange, onTrack }: {
   const [draft, setDraft] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
   const [busy, setBusy] = useState(false);
-  const [popular, setPopular] = useState<Restaurant[] | null>(() => {
-    try {
-      const cached = sessionStorage.getItem("twiggy-popular");
-      return cached ? JSON.parse(cached) as Restaurant[] : null;
-    } catch { return null; }
-  });
+  // Stale-while-revalidate: last good feed renders instantly, then refreshes.
+  const [popular, setPopular] = useState<Restaurant[] | null>(cachedFeed);
   const [feedError, setFeedError] = useState(false);
+  const [updating, setUpdating] = useState(true);
   const [slow, setSlow] = useState(false);
+  const [wakingTick, setWakingTick] = useState(0);
+  const [feedReload, setFeedReload] = useState(0);
   const [filter, setFilter] = useState<Filter>("All");
   const [example, setExample] = useState(0);
   const request = useRef<AbortController | null>(null);
@@ -99,7 +115,7 @@ export function Chat({ token, onExpired, onCartChange, onTrack }: {
 
   useEffect(() => () => request.current?.abort(), []);
   // Warm the agent (Render free tier sleeps) so the first ask isn't cold.
-  useEffect(() => { void fetch("/agent/health").catch(() => {}); }, []);
+  useEffect(() => { warmBackend(); }, []);
   useEffect(() => {
     const home = () => setTurns([]);
     window.addEventListener("twiggy:home", home);
@@ -111,17 +127,32 @@ export function Chat({ token, onExpired, onCartChange, onTrack }: {
   }, []);
   useEffect(() => {
     const controller = new AbortController();
-    const slowTimer = setTimeout(() => setSlow(true), 4000);
-    callTool<{ restaurants: Restaurant[] }>(token, "search_restaurants", { limit: 12 }, controller.signal)
+    const slowTimer = setTimeout(() => setSlow(true), 2500);
+    // retry: self-heals through a Render cold start (~85s budget) — the
+    // error state below only appears after retries are exhausted.
+    callTool<{ restaurants: Restaurant[] }>(token, "search_restaurants", { limit: 12 },
+      controller.signal, { retry: true })
       .then((result) => {
+        if (controller.signal.aborted) return;
         setPopular(result.restaurants);
         setFeedError(false);
-        try { sessionStorage.setItem("twiggy-popular", JSON.stringify(result.restaurants)); } catch { /* optional */ }
+        try {
+          localStorage.setItem(feedCacheKey,
+            JSON.stringify({ at: Date.now(), restaurants: result.restaurants }));
+        } catch { /* optional */ }
       })
       .catch(() => { if (!controller.signal.aborted) setFeedError(true); })
-      .finally(() => clearTimeout(slowTimer));
+      .finally(() => {
+        clearTimeout(slowTimer);
+        if (!controller.signal.aborted) { setSlow(false); setUpdating(false); }
+      });
     return () => { controller.abort(); clearTimeout(slowTimer); };
-  }, [token]);
+  }, [token, feedReload]);
+  useEffect(() => {
+    if (!slow) return;
+    const timer = setInterval(() => setWakingTick((tick) => tick + 1), 2600);
+    return () => clearInterval(timer);
+  }, [slow]);
   useLayoutEffect(() => {
     const box = scroll.current;
     if (!box) { turnCount.current = 0; return; }
@@ -157,6 +188,8 @@ export function Chat({ token, onExpired, onCartChange, onTrack }: {
     publish();
 
     try {
+      for (let attempt = 0; ; attempt++) {
+      try {
       const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(75_000)]);
       for await (const event of streamChat(message, history, token, signal)) {
         switch (event.type) {
@@ -188,6 +221,22 @@ export function Chat({ token, onExpired, onCartChange, onTrack }: {
             break;
         }
         publish();
+      }
+      break;
+      } catch (error) {
+        // Cold start: one automatic retry while the kitchen wakes.
+        const unreachable = error instanceof ApiError || error instanceof TypeError;
+        if (attempt === 0 && unreachable && !turn.tools.length && !turn.reply
+          && !controller.signal.aborted
+          && !(error instanceof ApiError && error.status === 401)) {
+          turn = { ...turn, waking: true };
+          publish();
+          warmBackend(true);
+          await new Promise((resolve) => setTimeout(resolve, 1500));
+          continue;
+        }
+        throw error;
+      }
       }
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -245,7 +294,7 @@ export function Chat({ token, onExpired, onCartChange, onTrack }: {
                       )}
                     </div>
                     {running && !turn.reply && !turn.error &&
-                      <WorkingPhrases message={turn.message} tools={turn.tools} />}
+                      <WorkingPhrases message={turn.message} tools={turn.tools} waking={turn.waking} />}
                     {turn.reply && <Reply text={turn.reply} />}
                     {turn.tools.map((tool, toolIndex) => <ToolActivity key={toolIndex} tool={tool} busy={busy} running={running}
                       onSend={(message, label) => void send(message, label)} />)}
@@ -296,11 +345,14 @@ export function Chat({ token, onExpired, onCartChange, onTrack }: {
           </div>
           <section aria-label="Popular near you" className="px-3 pt-1 pb-3">
             <div className="flex items-center gap-2">
-              <h2 className="text-[15px] font-bold tracking-tight">Popular near you</h2>
+              <h2 className="shrink-0 text-[15px] font-bold tracking-tight whitespace-nowrap">Popular near you</h2>
+              {updating && popular !== null && (
+                <span role="status" className="min-w-0 truncate text-[11.5px] font-medium text-muted-foreground">Updating…</span>
+              )}
               <div className="ml-auto flex gap-1" role="group" aria-label="Filter restaurants">
                 {filters.map((name) => (
                   <button key={name} type="button" aria-pressed={filter === name} onClick={() => setFilter(name)}
-                    className={`relative h-7 rounded-full px-2.5 text-[11.5px] font-bold transition-colors ${filter === name
+                    className={`relative h-7 shrink-0 rounded-full px-2.5 text-[11.5px] font-bold transition-colors ${filter === name
                       ? "text-white" : "bg-muted text-muted-foreground"}`}>
                     {filter === name && <motion.span layoutId="filter-pill" aria-hidden
                       className="absolute inset-0 rounded-full bg-foreground"
@@ -313,7 +365,7 @@ export function Chat({ token, onExpired, onCartChange, onTrack }: {
             {popular === null && !feedError && (
               <>
                 {slow && <p role="status" className="pt-2 text-[12.5px] text-muted-foreground">
-                  Waking the kitchen — first load can take a few seconds…</p>}
+                  {wakingPhrases[wakingTick % wakingPhrases.length]}</p>}
                 <SkeletonRows />
               </>
             )}
@@ -322,7 +374,7 @@ export function Chat({ token, onExpired, onCartChange, onTrack }: {
                 <p role="alert" className="text-sm font-semibold">Couldn’t load restaurants.</p>
                 <p className="mt-0.5 text-[12.5px] text-muted-foreground">The kitchen may still be waking up.</p>
                 <Button size="sm" variant="outline" className="mt-3 rounded-lg shadow-none"
-                  onClick={() => window.location.reload()}><RotateCcw /> Retry</Button>
+                  onClick={() => { setFeedError(false); setUpdating(true); setFeedReload((value) => value + 1); }}><RotateCcw /> Retry</Button>
               </div>
             )}
             {popular !== null && (

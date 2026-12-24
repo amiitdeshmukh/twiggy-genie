@@ -1,4 +1,5 @@
 import { ApiError } from "@/lib/api";
+import { retrying } from "@/lib/retry";
 import { streamSse } from "@/lib/sse";
 
 const endpoint = "/mcp-server";
@@ -31,10 +32,11 @@ async function readResult<T>(response: Response, id: number): Promise<T> {
   throw new Error(unavailable);
 }
 
-export async function callTool<T>(
+async function callToolOnce<T>(
   token: string, name: string, args: Record<string, unknown> = {}, signal?: AbortSignal,
 ): Promise<T> {
-  const deadline = AbortSignal.timeout(20_000);
+  // Held open long enough for a sleeping Render instance to wake (30-60s).
+  const deadline = AbortSignal.timeout(60_000);
   const headers = new Headers({
     Authorization: `Bearer ${token}`,
     Accept: "application/json, text/event-stream",
@@ -78,4 +80,14 @@ export async function callTool<T>(
       void fetch(endpoint, { method: "DELETE", headers, signal: AbortSignal.timeout(5_000) }).catch(() => {});
     }
   }
+}
+
+/* retry: true only for idempotent initial loads (feed, cart, addresses) —
+   they self-heal through a cold start instead of erroring. */
+export function callTool<T>(
+  token: string, name: string, args: Record<string, unknown> = {},
+  signal?: AbortSignal, options?: { retry?: boolean },
+): Promise<T> {
+  const once = (attemptSignal: AbortSignal) => callToolOnce<T>(token, name, args, attemptSignal);
+  return options?.retry ? retrying(once, signal) : once(signal ?? new AbortController().signal);
 }

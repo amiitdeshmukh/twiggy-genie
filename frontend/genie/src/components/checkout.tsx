@@ -23,7 +23,7 @@ export function Checkout({ cart, token, onExpired, onClose, onPlaced, onCheckOrd
 
   useEffect(() => {
     const controller = new AbortController();
-    callTool<{ addresses: Address[] }>(token, "list_addresses", {}, controller.signal)
+    callTool<{ addresses: Address[] }>(token, "list_addresses", {}, controller.signal, { retry: true })
       .then((result) => { if (!controller.signal.aborted) { setAddresses(result.addresses); setSelected((current) => current || result.addresses[0]?.id || ""); } })
       .catch((error: Error) => {
         if (controller.signal.aborted) return;

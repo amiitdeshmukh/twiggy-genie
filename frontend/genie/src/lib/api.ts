@@ -1,3 +1,5 @@
+import { retrying } from "@/lib/retry";
+
 // Whole rupees stay clean (₹286); paise always two digits (₹300.30).
 const whole = new Intl.NumberFormat("en-IN", {
   style: "currency", currency: "INR", maximumFractionDigits: 0,
@@ -47,15 +49,21 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(path: string, options: RequestInit = {}, token?: string): Promise<T> {
-  const headers = new Headers(options.headers);
-  if (options.body) headers.set("Content-Type", "application/json");
-  if (token) headers.set("Authorization", `Bearer ${token}`);
+export type ApiOptions = RequestInit & { retry?: boolean };
 
-  const response = await fetch(`/api/twiggy${path}`, { ...options, headers, cache: "no-store" });
-  const data = await response.json().catch(() => null);
-  if (!response.ok || !data) {
-    throw new ApiError(data?.error?.message ?? "Couldn’t reach Twiggy. Try again.", response.status);
-  }
-  return data;
+export async function api<T>(path: string, options: ApiOptions = {}, token?: string): Promise<T> {
+  const { retry, signal, ...rest } = options;
+  const once = async (attemptSignal: AbortSignal): Promise<T> => {
+    const headers = new Headers(rest.headers);
+    if (rest.body) headers.set("Content-Type", "application/json");
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+    const held = AbortSignal.any([attemptSignal, AbortSignal.timeout(60_000)]);
+    const response = await fetch(`/api/twiggy${path}`, { ...rest, headers, cache: "no-store", signal: held });
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data) {
+      throw new ApiError(data?.error?.message ?? "Couldn’t reach Twiggy. Try again.", response.status);
+    }
+    return data;
+  };
+  return retry ? retrying(once, signal ?? undefined) : once(signal ?? new AbortController().signal);
 }
