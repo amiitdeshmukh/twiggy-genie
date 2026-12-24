@@ -40,7 +40,7 @@ The current API uses integer paise, UTC epoch seconds and one persisted JSON sta
 
 ## Deployment and trade-offs
 
-Target Vercel Genie and separate Railway API and MCP services, with hosted Neon PostgreSQL. See [deployment](docs/deployment.md) for the current single-worker API requirement and [decisions](docs/decisions.md) for the planned model and fallback.
+Target Vercel Genie and one Docker service for REST and MCP, with Neon PostgreSQL in Singapore. See [deployment](docs/deployment.md) for the single-worker API requirement and [decisions](docs/decisions.md) for the agent stack.
 
 | Failure | Target recovery |
 |---|---|

@@ -38,11 +38,11 @@ Every authorized change must preserve applicable contracts and existing data, ha
 ## Simplicity rule (Amit, 24 Dec 2026 — binding)
 
 - Build one small thing at a time. Verify and commit each small thing before the next.
-- Python: simplest junior-understandable code. Plain functions and dicts/lists. No clever abstractions, unnecessary classes/layers/patterns, DI/service/repository over-engineering. Minimal dependencies, short files, obvious names.
+- Junior-simple applies to the readability of our code. Use clear names, small functions and the fewest readable lines of our own code. Prefer established packages and framework features over hand-rolled implementations. Avoid unnecessary layers and abstractions.
 - Least lines possible while readable. Delete dead code, boilerplate, unused template files, speculative helpers. No slop: no placeholder/TODO presented as done, no duplicated logic, no giant generated files, no comments restating code.
-- Frontend TypeScript: fewest simple components, no slop — but UI/UX quality stays best-in-class. Simplicity is in the code, polish is in the experience.
+- Future agent work uses LangGraph/LangChain with Gemini Flash. Future Genie UI uses shadcn/ui and simple TypeScript components. See [decisions](docs/decisions.md).
 - Every agent report states lines/files changed and what was deleted/simplified.
 
 ## Locked decisions (24 Dec 2026)
 
-Stack: FastAPI backend, Python MCP SDK Streamable HTTP, Next.js Genie. UX: AI food concierge + persistent cart, warm off-white/burnt-orange, premium minimal, uncluttered, mobile-first. Amit authorized continuous building, committing each verified slice; no pushing until public repo exists, dataset/ never committed.
+Stack: FastAPI backend, Python MCP SDK Streamable HTTP, Next.js Genie. See [decisions](docs/decisions.md) for approved product, agent and deployment choices. Amit authorized continuous building, committing each verified slice; no pushing until public repo exists, dataset/ never committed.

@@ -1,6 +1,192 @@
-from mcp.server.fastmcp import FastMCP
+import os
+from typing import Annotated, Any, Literal
 
-mcp = FastMCP("Twiggy Genie")
+import httpx
+from mcp.server.fastmcp import Context, FastMCP
+from mcp.server.fastmcp.exceptions import ToolError
+from pydantic import Field
+
+API_URL = os.getenv("TWIGGY_API_URL", "http://127.0.0.1:8000")
+AUTH_HELP = "Connect with Authorization: Bearer <token from POST /auth/login>"
+RESTAURANT_FIELDS = (
+    "id", "name", "city", "cuisines", "rating", "delivery_mins",
+    "price_band", "is_open", "has_veg", "veg_only",
+)
+DISH_FIELDS = (
+    "id", "name", "category", "price", "rating", "veg_type",
+    "jain_friendly", "spice_level", "allergens", "prep_minutes",
+)
+PathId = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]+$")]
+Limit = Annotated[int, Field(ge=1, le=50)]
+
+mcp = FastMCP(
+    "Twiggy Genie", port=int(os.getenv("PORT", "8001")),
+    streamable_http_path="/mcp", stateless_http=True, json_response=True,
+)
+
+
+async def api(method, path, ctx: Context, *, auth_required=True, params=None, body=None):
+    request = ctx.request_context.request
+    authorization = request.headers.get("Authorization", "") if request is not None else ""
+    scheme, _, token = authorization.partition(" ")
+    headers = {"Authorization": authorization} if scheme.lower() == "bearer" and token.strip() else {}
+    if auth_required and not headers:
+        raise ToolError(AUTH_HELP)
+
+    try:
+        async with httpx.AsyncClient(base_url=API_URL, timeout=10) as client:
+            response = await client.request(method, path, headers=headers, params=params, json=body)
+    except httpx.RequestError:
+        raise ToolError("Twiggy API is unavailable") from None
+
+    try:
+        data = response.json()
+    except ValueError:
+        raise ToolError(f"Twiggy API returned an unreadable response (HTTP {response.status_code})") from None
+
+    if not response.is_success:
+        error = data.get("error") if isinstance(data, dict) else None
+        if isinstance(error, dict) and isinstance(error.get("message"), str):
+            raise ToolError(error["message"])
+        raise ToolError(f"Twiggy API request failed (HTTP {response.status_code})")
+    if not isinstance(data, dict):
+        raise ToolError("Twiggy API returned an unexpected response")
+    return data
+
+
+def project_results(data, key, fields):
+    return {**data, key: [{field: row[field] for field in fields if field in row} for row in data[key]]}
+
+
+@mcp.tool()
+async def search_restaurants(
+    ctx: Context, q: str = "", cuisine: str = "", veg: bool | None = None,
+    rating: Annotated[float, Field(ge=0, le=5)] = 0,
+    max_delivery_mins: Annotated[int, Field(ge=0)] | None = None,
+    sort: Literal["rating", "delivery_time", "price_low", "price_high"] = "rating",
+    limit: Limit = 8,
+) -> dict[str, Any]:
+    """Find restaurants before choosing a menu. No login required.
+
+    q matches name, cuisine or city. cuisine matches a cuisine exactly. veg=true
+    requires a vegetarian dish, veg=false requires none, and omission allows either.
+    rating is a minimum out of 5, max_delivery_mins an inclusive ETA ceiling,
+    sort the ordering, and limit the number of restaurants (1 to 50).
+    Returns restaurant cards with IDs, diet and open status, plus the total matched.
+    No matches gives an empty list. Invalid filters produce a tool error.
+    """
+    params = {"q": q, "cuisine": cuisine, "rating": rating, "sort": sort, "limit": limit}
+    if veg is not None:
+        params["veg"] = veg
+    if max_delivery_mins is not None:
+        params["max_delivery_mins"] = max_delivery_mins
+    data = await api("GET", "/restaurants", ctx, auth_required=False, params=params)
+    return project_results(data, "restaurants", RESTAURANT_FIELDS)
+
+
+@mcp.tool()
+async def get_menu(ctx: Context, restaurant_id: PathId, q: str = "", category: str = "",
+                   veg: bool = False, limit: Limit = 20) -> dict[str, Any]:
+    """Find dishes at a restaurant before adding to the cart. No login required.
+
+    restaurant_id comes from search_restaurants. q matches part of a dish name,
+    category matches exactly, veg=true keeps only vegetarian dishes, and limit
+    caps the number of dishes (1 to 50). Returns restaurant_id, total matched
+    and dishes with IDs, rupee prices, diet and available allergen fields.
+    An unknown restaurant ID produces a tool error. Check dietary constraints
+    against the available fields before suggesting a dish.
+    """
+    data = await api("GET", f"/restaurants/{restaurant_id}/menu", ctx, auth_required=False,
+                     params={"q": q, "category": category, "veg": veg, "limit": limit})
+    return project_results(data, "dishes", DISH_FIELDS)
+
+
+@mcp.tool()
+async def add_to_cart(ctx: Context, dish_id: str, qty: Annotated[int, Field(ge=1)] = 1) -> dict[str, Any]:
+    """Add qty units of a menu dish to the signed-in user's cart.
+
+    Use dish_id from get_menu. qty defaults to 1 and adds to any existing quantity.
+    Returns the updated cart with item IDs, coupon and totals in rupees.
+    An unknown dish fails. On different_restaurant, ask before clearing the cart,
+    then use view_cart and remove_from_cart on each existing item before retrying.
+    """
+    return await api("POST", "/cart/items", ctx, body={"dish_id": dish_id, "qty": qty})
+
+
+@mcp.tool()
+async def view_cart(ctx: Context) -> dict[str, Any]:
+    """Read the signed-in user's cart before changing it or quoting a total.
+
+    Takes no arguments. Returns current items and their IDs, restaurant, coupon
+    and totals in rupees. An empty cart returns an empty items list and zero totals.
+    Missing or invalid Bearer authorization produces a tool error.
+    """
+    return await api("GET", "/cart", ctx)
+
+
+@mcp.tool()
+async def update_cart_item(ctx: Context, item_id: PathId, qty: Annotated[int, Field(ge=0)]) -> dict[str, Any]:
+    """Set the quantity of an existing line in the signed-in user's cart.
+
+    item_id comes from view_cart. qty is the new total quantity for that line.
+    Zero removes the line. Returns the updated cart and totals in rupees.
+    A stale or missing item ID fails. Refresh the cart before choosing another ID.
+    """
+    return await api("PATCH", f"/cart/items/{item_id}", ctx, body={"qty": qty})
+
+
+@mcp.tool()
+async def remove_from_cart(ctx: Context, item_id: PathId) -> dict[str, Any]:
+    """Remove one entire line from the signed-in user's cart.
+
+    item_id comes from view_cart. Returns the updated cart and totals in rupees.
+    A missing item fails. If clearing for a restaurant switch, remove every line.
+    """
+    return await api("DELETE", f"/cart/items/{item_id}", ctx)
+
+
+@mcp.tool()
+async def apply_coupon(ctx: Context, code: str) -> dict[str, Any]:
+    """Apply code to a nonempty cart for the signed-in user.
+
+    TWIGGY50 gives 50% off up to ₹100, FREEDEL waives delivery, and FIRSTORDER
+    gives ₹75 off above a ₹299 subtotal. One coupon can be active per order.
+    Each code can be redeemed once per user, at checkout. Returns the updated
+    cart and totals. Unknown, ineligible or already redeemed codes fail.
+    """
+    return await api("POST", "/cart/coupon", ctx, body={"code": code})
+
+
+@mcp.tool()
+async def list_addresses(ctx: Context) -> dict[str, Any]:
+    """List the signed-in user's saved delivery addresses before checkout.
+
+    Takes no arguments. Returns addresses with ID, label, street line, city
+    and pincode. Missing or invalid Bearer authorization produces a tool error.
+    """
+    return await api("GET", "/addresses", ctx)
+
+
+@mcp.tool()
+async def place_order(ctx: Context, address_id: str) -> dict[str, Any]:
+    """Place an order after the user confirms the current cart and delivery address.
+
+    address_id must come from list_addresses. Returns the new order ID, item,
+    price and address snapshot, initial status and ETA. A successful order
+    clears the cart. An empty cart, unavailable address or closed restaurant fails.
+    """
+    return await api("POST", "/orders", ctx, body={"address_id": address_id})
+
+
+@mcp.tool()
+async def track_order(ctx: Context, order_id: PathId) -> dict[str, Any]:
+    """Check progress after checkout or when the user asks for an update.
+
+    order_id comes from place_order or the user's order reference. Returns the
+    order ID, current status, ETA in minutes and timeline of reached stages.
+    Unknown orders and orders owned by another user return the same tool error.
+    """
+    return await api("GET", f"/orders/{order_id}/track", ctx)
 
 
 if __name__ == "__main__":

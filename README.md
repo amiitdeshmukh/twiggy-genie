@@ -59,7 +59,7 @@ uv sync
 uv run python -m app.main
 ```
 
-The [REST contract](docs/contracts/rest-api.md) documents implemented endpoints. The current frontend is a generated demo, and the local MCP entry point has zero tools and no authentication. Deployment is pending authorization and account verification.
+The [REST contract](docs/contracts/rest-api.md) documents implemented endpoints. The [MCP server README](backend/mcp-server/README.md) covers the local endpoint and Bearer setup. The frontend is a generated demo. Deployment is pending.
 
 ## Dataset
 

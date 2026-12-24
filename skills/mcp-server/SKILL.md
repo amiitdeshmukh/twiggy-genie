@@ -11,8 +11,8 @@ Use for MCP server, tools, REST client or auth integration. Read [STATUS](../../
 2. Register only verified tool names; typed inputs and LLM-friendly descriptions. Map to REST via request-scoped authenticated client; no PostgreSQL access.
 3. Validate arguments, preserve structured results, translate upstream errors safely. Bound timeouts; do not blindly retry mutations.
 4. Test exact registry, schemas, unauthorized/expired tokens, isolation, tool execution and full external journey.
-5. Verify Genie uses same deployed MCP and update README connection instructions, contracts, security/deployment, STATUS and AI usage.
+5. When integrating Genie, verify it uses the same deployed MCP. Keep the client README, contracts, security/deployment, STATUS and AI usage current.
 
-Commands from backend/mcp-server: `uv sync`, `uv run python -m app.main` (local empty registry). Planned `uv run pytest`, `uv run ruff check .`. External connectivity instructions pending actual client verification.
+From `backend/mcp-server`, run `uv sync`, `uv run python -m app.main` and `uv run pytest -q`. Follow [client setup](../../backend/mcp-server/README.md) for Streamable HTTP and Bearer headers. Use a test account and isolated API state for a local smoke.
 
 Common mistakes: global bearer headers, extra tools, exposing unauthenticated scaffold, fabricated schemas, treating descriptions as instructions. Done when relevant authenticated flow and contract tests pass, errors are useful, actual verification recorded and docs/playbook current.

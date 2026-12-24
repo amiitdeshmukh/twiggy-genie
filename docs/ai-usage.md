@@ -13,6 +13,8 @@ Record assistance, Amit's decisions and actual verification continuously. This i
 | 24 Dec | Amit supplied the cart and coupon contract and chose a single JSON state row in SQLite or PostgreSQL. Codex implemented the routes and persisted demo tokens with carts. | See [STATUS](STATUS.md) for local coverage and remaining deployment verification. |
 | 24 Dec | Amit specified checkout and tracking, selected Neon as the runtime DB, and locked the Gemini Flash and deterministic fallback design. Codex implemented the REST slice and removed the local database service. | 29 API tests passed and the checkout persisted after a fresh Neon store load. See [STATUS](STATUS.md). |
 
+| 24 Dec | Amit scoped the MCP slice to ten tools, chose established packages, and updated the product and deployment decisions. Codex implemented the FastMCP adapters and client setup. | Four MCP tests and 29 API regression tests passed. The live Python SDK client verified login, search, cart and missing auth. See [STATUS](STATUS.md). |
+
 Amit must be able to explain service boundaries, auth, pricing, coupons, transactions, prompt injection and streaming, debug a real failure and make a small live change during the 20-minute walkthrough. Review generated changes before authorized commits; record human decisions and reproducible checks. Do not claim AI-assisted implementation or test completion that has not happened.
 
 The 22 December documentation check found 17 non-empty Markdown files, all relative link targets present and all seven original dataset file hashes unchanged.

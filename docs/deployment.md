@@ -1,6 +1,6 @@
 # Deployment runbook
 
-Target Vercel Genie, separate Railway API and MCP services, and hosted Neon PostgreSQL. Application deployment is pending. Keep the live link operational until 31 Jan 2027.
+See [decisions](decisions.md) for the approved hosting targets. Application deployment is pending. Keep the live link operational until 31 Jan 2027.
 
 ## Local and environment
 
@@ -8,8 +8,8 @@ Start application processes per [README](../README.md). Set `DATABASE_URL` to th
 
 | Service | Planned environment |
 |---|---|
-| API | `DATABASE_URL` required, JWT verification settings planned |
-| MCP | COMMERCE_API_URL, auth verification configuration, host/port |
+| API | `DATABASE_URL` for Neon |
+| MCP | `TWIGGY_API_URL` defaults to `http://127.0.0.1:8000`, `PORT` defaults to 8001 locally. See [MCP setup](../backend/mcp-server/README.md). |
 | Genie | MCP_URL, commerce auth URL, server-side `GEMINI_API_KEY` for Gemini Flash (planned) |
 
 Use actual deployment-assigned ports, managed secrets, HTTPS, explicit origins as needed. Do not use development passwords in production. Pin dependency versions and commit actual lockfiles after installation.
@@ -17,9 +17,9 @@ Use actual deployment-assigned ports, managed secrets, HTTPS, explicit origins a
 ## Deployment sequence
 
 1. Verify Railway/Vercel accounts, pricing/quota and approval to deploy.
-2. Provision DB; deploy API health first, configure service networking.
+2. Provision the database and deploy the combined API/MCP service. Check API health first.
 3. Apply Alembic upgrade and deterministic dataset seed once implemented; validate counts and IDs. Never reset existing evaluator state.
-4. Deploy authenticated remote MCP, validate supported external client bearer/OAuth flow and tool execution on day one; do not deploy current unauthenticated scaffold publicly.
+4. Validate the deployed MCP endpoint with external clients using Bearer auth. Verify any additional OAuth requirement.
 5. Deploy Genie, configure server-side auth/MCP/model; verify login, streaming, mobile layout and complete order journey.
 6. Test external client user ownership, HTTPS, restart persistence and production smoke. Add live URLs, evaluator credentials and tested MCP connection instructions to README/STATUS only when verified.
 

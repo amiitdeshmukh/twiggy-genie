@@ -1,6 +1,6 @@
 # MCP contract
 
-Remote Streamable HTTP with per-user Bearer/OAuth authentication. Must connect from a real external MCP client. Exactly these ten tools, no registry additions without verified brief changes.
+Streamable HTTP at `/mcp`. Discovery and the two catalog tools are public. Cart, address and order tools require the caller's REST login token in the incoming `Authorization: Bearer …` header. The registry contains exactly these ten tools.
 
 | Tool | REST mapping | Intent |
 |---|---|---|
@@ -15,7 +15,9 @@ Remote Streamable HTTP with per-user Bearer/OAuth authentication. Must connect f
 | place_order | POST /orders | Checkout |
 | track_order | GET /orders/:id/track | Track own order |
 
-Current MCP boilerplate registers zero tools. Exact argument/output schemas, structured result format, tool errors, whether/how confirmation and idempotency are represented, and authentication discovery are **pending official verification**. No fabricated final shapes.
+The implementation follows Amit's supplied tool list and the checked-in [REST contract](rest-api.md). FastMCP lists the typed input schemas. Each tool returns a structured JSON object. Search and menu preserve the API envelopes and total match counts with compact result rows. Search defaults to 8 and menu to 20, with both accepting limits from 1 to 50. Filter semantics mirror REST. Commerce tools return the full API JSON. API error messages surface as MCP tool errors, and transport failures produce a bounded error without retrying the operation.
+
+Checkout confirmation is described in the tool instructions. Official confirmation transport, idempotency and OAuth discovery requirements remain pending. See [local client setup](../../backend/mcp-server/README.md).
 
 ## Verification checklist
 

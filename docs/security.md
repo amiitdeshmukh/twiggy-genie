@@ -4,9 +4,9 @@
 
 The current [REST demo](contracts/rest-api.md#implemented-login-and-addresses) uses two fixed sample accounts and issues random opaque Bearer tokens. Tokens map to user IDs in the same database state as carts, persist across restarts and have no expiry. REST derives address, cart and order ownership from that mapping. Treat the database and its backups as credential material. The fixed accounts are demo credentials.
 
-Proposed seeded evaluator/test accounts, Argon2 password hashing, expiring signed JWT Bearer tokens accepted by REST and MCP; verify signature, expiry and expected claims. Exact login endpoint, account format, key configuration, expiry and OAuth requirement pending official/client verification. No refresh lifecycle initially. Reauthenticate expired sessions. Genie holds credentials server-side with HttpOnly Secure cookies (appropriate local development handling), protects mutation routes against cross-site requests, and forwards tokens to MCP. MCP forwards request-scoped token to REST; never share mutable authorization headers across users. REST derives user ID from verified identity and filters all owned resources. Reject access to another user's cart, order or address.
+The planned Genie session keeps credentials server-side with HttpOnly Secure cookies, protects mutation routes against cross-site requests and forwards tokens to MCP. Confirm evaluator account provisioning and any token expiry requirements against the official brief.
 
-Current MCP boilerplate has no auth or registered tools; local use only.
+The current MCP endpoint reads Bearer authorization from each incoming tool request, forwards it to REST and returns a tool error when a protected operation lacks a token. REST validates the token and enforces ownership. Tool discovery and catalog reads are public. OAuth discovery and deployed authentication remain pending.
 
 ## Untrusted data and agent policy
 
