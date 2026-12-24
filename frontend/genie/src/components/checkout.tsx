@@ -24,7 +24,7 @@ export function Checkout({ cart, token, onExpired, onClose, onPlaced, onCheckOrd
   useEffect(() => {
     const controller = new AbortController();
     callTool<{ addresses: Address[] }>(token, "list_addresses", {}, controller.signal)
-      .then((result) => { if (!controller.signal.aborted) setAddresses(result.addresses); })
+      .then((result) => { if (!controller.signal.aborted) { setAddresses(result.addresses); setSelected((current) => current || result.addresses[0]?.id || ""); } })
       .catch((error: Error) => {
         if (controller.signal.aborted) return;
         if (error instanceof ApiError && error.status === 401) onExpired();
