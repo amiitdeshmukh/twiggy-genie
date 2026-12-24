@@ -14,7 +14,7 @@ uv pip install -r requirements.txt
 | `PORT` | `8002` |
 | `TWIGGY_MCP_URL` | `http://127.0.0.1:8001/mcp` |
 | `GEMINI_API_KEY` | Unset. Set it to enable Gemini. |
-| `GEMINI_MODEL` | `gemini-2.5-flash` |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` |
 
 `GET /health` reports `{"status":"ok","mode":"fallback"}` or mode `gemini`.
 Gemini uses LangGraph with MCP tools. Fallback parses commands and calls the same

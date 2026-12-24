@@ -90,7 +90,7 @@ async def gemini(chat, api_key, tools, emit):
     from langgraph.prebuilt import create_react_agent
 
     model = ChatGoogleGenerativeAI(
-        model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
+        model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
         api_key=api_key, streaming=True, timeout=30, max_retries=0,
     )
     graph = create_react_agent(model, tools, prompt=PROMPT)
