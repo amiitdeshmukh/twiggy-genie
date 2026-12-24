@@ -49,7 +49,7 @@ export function Login({ onLogin }: { onLogin: (session: Session) => void }) {
 
   return (
     <main className="grid min-h-dvh place-items-center px-4 py-6 sm:px-8 sm:py-10">
-      <div className="grid w-full max-w-5xl overflow-hidden rounded-3xl border border-border bg-card shadow-card md:grid-cols-[1.05fr_1fr]">
+      <div className="grid w-full min-w-0 max-w-5xl overflow-hidden rounded-3xl border border-border bg-card shadow-card md:grid-cols-[1.05fr_1fr]">
         <div className="plate-art relative hidden min-h-[36rem] place-items-center overflow-hidden text-white md:grid" aria-hidden>
           <div className="absolute size-[28rem] rounded-full border border-white/15" />
           <div className="absolute size-[23rem] rounded-full border border-dashed border-white/25" />
@@ -61,7 +61,7 @@ export function Login({ onLogin }: { onLogin: (session: Session) => void }) {
           </div>
         </div>
 
-        <section className="mx-auto flex w-full max-w-[30rem] flex-col justify-center px-6 py-8 sm:px-12 sm:py-12">
+        <section className="mx-auto flex w-full min-w-0 max-w-[30rem] flex-col justify-center px-6 py-8 sm:px-12 sm:py-12">
           <Wordmark full />
           <h1 className="mt-9 max-w-sm text-[clamp(2.25rem,5vw,3.25rem)] leading-[1.03] font-semibold tracking-[-0.065em]">
             Order food by<br className="hidden min-[380px]:block" /> just asking.
