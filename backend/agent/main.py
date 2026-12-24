@@ -121,7 +121,7 @@ async def gemini(chat, api_key, tools, emit):
         api_key=api_key, streaming=True, timeout=30, max_retries=0,
         temperature=0.3,
         max_output_tokens=220,
-        thinking_budget=0,
+        max_retries=1,
     )
     graph = create_react_agent(model, tools, prompt=PROMPT)
     messages = [(m.role, m.content[:600]) for m in chat.history[-6:]] + [("user", chat.message)]
