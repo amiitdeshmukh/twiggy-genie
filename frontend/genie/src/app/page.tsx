@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { Clock3, House, LogOut, MapPin, Plug, ShoppingBag } from "lucide-react";
-import { useCallback, useState } from "react";
+import { motion, MotionConfig } from "motion/react";
+import { useCallback, useEffect, useState } from "react";
 import { CartPanel } from "@/components/cart-panel";
 import { Checkout } from "@/components/checkout";
 import { Login, Wordmark } from "@/components/login";
@@ -17,6 +18,17 @@ function Shell({ session, onExpired }: { session: Session; onExpired: () => void
   const [cartCount, setCartCount] = useState(0);
   const [checkout, setCheckout] = useState<Cart | null>(null);
   const [tracking, setTracking] = useState<{ id?: string; placed?: boolean } | null>(null);
+  const [tab, setTab] = useState("home");
+  // iOS keyboard: shell follows the visual viewport so the bottom composer
+  // rides above the keyboard instead of hiding behind it.
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const fit = () => document.documentElement.style.setProperty("--app-height", `${viewport.height}px`);
+    fit();
+    viewport.addEventListener("resize", fit);
+    return () => viewport.removeEventListener("resize", fit);
+  }, []);
   const firstName = session.user.name.trim().split(/\s+/)[0];
   const refreshCart = () => setCartRevision((revision) => revision + 1);
   const reportCount = useCallback((count: number) => setCartCount(count), []);
@@ -28,7 +40,7 @@ function Shell({ session, onExpired }: { session: Session; onExpired: () => void
 
   const navItem = "relative flex flex-1 flex-col items-center gap-0.5 py-1.5 text-[11px] font-semibold text-muted-foreground";
   return (
-    <div className="flex h-dvh flex-col">
+    <MotionConfig reducedMotion="user"><div className="flex h-[var(--app-height,100dvh)] flex-col">
       <header className="z-20 shrink-0 border-b border-border bg-white">
         <div className="mx-auto flex h-12 max-w-7xl items-center gap-3 px-3 sm:px-4">
           <Wordmark />
@@ -61,28 +73,45 @@ function Shell({ session, onExpired }: { session: Session; onExpired: () => void
           onCheckout={setCheckout} onCountChange={reportCount} />
       </main>
 
-      <nav aria-label="Main" className="flex shrink-0 border-t border-border bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
-        <button type="button" className={`${navItem} text-primary`}
-          onClick={() => window.dispatchEvent(new Event("twiggy:home"))}>
-          <House size={19} aria-hidden />Home
-        </button>
-        <button type="button" className={navItem} onClick={() => openTracking()}>
-          <Clock3 size={19} aria-hidden />Orders
-        </button>
-        <Link href="/connect" className={navItem}>
-          <Plug size={19} aria-hidden />Connect
+      <nav aria-label="Main" className="relative flex shrink-0 border-t border-border bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
+        {([
+          ["home", House, "Home", () => { setTab("home"); window.dispatchEvent(new Event("twiggy:home")); }],
+          ["orders", Clock3, "Orders", () => { setTab("orders"); openTracking(); }],
+        ] as const).map(([key, Icon, label, action]) => (
+          <button key={key} type="button" aria-current={tab === key ? "page" : undefined}
+            className={`${navItem} ${tab === key ? "text-primary" : ""}`} onClick={action}>
+            {tab === key && <motion.span layoutId="nav-pill" aria-hidden
+              className="absolute inset-x-3 top-1 bottom-1 rounded-full bg-accent"
+              transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
+            <span className="relative flex flex-col items-center gap-0.5"><Icon size={19} aria-hidden />{label}</span>
+          </button>
+        ))}
+        <Link href="/connect" className={navItem} onClick={() => setTab("connect")}>
+          {tab === "connect" && <motion.span layoutId="nav-pill" aria-hidden
+            className="absolute inset-x-3 top-1 bottom-1 rounded-full bg-accent"
+            transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
+          <span className="relative flex flex-col items-center gap-0.5"><Plug size={19} aria-hidden />Connect</span>
         </Link>
-        <button type="button" className={navItem} aria-label={`Cart, ${cartCount} items`}
-          onClick={() => window.dispatchEvent(new Event("twiggy:open-cart"))}>
-          <span className="relative">
-            <ShoppingBag size={19} aria-hidden />
-            {cartCount > 0 && (
-              <span className="absolute -top-1.5 -right-2 grid min-w-4 place-items-center rounded-full bg-primary px-0.5 text-[10px] leading-4 font-bold text-white tabular-nums">
-                {cartCount}
-              </span>
-            )}
+        <button type="button" aria-current={tab === "cart" ? "page" : undefined}
+          className={`${navItem} ${tab === "cart" ? "text-primary" : ""}`}
+          aria-label={`Cart, ${cartCount} items`}
+          onClick={() => { setTab("cart"); window.dispatchEvent(new Event("twiggy:open-cart")); }}>
+          {tab === "cart" && <motion.span layoutId="nav-pill" aria-hidden
+            className="absolute inset-x-3 top-1 bottom-1 rounded-full bg-accent"
+            transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
+          <span className="relative flex flex-col items-center gap-0.5">
+            <span className="relative">
+              <ShoppingBag size={19} aria-hidden />
+              {cartCount > 0 && (
+                <motion.span key={cartCount} initial={{ scale: 0.4 }} animate={{ scale: 1 }}
+                  transition={{ type: "spring", stiffness: 600, damping: 20 }}
+                  className="absolute -top-1.5 -right-2 grid min-w-4 place-items-center rounded-full bg-primary px-0.5 text-[10px] leading-4 font-bold text-white tabular-nums">
+                  {cartCount}
+                </motion.span>
+              )}
+            </span>
+            Cart
           </span>
-          Cart
         </button>
       </nav>
 
@@ -91,7 +120,7 @@ function Shell({ session, onExpired }: { session: Session; onExpired: () => void
         onPlaced={(id) => { refreshCart(); openTracking(id, true); }} />}
       {tracking && <OrderTracking key={tracking.id ?? "latest"} {...tracking} token={session.token} onExpired={onExpired}
         onClose={() => setTracking(null)} />}
-    </div>
+    </div></MotionConfig>
   );
 }
 

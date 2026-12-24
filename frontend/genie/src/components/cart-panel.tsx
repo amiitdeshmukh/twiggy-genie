@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronUp, Minus, Plus, RefreshCw, ShoppingBag, Trash2, X } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { DietMark } from "@/components/diet-mark";
 import { Button } from "@/components/ui/button";
@@ -226,15 +227,24 @@ export function CartPanel({ token, onExpired, revision, onCheckout, onCountChang
       <aside aria-label="Cart" className="hidden max-h-[calc(100dvh-5.5rem)] self-start overflow-y-auto rounded-xl border border-border bg-card lg:sticky lg:top-[4.5rem] lg:block">
         {panel(false)}
       </aside>
+      <AnimatePresence initial={false}>
       {highlightBar && (
-        <div className="shrink-0 bg-white px-3 pt-1.5 pb-1.5 lg:hidden">
+        <motion.div key="cart-bar" className="order-2 shrink-0 overflow-hidden bg-white px-3 lg:hidden"
+          initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+          transition={{ duration: 0.24, ease: [0.32, 0.72, 0, 1] }}>
+          <div className="pt-1.5 pb-1.5">
           <Button aria-haspopup="dialog" onClick={() => sheet.current?.showModal()}
             className="h-11 w-full justify-between rounded-[10px] bg-[#1c1917] px-4 font-bold text-white shadow-[0_4px_16px_rgba(28,25,23,0.25)] hover:bg-black">
-            <span className="tabular-nums">{count ? `${count} ${count === 1 ? "item" : "items"} · ${rupees(cart?.totals.total ?? 0)}` : "Check cart"}</span>
+            <motion.span key={count} className="tabular-nums" initial={{ scale: 1.12 }} animate={{ scale: 1 }}
+              transition={{ type: "spring", stiffness: 500, damping: 22 }}>
+              {count ? `${count} ${count === 1 ? "item" : "items"} · ${rupees(cart?.totals.total ?? 0)}` : "Check cart"}
+            </motion.span>
             <span className="flex items-center gap-1">View cart <ChevronUp /></span>
           </Button>
-        </div>
+          </div>
+        </motion.div>
       )}
+      </AnimatePresence>
       <dialog ref={sheet} aria-label="Your cart" className="cart-sheet fixed overflow-y-auto overscroll-contain rounded-t-2xl border border-border bg-card text-foreground lg:hidden"
         onClick={(event) => { if (event.target === event.currentTarget) sheet.current?.close(); }}>
         {panel(true)}

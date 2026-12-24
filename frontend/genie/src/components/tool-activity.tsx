@@ -1,4 +1,5 @@
 import { AlertCircle, Check, ChevronDown, Clock3, LoaderCircle, MapPin, Plus, Search, ShoppingBag, Tag, Utensils } from "lucide-react";
+import { motion } from "motion/react";
 import { useState } from "react";
 import { DishCard, RestaurantCard, type Dish, type Restaurant } from "@/components/food-card";
 import { Button } from "@/components/ui/button";
@@ -35,11 +36,17 @@ function Catalog({ tool, onSend, busy }: { tool: Tool; onSend: Send; busy: boole
     <div className="space-y-2">
       <h3 className="pt-1 text-[13px] font-bold tracking-tight capitalize">{heading}</h3>
       <div className="divide-y divide-border @min-[42rem]:grid @min-[42rem]:grid-cols-2 @min-[42rem]:gap-x-8 @min-[42rem]:divide-y-0 [&>article]:border-b [&>article]:border-border">
-        {restaurants?.slice(0, expanded ? count : 4).map((row) => (
-          <RestaurantCard key={row.id} row={row} busy={busy} onSend={onSend} />
+        {restaurants?.slice(0, expanded ? count : 4).map((row, index) => (
+          <motion.div key={row.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: Math.min(index * 0.04, 0.2), duration: 0.2, ease: "easeOut" }}>
+            <RestaurantCard row={row} busy={busy} onSend={onSend} />
+          </motion.div>
         ))}
-        {dishes?.slice(0, expanded ? count : 6).map((row) => (
-          <DishCard key={row.id} row={row} busy={busy} onSend={onSend} />
+        {dishes?.slice(0, expanded ? count : 6).map((row, index) => (
+          <motion.div key={row.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: Math.min(index * 0.04, 0.2), duration: 0.2, ease: "easeOut" }}>
+            <DishCard row={row} busy={busy} onSend={onSend} />
+          </motion.div>
         ))}
       </div>
       {count > 4 && <Button size="sm" variant="ghost" className="h-8 rounded-lg px-1 text-primary" aria-expanded={expanded}
@@ -73,7 +80,7 @@ export function ToolActivity({ tool, busy, running, onSend }: { tool: Tool; busy
           </span>
           <Status size={14} className={error ? "shrink-0 text-destructive" : tool.result ? "shrink-0 text-rating" : "shrink-0 text-primary motion-safe:animate-spin"}
             role="img" aria-label={error ? "Failed" : tool.result ? "Complete" : "Running"} />
-          <ChevronDown size={14} className="shrink-0 text-muted-foreground group-open:rotate-180" aria-hidden />
+          <ChevronDown size={14} className="shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180" aria-hidden />
         </summary>
         <div className="space-y-2 border-t border-border px-3 py-2 text-xs text-muted-foreground">
           <div>Arguments<pre className={jsonBlock}>{JSON.stringify(tool.args, null, 2)}</pre></div>

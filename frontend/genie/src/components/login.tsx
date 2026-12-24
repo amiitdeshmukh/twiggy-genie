@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowRight, LoaderCircle, Utensils } from "lucide-react";
+import { motion } from "motion/react";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -50,7 +51,9 @@ export function Login({ onLogin }: { onLogin: (session: Session) => void }) {
 
   return (
     <main className="grid min-h-dvh place-items-center bg-muted p-3 sm:p-4">
-      <div className="grid w-full max-w-sm overflow-hidden rounded-xl border border-border bg-card shadow-[0_8px_32px_rgba(28,25,23,0.10)] md:max-w-3xl md:grid-cols-[1fr_24rem]">
+      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
+        className="grid w-full max-w-sm overflow-hidden rounded-xl border border-border bg-card shadow-[0_8px_32px_rgba(28,25,23,0.10)] md:max-w-3xl md:grid-cols-[1fr_24rem]">
         <header className="relative flex min-h-40 flex-col justify-end overflow-hidden px-5 py-4 text-white md:min-h-0 md:p-8">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={loginPhoto} alt="" className="absolute inset-0 h-full w-full object-cover" />
@@ -106,7 +109,7 @@ export function Login({ onLogin }: { onLogin: (session: Session) => void }) {
             </div>
           </div>
         </section>
-      </div>
+      </motion.div>
     </main>
   );
 }

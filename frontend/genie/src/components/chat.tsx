@@ -1,12 +1,14 @@
 "use client";
 
 import {
-  ArrowLeft, ArrowUp, CakeSlice, Flame, IndianRupee, Leaf, RotateCcw, Salad, Search, Store, Timer,
+  ArrowLeft, ArrowUp, CakeSlice, Flame, IndianRupee, Leaf, LoaderCircle, RotateCcw, Salad, Search, Store, Timer,
 } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { RestaurantCard, type Restaurant } from "@/components/food-card";
 import { Reply } from "@/components/reply";
 import { ToolActivity } from "@/components/tool-activity";
+import { WorkingPhrases } from "@/components/working-phrases";
 import { Button } from "@/components/ui/button";
 import { ApiError, orderId } from "@/lib/api";
 import { cartTools, streamChat, type Message, type Tool } from "@/lib/chat";
@@ -36,7 +38,7 @@ function SkeletonRows() {
   return (
     <div role="status" aria-label="Loading restaurants" className="divide-y divide-border">
       {[0, 1, 2, 3, 4].map((row) => (
-        <div key={row} className="flex items-center gap-3 py-3 motion-safe:animate-pulse">
+        <div key={row} className="skeleton-row flex items-center gap-3 py-3">
           <div className="size-[76px] shrink-0 rounded-[10px] bg-muted" />
           <div className="min-w-0 flex-1 space-y-2">
             <div className="h-3.5 w-2/5 rounded bg-muted" />
@@ -96,6 +98,8 @@ export function Chat({ token, onExpired, onCartChange, onTrack }: {
   const turnCount = useRef(0);
 
   useEffect(() => () => request.current?.abort(), []);
+  // Warm the agent (Render free tier sleeps) so the first ask isn't cold.
+  useEffect(() => { void fetch("/agent/health").catch(() => {}); }, []);
   useEffect(() => {
     const home = () => setTurns([]);
     window.addEventListener("twiggy:home", home);
@@ -144,9 +148,9 @@ export function Chat({ token, onExpired, onCartChange, onTrack }: {
     setBusy(true);
 
     const previous = retry ? turns.slice(0, -1) : turns;
-    const history = previous.filter((turn) => !turn.error).slice(-5).flatMap<Message>((turn) => [
+    const history = previous.filter((turn) => !turn.error).slice(-3).flatMap<Message>((turn) => [
       { role: "user", content: turn.message },
-      ...(turn.reply ? [{ role: "assistant" as const, content: turn.reply.slice(0, 4000) }] : []),
+      ...(turn.reply ? [{ role: "assistant" as const, content: turn.reply.slice(0, 600) }] : []),
     ]);
     let turn: Turn = { message, label, reply: "", tools: [] };
     const publish = () => setTurns([...previous, turn]);
@@ -156,6 +160,8 @@ export function Chat({ token, onExpired, onCartChange, onTrack }: {
       const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(75_000)]);
       for await (const event of streamChat(message, history, token, signal)) {
         switch (event.type) {
+          case "status":
+            break;
           case "text":
             turn = { ...turn, reply: turn.reply + event.delta };
             break;
@@ -208,35 +214,13 @@ export function Chat({ token, onExpired, onCartChange, onTrack }: {
     .sort((a, b) => filter === "Fast" ? a.delivery_mins - b.delivery_mins : b.rating - a.rating);
 
   return (
-    <section aria-label="Genie" className="flex min-h-0 min-w-0 flex-1 flex-col bg-background lg:rounded-xl lg:border lg:border-border">
-      <form className="shrink-0 border-b border-border px-3 py-2" onSubmit={(event) => {
-        event.preventDefault();
-        const message = draft.trim();
-        if (!message || request.current) return;
-        setDraft("");
-        void send(message);
-      }}>
-        <div className="flex items-center gap-1 rounded-[10px] border border-input bg-white py-1 pr-1 pl-2.5 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
-          <Search size={16} className="shrink-0 text-primary" aria-hidden />
-          <textarea rows={1} maxLength={4000} value={draft} onChange={(event) => setDraft(event.target.value)}
-            aria-label="Ask Genie"
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                event.preventDefault();
-                event.currentTarget.form?.requestSubmit();
-              }
-            }}
-            placeholder={examples[example]}
-            className="field-sizing-content max-h-24 min-h-8 min-w-0 flex-1 resize-none px-1.5 py-1.5 text-[14.5px] leading-5 outline-none placeholder:text-muted-foreground" />
-          <Button type="submit" size="icon" aria-label="Ask Genie" disabled={busy || !draft.trim()}
-            className="size-8 shrink-0 rounded-lg bg-primary text-white hover:bg-[#9a3412] disabled:bg-primary disabled:opacity-100">
-            <ArrowUp className="size-4" />
-          </Button>
-        </div>
-      </form>
+    <section aria-label="Genie" className="contents bg-background lg:flex lg:min-h-0 lg:min-w-0 lg:flex-1 lg:flex-col lg:rounded-xl lg:border lg:border-border">
 
+      <AnimatePresence mode="wait" initial={false}>
       {turns.length ? (
-        <div ref={scroll} className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        <motion.div key="thread" ref={scroll} className="order-1 min-h-0 flex-1 overflow-y-auto overscroll-contain bg-background"
+          initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 24 }}
+          transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
           onScroll={(event) => {
             const { scrollTop, scrollHeight, clientHeight } = event.currentTarget;
             follow.current = scrollHeight - scrollTop - clientHeight < 64;
@@ -249,18 +233,19 @@ export function Chat({ token, onExpired, onCartChange, onTrack }: {
             {turns.map((turn, index) => {
               const running = busy && index === turns.length - 1;
               return (
-                <div key={index} data-turn={index} className="scroll-mt-12 space-y-1.5">
+                <motion.div key={index} data-turn={index} className="scroll-mt-12 space-y-1.5"
+                  initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.2, ease: "easeOut" }}>
                   <p aria-label="You" className="ml-auto w-fit max-w-[88%] rounded-xl rounded-br-[4px] bg-accent px-3 py-1.5 text-sm whitespace-pre-wrap text-accent-foreground [overflow-wrap:anywhere]">{turn.label}</p>
                   <div className="@container min-w-0 space-y-1.5">
                     <div className="flex items-center gap-2 text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
                       Genie
                       {running && !turn.reply && !turn.error && (
-                        <span role="status" aria-label="Genie is responding" className="flex gap-1">
-                          {[0, 120, 240].map((delay) => <span key={delay} style={{ animationDelay: `${delay}ms` }}
-                            className="size-1 rounded-full bg-current motion-safe:animate-pulse" />)}
-                        </span>
+                        <span className="sr-only">Genie is responding</span>
                       )}
                     </div>
+                    {running && !turn.reply && !turn.error &&
+                      <WorkingPhrases message={turn.message} tools={turn.tools} />}
                     {turn.reply && <Reply text={turn.reply} />}
                     {turn.tools.map((tool, toolIndex) => <ToolActivity key={toolIndex} tool={tool} busy={busy} running={running}
                       onSend={(message, label) => void send(message, label)} />)}
@@ -271,21 +256,26 @@ export function Chat({ token, onExpired, onCartChange, onTrack }: {
                     </div>}
                     {index === turns.length - 1 && !busy && !turn.error && (
                       <div className="flex flex-wrap gap-1.5 pt-1.5" aria-label="Suggestions">
-                        {suggestions(turn).map(([message, label]) => (
-                          <Button key={label} type="button" variant="outline" size="sm"
+                        {suggestions(turn).map(([message, label], chipIndex) => (
+                          <motion.span key={label} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}
+                            transition={{ delay: chipIndex * 0.05, type: "spring", stiffness: 500, damping: 28 }}>
+                          <Button type="button" variant="outline" size="sm"
                             className="h-8 rounded-full border-border bg-white px-3 text-[12.5px] font-semibold shadow-none"
                             onClick={() => void send(message, label)}>{label}</Button>
+                          </motion.span>
                         ))}
                       </div>
                     )}
                   </div>
-                </div>
+                </motion.div>
               );
             })}
           </div>
-        </div>
+        </motion.div>
       ) : (
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <motion.div key="home" className="order-1 min-h-0 flex-1 overflow-y-auto overscroll-contain bg-background"
+          initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }}
+          transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}>
           <p className="flex items-center gap-2 border-b border-dashed border-border px-3 py-1.5 text-[12px] whitespace-nowrap">
             <span className="truncate"><strong className="font-extrabold text-primary">TWIGGY50</strong>
               <span className="text-muted-foreground"> 50% off up to ₹100</span></span>
@@ -293,12 +283,15 @@ export function Chat({ token, onExpired, onCartChange, onTrack }: {
               onClick={() => void send("What offers are available?")}>All offers</button>
           </p>
           <div className="rail flex gap-1.5 overflow-x-auto px-3 pt-2.5 pb-1" aria-label="Popular cravings">
-            {cravings.map(({ text, label, icon: Icon }) => (
-              <Button key={text} variant="outline" size="sm" disabled={busy}
+            {cravings.map(({ text, label, icon: Icon }, chipIndex) => (
+              <motion.span key={text} className="shrink-0" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: chipIndex * 0.04, duration: 0.18 }}>
+              <Button variant="outline" size="sm" disabled={busy}
                 className="h-7 shrink-0 rounded-full border-border bg-white px-2.5 text-[12.5px] font-semibold shadow-none"
                 onClick={() => void send(text)}>
                 <Icon className="size-3.5 text-primary" />{label}
               </Button>
+              </motion.span>
             ))}
           </div>
           <section aria-label="Popular near you" className="px-3 pt-1 pb-3">
@@ -307,8 +300,13 @@ export function Chat({ token, onExpired, onCartChange, onTrack }: {
               <div className="ml-auto flex gap-1" role="group" aria-label="Filter restaurants">
                 {filters.map((name) => (
                   <button key={name} type="button" aria-pressed={filter === name} onClick={() => setFilter(name)}
-                    className={`h-7 rounded-full px-2.5 text-[11.5px] font-bold ${filter === name
-                      ? "bg-foreground text-white" : "bg-muted text-muted-foreground"}`}>{name}</button>
+                    className={`relative h-7 rounded-full px-2.5 text-[11.5px] font-bold transition-colors ${filter === name
+                      ? "text-white" : "bg-muted text-muted-foreground"}`}>
+                    {filter === name && <motion.span layoutId="filter-pill" aria-hidden
+                      className="absolute inset-0 rounded-full bg-foreground"
+                      transition={{ type: "spring", stiffness: 500, damping: 36 }} />}
+                    <span className="relative">{name}</span>
+                  </button>
                 ))}
               </div>
             </div>
@@ -330,16 +328,45 @@ export function Chat({ token, onExpired, onCartChange, onTrack }: {
             {popular !== null && (
               visible.length ? (
                 <div className="divide-y divide-border lg:grid lg:grid-cols-2 lg:gap-x-8 lg:divide-y-0 [&>article]:border-b [&>article]:border-border">
-                  {visible.map((row) => (
-                    <RestaurantCard key={row.id} row={row} busy={busy}
-                      onSend={(message, label) => void send(message, label)} />
+                  {visible.map((row, rowIndex) => (
+                    <motion.div key={row.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: Math.min(rowIndex * 0.03, 0.24), duration: 0.2, ease: "easeOut" }}>
+                      <RestaurantCard row={row} busy={busy}
+                        onSend={(message, label) => void send(message, label)} />
+                    </motion.div>
                   ))}
                 </div>
               ) : <p className="py-6 text-center text-sm text-muted-foreground">No places match this filter yet.</p>
             )}
           </section>
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
+      <form className="order-3 shrink-0 border-t border-border bg-white px-3 pt-2 pb-2 lg:rounded-b-xl" onSubmit={(event) => {
+        event.preventDefault();
+        const message = draft.trim();
+        if (!message || request.current) return;
+        setDraft("");
+        void send(message);
+      }}>
+        <div className="flex items-center gap-1 rounded-xl border border-input bg-white py-1 pr-1 pl-2.5 shadow-[0_2px_12px_rgba(28,25,23,0.08)] transition-shadow focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
+          <Search size={16} className="shrink-0 text-primary" aria-hidden />
+          <textarea rows={1} maxLength={4000} value={draft} onChange={(event) => setDraft(event.target.value)}
+            aria-label="Ask Genie"
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                event.currentTarget.form?.requestSubmit();
+              }
+            }}
+            placeholder={examples[example]}
+            className="field-sizing-content max-h-24 min-h-8 min-w-0 flex-1 resize-none px-1.5 py-1.5 text-[14.5px] leading-5 outline-none placeholder:text-muted-foreground" />
+          <Button type="submit" size="icon" aria-label="Ask Genie" disabled={busy || !draft.trim()}
+            className="size-8 shrink-0 rounded-lg bg-primary text-white hover:bg-[#9a3412] disabled:bg-primary disabled:opacity-100">
+            {busy ? <LoaderCircle className="size-4 motion-safe:animate-spin" /> : <ArrowUp className="size-4" />}
+          </Button>
+        </div>
+      </form>
     </section>
   );
 }

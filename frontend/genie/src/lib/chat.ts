@@ -4,6 +4,7 @@ import { streamSse } from "@/lib/sse";
 export type Message = { role: "user" | "assistant"; content: string };
 export type Tool = { name: string; args: Record<string, unknown>; result?: Record<string, unknown> };
 type ChatEvent =
+  | { type: "status"; stage: string }
   | { type: "text"; delta: string }
   | ({ type: "tool_call" } & Pick<Tool, "name" | "args">)
   | { type: "tool_result"; name: string; result: NonNullable<Tool["result"]> }

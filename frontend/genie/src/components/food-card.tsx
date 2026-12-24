@@ -2,7 +2,9 @@
 
 /* Compact list rows (Blinkit/EatClub density, our own components):
    76px photo thumb, name + green rating pill, one meta line, offer line. */
-import { ChevronRight, Clock3, Flame, Leaf, Plus, Star } from "lucide-react";
+import { Check, ChevronRight, Clock3, Flame, Leaf, Plus, Star } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { useState } from "react";
 import { DietMark } from "@/components/diet-mark";
 import { Button } from "@/components/ui/button";
 import { rupees } from "@/lib/api";
@@ -66,6 +68,7 @@ export function RestaurantCard({ row, busy, onSend }: {
 export function DishCard({ row, busy, onSend }: {
   row: Dish; busy?: boolean; onSend: (message: string, label: string) => void;
 }) {
+  const [added, setAdded] = useState(false);
   return (
     <article className="flex items-center gap-3 py-2.5">
       <div className="min-w-0 flex-1">
@@ -93,9 +96,21 @@ export function DishCard({ row, busy, onSend }: {
         <img src={dishPhoto(row.id, row.name, row.category, 288)} alt="" loading="lazy"
           className="size-[72px] rounded-[10px] object-cover ring-1 ring-border" />
         <Button size="sm" disabled={busy} aria-label={`Add ${row.name}`}
-          className="absolute bottom-0 left-1/2 h-7 w-[68px] -translate-x-1/2 gap-0.5 rounded-lg border border-border bg-white text-[12px] font-extrabold tracking-wide text-[#15803d] uppercase shadow-[0_2px_8px_rgba(28,25,23,0.18)] hover:bg-[#f0fdf4]"
-          onClick={() => onSend(`Add dish ${row.id}`, `Add ${row.name}`)}>
-          <Plus className="size-3.5" />Add
+          className={`absolute bottom-0 left-1/2 h-7 w-[68px] -translate-x-1/2 gap-0.5 rounded-lg border text-[12px] font-extrabold tracking-wide uppercase shadow-[0_2px_8px_rgba(28,25,23,0.18)] ${added
+            ? "border-[#15803d] bg-[#15803d] text-white hover:bg-[#15803d]"
+            : "border-border bg-white text-[#15803d] hover:bg-[#f0fdf4]"}`}
+          onClick={() => {
+            setAdded(true);
+            setTimeout(() => setAdded(false), 1600);
+            onSend(`Add dish ${row.id}`, `Add ${row.name}`);
+          }}>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.span key={added ? "added" : "add"} className="flex items-center gap-0.5"
+              initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.14 }}>
+              {added ? <><Check className="size-3.5" />Added</> : <><Plus className="size-3.5" />Add</>}
+            </motion.span>
+          </AnimatePresence>
         </Button>
       </div>
     </article>

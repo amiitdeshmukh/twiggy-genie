@@ -44,3 +44,26 @@
 /* Horizontal rails: hidden scrollbar + right fade = scroll affordance. */
 .rail { scrollbar-width: none; -webkit-mask-image: linear-gradient(to right, black calc(100% - 28px), transparent); mask-image: linear-gradient(to right, black calc(100% - 28px), transparent); }
 .rail::-webkit-scrollbar { display: none; }
+
+/* Motion: fast, transform/opacity only, reduced-motion respected. */
+@media (prefers-reduced-motion: no-preference) {
+  button:not(:disabled) { transition: transform 0.15s ease, background-color 0.15s ease, color 0.15s ease; }
+  button:not(:disabled):active { transform: scale(0.97); }
+  .cart-sheet[open] { animation: sheet-up 0.28s cubic-bezier(0.32, 0.72, 0, 1); }
+  .cart-sheet::backdrop { animation: fade-in 0.2s ease; }
+  .order-dialog { animation: sheet-up 0.28s cubic-bezier(0.32, 0.72, 0, 1); }
+  .order-overlay { animation: fade-in 0.2s ease; }
+  @media (min-width: 40rem) {
+    .order-dialog { animation: pop-in 0.22s cubic-bezier(0.32, 0.72, 0, 1); }
+  }
+  .skeleton-row { position: relative; overflow: hidden; }
+  .skeleton-row::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,0.65) 50%, transparent 70%);
+    animation: shimmer 1.3s infinite;
+  }
+}
+@keyframes sheet-up { from { transform: translateY(48px); opacity: 0.6; } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes pop-in { from { opacity: 0; scale: 0.96; } }
+@keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }

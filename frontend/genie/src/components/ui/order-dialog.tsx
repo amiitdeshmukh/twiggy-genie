@@ -11,9 +11,9 @@ export function OrderDialog({ title, description, pending, onClose, children }: 
   return (
     <Dialog.Root open onOpenChange={(open) => { if (!open && !pending) onClose(); }}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-foreground/45" />
+        <Dialog.Overlay className="order-overlay fixed inset-0 z-40 bg-foreground/45" />
         <Dialog.Content
-          className="fixed inset-x-0 bottom-0 z-50 flex max-h-[94dvh] flex-col overflow-hidden rounded-t-2xl border border-border bg-card outline-none sm:inset-auto sm:top-1/2 sm:left-1/2 sm:max-h-[90dvh] sm:w-[min(36rem,calc(100%-3rem))] sm:-translate-1/2 sm:rounded-2xl"
+          className="order-dialog fixed inset-x-0 bottom-0 z-50 flex max-h-[94dvh] flex-col overflow-hidden rounded-t-2xl border border-border bg-card outline-none sm:inset-auto sm:top-1/2 sm:left-1/2 sm:max-h-[90dvh] sm:w-[min(36rem,calc(100%-3rem))] sm:-translate-1/2 sm:rounded-2xl"
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             if (!document.querySelector('[role="dialog"]') && document.activeElement === document.body) {

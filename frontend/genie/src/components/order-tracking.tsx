@@ -1,6 +1,7 @@
 "use client";
 
 import { LoaderCircle, MapPin } from "lucide-react";
+import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { OrderDialog } from "@/components/ui/order-dialog";
@@ -92,6 +93,11 @@ export function OrderTracking({ id, placed, token, onExpired, onClose }: {
               </p>
             </div>
 
+            <div className="h-1 overflow-hidden rounded-full bg-muted" aria-hidden>
+              <motion.div className="h-full rounded-full bg-primary"
+                animate={{ width: `${Math.max(0, current) / (stages.length - 1) * 100}%` }}
+                transition={{ duration: 0.6, ease: [0.32, 0.72, 0, 1] }} />
+            </div>
             <ol aria-label="Delivery timeline">
               {stages.map(([key, label], index) => {
                 const reached = index <= current;
@@ -100,7 +106,9 @@ export function OrderTracking({ id, placed, token, onExpired, onClose }: {
                   <li key={key} aria-current={index === current ? "step" : undefined}
                     className="relative flex items-center gap-2.5 py-1.5 aria-[current=step]:font-semibold">
                     {index < stages.length - 1 && <span aria-hidden className={`absolute top-1/2 left-1 h-full w-px ${index < current ? "bg-primary" : "bg-border"}`} />}
-                    <span aria-hidden className={`relative size-[9px] rounded-full border ${reached ? "border-primary bg-primary" : "border-input bg-card"}`} />
+                    <motion.span aria-hidden animate={index === current && !delivered ? { scale: [1, 1.5, 1] } : { scale: 1 }}
+                      transition={{ duration: 1.4, repeat: index === current && !delivered ? Infinity : 0 }}
+                      className={`relative size-[9px] rounded-full border ${reached ? "border-primary bg-primary" : "border-input bg-card"}`} />
                     <span className={`flex-1 ${reached ? "text-foreground" : "text-muted-foreground"}`}>{label}</span>
                     {at !== null && <time dateTime={new Date(at * 1000).toISOString()} className="text-xs tabular-nums text-muted-foreground">
                       {time.format(at * 1000)}
