@@ -49,15 +49,15 @@ export function Login({ onLogin }: { onLogin: (session: Session) => void }) {
   }
 
   return (
-    <main className="grid min-h-dvh place-items-center bg-white p-4">
-      <div className="grid w-full max-w-sm overflow-hidden rounded-xl border border-border bg-card md:max-w-3xl md:grid-cols-[1fr_24rem]">
-        <header className="relative flex min-h-36 flex-col justify-end overflow-hidden px-5 py-4 text-white md:min-h-0 md:p-8">
+    <main className="grid min-h-dvh place-items-center bg-muted p-3 sm:p-4">
+      <div className="grid w-full max-w-sm overflow-hidden rounded-xl border border-border bg-card shadow-[0_8px_32px_rgba(28,25,23,0.10)] md:max-w-3xl md:grid-cols-[1fr_24rem]">
+        <header className="relative flex min-h-40 flex-col justify-end overflow-hidden px-5 py-4 text-white md:min-h-0 md:p-8">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={loginPhoto} alt="" className="absolute inset-0 h-full w-full object-cover" />
           <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-black/10" aria-hidden />
           <div className="relative">
           <Wordmark />
-          <p className="mt-2 max-w-60 text-[13px] leading-snug font-medium text-white/90">
+          <p className="mt-2 max-w-72 text-[13px] leading-snug font-medium text-white/90">
             120 restaurants, 3,000 dishes. Order by chat, powered by MCP.
           </p>
           </div>
@@ -71,7 +71,7 @@ export function Login({ onLogin }: { onLogin: (session: Session) => void }) {
         </header>
 
         <section className="min-w-0 p-5 md:p-7">
-          <h1 className="text-2xl font-bold tracking-tight">Sign in to Twiggy Genie</h1>
+          <h1 className="text-[22px] font-bold tracking-tight">Sign in to Twiggy Genie</h1>
           <p className="mt-1 text-[13px] text-muted-foreground">Use your email and password or a demo account.</p>
 
           <form className="mt-5 grid gap-3 text-[13px]" onSubmit={submit}>
@@ -84,7 +84,7 @@ export function Login({ onLogin }: { onLogin: (session: Session) => void }) {
               <Input className="h-10 rounded-lg shadow-none" name="password" type="password" autoComplete="current-password" placeholder="Enter your password" required />
             </label>
             {error && <p role="alert" className="text-destructive">{error}</p>}
-            <Button type="submit" className="mt-1 h-10 w-full rounded-lg font-semibold" disabled={!!pending}>
+            <Button type="submit" className="mt-1 h-10 w-full rounded-lg font-semibold disabled:opacity-80" disabled={!!pending}>
               {pending === "form" ? "Signing in…" : "Sign in"}
               {pending === "form" ? <LoaderCircle className="animate-spin" /> : <ArrowRight />}
             </Button>

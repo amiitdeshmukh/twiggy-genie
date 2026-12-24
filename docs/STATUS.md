@@ -22,7 +22,7 @@ Twiggy Genie is implemented and **deployed live**: Genie on Vercel at https://tw
 | Design v3 (24 Dec) | Amit rejected v1 (beige tiles, "Bull shit design!") and v2 (photo clone with loading void, "Still feels like slop!!!"). V3 is agent-first and compact: 48px header, sticky agent bar with example cravings, slim dashed offer line, one chip row, dense restaurant list rows starting above the fold, skeleton loading, bottom nav with cart badge, cart bar only with items. Screenshot-gated at true 390x844 (loaded + loading + sweet thread) and 1440 desktop, local and live; see [design reference](design-reference.md). |
 | Genie screens | Local webpack build and lint passed with the existing PostCSS warning. Chrome at 390 and 1440 px checked login, both connector session states, cart, address selection, checkout and tracking with simulated responses. The 48 px bar cleared the composer, including at 844 × 390. Hosted review is pending. |
 | Catalog and cart | Chrome at 390 and 1440 px passed with mocked agent and MCP responses. Long names, expanded JSON, menu, add, retry, quantities, coupons, delivery progress, removal and checkout opening fit both layouts. Lint passed with the existing PostCSS warning and the webpack build passed. |
-| Backend suites | 29 REST, four MCP and 18 agent tests passed. Fallback agent handles glued words ("orderbiryani"), typos, veg/budget/people constraints (budget checked against real menu prices), honest no-match replies, and follow-ups ("yes", "add that"). |
+| Backend suites | 29 REST, four MCP and 19 agent tests passed. Fallback agent handles glued words ("orderbiryani"), typos, veg/budget/people constraints (budget checked against real menu prices), honest no-match replies, and follow-ups ("yes", "add that"). |
 | Neon | The configured database was seeded twice with 120 restaurants and 3,000 dishes. A DB-only catalog read matched original IDs and dish-to-restaurant links. A fresh store load after checkout found the order, empty cart and persisted coupon redemption. |
 | Unified backend | Re-run on localhost with disposable SQLite: manifest, both health checks, 120 restaurants from local dataset files, demo login, ten MCP tools, authenticated cart read and fallback SSE. A prior smoke accepted a simulated Render hostname and rejected an untrusted Origin with 403. |
 | Frontend | Production webpack build passed after Turbopack could not bind its worker port. Lint passed with one existing PostCSS warning. Headless Chrome passed the [MCP cart smoke](#genie-chat-verification). |
@@ -48,3 +48,20 @@ Retry refreshed the cart after a simulated connection failure. Mobile checkout a
 6. Prepare the 20-minute walkthrough. Rehearse the flow, explain the auth and checkout boundaries, and practice debugging and making a small change.
 
 See [AI usage](ai-usage.md) for attribution and [AGENTS.md](../AGENTS.md) for the maintenance workflow.
+
+## UI formatting audit (24 Dec evening)
+
+Amit caught literal markdown (`**North Indian**`) in a Gemini reply, a white
+void under the thread, and no next actions. Full end-to-end audit at 390x844
+and 1440 (login, home loaded/loading, thread, menu, add, cart, coupon
+error/success, checkout, tracking, orders, connect, empty cart) found and
+fixed: markdown rendering via react-markdown (streaming-safe), contextual
+suggestion chips under the latest reply, thread scroll landing on the new
+question with a solid sticky Browse bar, ₹ formatting (₹286, paise ₹300.30),
+human coupon errors (no raw "Error executing tool …"), coupon chips that
+apply on tap, zero-discount row hidden, catalog headings, internal tool
+args hidden, compact login on muted canvas, Connect page wrapping.
+Gemini prompt tightened (short replies, search comfort picks for vague or
+emotional asks instead of listing cuisines); fallback does the same
+deterministically. Screenshot-verified local against the live backend, then
+live after deploy.

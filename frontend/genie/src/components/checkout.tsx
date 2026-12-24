@@ -128,8 +128,8 @@ export function Checkout({ cart, token, onExpired, onClose, onPlaced, onCheckOrd
               </ul>
               <dl className="mt-2 space-y-1 border-t border-border pt-2">
                 {billingRows(cart.totals).map(([label, amount]) => (
-                  <div key={label} className="flex justify-between gap-2 text-muted-foreground">
-                    <dt>{label}</dt><dd>{rupees(amount)}</dd>
+                  <div key={label} className={`flex justify-between gap-2 ${amount < 0 ? "text-rating" : "text-muted-foreground"}`}>
+                    <dt>{label === "Subtotal" ? "Item total" : label}</dt><dd>{rupees(amount)}</dd>
                   </div>
                 ))}
                 <div className="flex justify-between gap-2 border-t border-border pt-2 text-sm font-bold">
@@ -150,7 +150,7 @@ export function Checkout({ cart, token, onExpired, onClose, onPlaced, onCheckOrd
           {phase === "check" ? (
             <Button type="button" className="w-full" onClick={onCheckOrders}>Check my last order</Button>
           ) : (
-            <Button type="submit" className="h-11 w-full justify-between font-semibold tabular-nums" disabled={!selected || busy}>
+            <Button type="submit" className="h-11 w-full justify-between font-semibold tabular-nums disabled:opacity-70" disabled={!selected || busy}>
               {busy ? "Placing order…" : `${highTotal === undefined ? "Place order" : "Confirm order"} · ${rupees(highTotal ?? cart.totals.total)}`}
               {busy ? <LoaderCircle className="motion-safe:animate-spin" /> : <ArrowRight />}
             </Button>

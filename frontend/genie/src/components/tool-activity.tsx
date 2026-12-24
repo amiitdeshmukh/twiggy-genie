@@ -28,8 +28,12 @@ function Catalog({ tool, onSend, busy }: { tool: Tool; onSend: Send; busy: boole
   const count = restaurants?.length ?? dishes?.length ?? 0;
   if (!count) return null;
 
+  const heading = restaurants
+    ? `${typeof tool.args?.cuisine === "string" ? tool.args.cuisine + " " : ""}restaurants`
+    : `Menu · ${count} dishes`;
   return (
     <div className="space-y-2">
+      <h3 className="pt-1 text-[13px] font-bold tracking-tight capitalize">{heading}</h3>
       <div className="divide-y divide-border @min-[42rem]:grid @min-[42rem]:grid-cols-2 @min-[42rem]:gap-x-8 @min-[42rem]:divide-y-0 [&>article]:border-b [&>article]:border-border">
         {restaurants?.slice(0, expanded ? count : 4).map((row) => (
           <RestaurantCard key={row.id} row={row} busy={busy} onSend={onSend} />
@@ -46,9 +50,12 @@ function Catalog({ tool, onSend, busy }: { tool: Tool; onSend: Send; busy: boole
 
 export function ToolActivity({ tool, busy, running, onSend }: { tool: Tool; busy: boolean; running: boolean; onSend: Send }) {
   const [label, Icon] = activities[tool.name as keyof typeof activities] ?? [tool.name, Utensils];
-  const error = typeof tool.result?.error === "string" ? tool.result.error : !tool.result && !running ? "No result received." : undefined;
+  const rawError = typeof tool.result?.error === "string" ? tool.result.error : !tool.result && !running ? "No result received." : undefined;
+  const error = rawError?.replace(/^Error executing tool \w+: /, "");
   const Status = error ? AlertCircle : tool.result ? Check : LoaderCircle;
-  const args = Object.entries(tool.args ?? {}).map(([key, value]) => {
+  const args = Object.entries(tool.args ?? {})
+    .filter(([key]) => !["limit", "restaurant_id", "dish_id", "item_id", "address_id", "qty", "sort"].includes(key))
+    .map(([key, value]) => {
     if (key === "veg") return value ? (tool.name === "search_restaurants" ? "Veg options" : "Veg only") : "Veg filter off";
     if (key === "rating") return `${value}+ stars`;
     if (key === "max_delivery_mins") return `Within ${value} min`;

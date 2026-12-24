@@ -1,5 +1,12 @@
-const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
-export const rupees = (amount: number) => currency.format(amount);
+// Whole rupees stay clean (₹286); paise always two digits (₹300.30).
+const whole = new Intl.NumberFormat("en-IN", {
+  style: "currency", currency: "INR", maximumFractionDigits: 0,
+});
+const paise = new Intl.NumberFormat("en-IN", {
+  style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2,
+});
+export const rupees = (amount: number) =>
+  (Number.isInteger(amount) ? whole : paise).format(amount);
 
 export type Session = {
   token: string;
@@ -24,7 +31,7 @@ export type Tracking = {
 export function billingRows(totals: Cart["totals"]) {
   return [
     ["Subtotal", totals.subtotal],
-    ["Discount", -totals.discount || 0],
+    ...(totals.discount > 0 ? [["Discount", -totals.discount] as const] : []),
     ["Delivery", totals.delivery_fee],
     ["GST", totals.gst],
   ] as const;

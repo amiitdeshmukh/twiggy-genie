@@ -5,9 +5,10 @@ import {
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { RestaurantCard, type Restaurant } from "@/components/food-card";
+import { Reply } from "@/components/reply";
 import { ToolActivity } from "@/components/tool-activity";
 import { Button } from "@/components/ui/button";
-import { ApiError, orderId, rupees } from "@/lib/api";
+import { ApiError, orderId } from "@/lib/api";
 import { cartTools, streamChat, type Message, type Tool } from "@/lib/chat";
 import { callTool } from "@/lib/mcp";
 
@@ -31,10 +32,6 @@ type Filter = (typeof filters)[number];
 
 type Turn = { message: string; label: string; reply: string; tools: Tool[]; error?: string; retry?: boolean };
 
-function formatPrices(text: string) {
-  return text.replace(/₹\s*(\d[\d,]*(?:\.\d+)?)/g, (_, amount: string) => rupees(Number(amount.replaceAll(",", ""))));
-}
-
 function SkeletonRows() {
   return (
     <div role="status" aria-label="Loading restaurants" className="divide-y divide-border">
@@ -50,6 +47,30 @@ function SkeletonRows() {
       ))}
     </div>
   );
+}
+
+/* Tappable next steps under the latest reply — a thread never dead-ends. */
+function suggestions(turn: Turn): [string, string][] {
+  const tools = new Set(turn.tools.map((tool) => tool.name));
+  if (tools.has("place_order") || tools.has("track_order")) {
+    return [["Track my order", "Track my order"], ["Something sweet", "Something sweet"],
+      ["Surprise me", "Surprise me"]];
+  }
+  if (tools.has("get_menu")) {
+    return [["Add that", "Add the first dish"], ["Show my cart", "View cart"],
+      ["Something sweet", "Add something sweet"]];
+  }
+  if (tools.has("add_to_cart") || tools.has("apply_coupon")) {
+    return [["Show my cart", "View cart"], ["Apply FREEDEL", "Apply FREEDEL"],
+      ["Something sweet", "Something sweet"]];
+  }
+  if (tools.has("search_restaurants")) {
+    return [["Open it", "Open top pick"], ["Biryani under ₹300", "Biryani under ₹300"],
+      ["Something sweet", "Something sweet"], ["Surprise me", "Surprise me"]];
+  }
+  return [["Show comfort picks", "Comfort picks"], ["Something sweet", "Something sweet"],
+    ["Spicy biryani", "Spicy biryani"], ["Veg dinner for 2", "Veg dinner for 2"],
+    ["Surprise me", "Surprise me"]];
 }
 
 export function Chat({ token, onExpired, onCartChange, onTrack }: {
@@ -72,6 +93,7 @@ export function Chat({ token, onExpired, onCartChange, onTrack }: {
   const request = useRef<AbortController | null>(null);
   const scroll = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
+  const turnCount = useRef(0);
 
   useEffect(() => () => request.current?.abort(), []);
   useEffect(() => {
@@ -97,7 +119,17 @@ export function Chat({ token, onExpired, onCartChange, onTrack }: {
     return () => { controller.abort(); clearTimeout(slowTimer); };
   }, [token]);
   useLayoutEffect(() => {
-    if (follow.current && scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight;
+    const box = scroll.current;
+    if (!box) { turnCount.current = 0; return; }
+    if (turns.length > turnCount.current) {
+      // New turn: land on the question, not buried under tool results.
+      turnCount.current = turns.length;
+      follow.current = false;
+      box.querySelector(`[data-turn="${turns.length - 1}"]`)
+        ?.scrollIntoView({ block: "start" });
+    } else if (follow.current) {
+      box.scrollTop = box.scrollHeight;
+    }
   }, [turns]);
 
   async function send(message: string, label = message, retry = false) {
@@ -209,13 +241,15 @@ export function Chat({ token, onExpired, onCartChange, onTrack }: {
             const { scrollTop, scrollHeight, clientHeight } = event.currentTarget;
             follow.current = scrollHeight - scrollTop - clientHeight < 64;
           }}>
-          <div className="space-y-4 px-3 py-3 sm:px-4">
-            <Button type="button" size="sm" variant="ghost" className="sticky top-2 z-10 -ml-1 h-7 rounded-full border border-border bg-white px-2.5 text-[13px] font-semibold text-primary shadow-[0_2px_8px_rgba(28,25,23,0.12)]"
-              onClick={() => setTurns([])}><ArrowLeft className="size-3.5" />Browse</Button>
+          <div className="space-y-4 px-3 pt-1 pb-8 sm:px-4">
+            <div className="sticky top-0 z-10 -mx-3 bg-background px-3 py-2 sm:-mx-4 sm:px-4">
+              <Button type="button" size="sm" variant="ghost" className="h-7 rounded-full border border-border bg-white px-2.5 text-[13px] font-semibold text-primary shadow-[0_2px_8px_rgba(28,25,23,0.12)]"
+                onClick={() => setTurns([])}><ArrowLeft className="size-3.5" />Browse</Button>
+            </div>
             {turns.map((turn, index) => {
               const running = busy && index === turns.length - 1;
               return (
-                <div key={index} className="space-y-1.5">
+                <div key={index} data-turn={index} className="scroll-mt-12 space-y-1.5">
                   <p aria-label="You" className="ml-auto w-fit max-w-[88%] rounded-xl rounded-br-[4px] bg-accent px-3 py-1.5 text-sm whitespace-pre-wrap text-accent-foreground [overflow-wrap:anywhere]">{turn.label}</p>
                   <div className="@container min-w-0 space-y-1.5">
                     <div className="flex items-center gap-2 text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
@@ -227,7 +261,7 @@ export function Chat({ token, onExpired, onCartChange, onTrack }: {
                         </span>
                       )}
                     </div>
-                    {turn.reply && <p aria-live="polite" className="text-sm leading-[1.5] whitespace-pre-wrap [overflow-wrap:anywhere]">{formatPrices(turn.reply)}</p>}
+                    {turn.reply && <Reply text={turn.reply} />}
                     {turn.tools.map((tool, toolIndex) => <ToolActivity key={toolIndex} tool={tool} busy={busy} running={running}
                       onSend={(message, label) => void send(message, label)} />)}
                     {turn.error && <div className="w-fit rounded-lg border border-destructive/15 bg-accent px-3 py-2 text-sm text-destructive">
@@ -235,6 +269,15 @@ export function Chat({ token, onExpired, onCartChange, onTrack }: {
                       {turn.retry && index === turns.length - 1 && <Button size="sm" variant="outline" className="mt-2"
                         disabled={busy} onClick={() => void send(turn.message, turn.label, true)}><RotateCcw /> Retry</Button>}
                     </div>}
+                    {index === turns.length - 1 && !busy && !turn.error && (
+                      <div className="flex flex-wrap gap-1.5 pt-1.5" aria-label="Suggestions">
+                        {suggestions(turn).map(([message, label]) => (
+                          <Button key={label} type="button" variant="outline" size="sm"
+                            className="h-8 rounded-full border-border bg-white px-3 text-[12.5px] font-semibold shadow-none"
+                            onClick={() => void send(message, label)}>{label}</Button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
               );
@@ -264,7 +307,7 @@ export function Chat({ token, onExpired, onCartChange, onTrack }: {
               <div className="ml-auto flex gap-1" role="group" aria-label="Filter restaurants">
                 {filters.map((name) => (
                   <button key={name} type="button" aria-pressed={filter === name} onClick={() => setFilter(name)}
-                    className={`h-6 rounded-full px-2 text-[11.5px] font-bold ${filter === name
+                    className={`h-7 rounded-full px-2.5 text-[11.5px] font-bold ${filter === name
                       ? "bg-foreground text-white" : "bg-muted text-muted-foreground"}`}>{name}</button>
                 ))}
               </div>

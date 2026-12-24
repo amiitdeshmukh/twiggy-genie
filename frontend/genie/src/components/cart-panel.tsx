@@ -13,6 +13,17 @@ const freeDelivery = 499;
 type CartState = { cart?: Cart; error?: string };
 type CartAction = "view_cart" | "update_cart_item" | "remove_from_cart" | "apply_coupon";
 
+/* MCP tool errors arrive as "Error executing tool apply_coupon: …" — never
+   show that plumbing to a hungry human. */
+function humanError(error: unknown) {
+  const message = error instanceof Error ? error.message : "";
+  const clean = message.replace(/^Error executing tool \w+: /, "");
+  if (/already used|already redeemed/i.test(clean)) {
+    return "That coupon is already used on this account. Try another code.";
+  }
+  return clean || "Couldn’t update your cart. Try again.";
+}
+
 export function CartPanel({ token, onExpired, revision, onCheckout, onCountChange }: {
   token: string; onExpired: () => void; revision: number;
   onCheckout: (cart: Cart) => void; onCountChange?: (count: number) => void;
@@ -65,7 +76,7 @@ export function CartPanel({ token, onExpired, revision, onCheckout, onCountChang
       if (error instanceof ApiError && error.status === 401) onExpired();
       else setState((previous) => ({
         cart: previous.cart,
-        error: error instanceof Error ? error.message : "Couldn’t update your cart. Try again.",
+        error: humanError(error),
       }));
     } finally {
       inFlight.current = false;
@@ -104,8 +115,7 @@ export function CartPanel({ token, onExpired, revision, onCheckout, onCountChang
         </div>}
         {error && (
           <div className="space-y-2 rounded-xl bg-accent p-2">
-            <p role="alert" className="text-[13px] text-destructive [overflow-wrap:anywhere]">{error}</p>
-            <Button variant="outline" size="sm" className="h-8 rounded-lg bg-card shadow-none" disabled={busy} onClick={() => void change("view_cart")}>Retry</Button>
+            <p role="alert" className="text-[13px] font-medium text-destructive [overflow-wrap:anywhere]">{error}</p>
           </div>
         )}
         {cart && !count && (
@@ -114,6 +124,8 @@ export function CartPanel({ token, onExpired, revision, onCheckout, onCountChang
             <div>
               <p className="text-[13.5px] font-semibold text-foreground">Your cart is empty</p>
               <p className="text-[12.5px]">Dishes you add will appear here.</p>
+              {mobile && <Button size="sm" className="mt-2.5 h-9 rounded-lg font-semibold"
+                onClick={() => sheet.current?.close()}>Browse restaurants</Button>}
             </div>
           </div>
         )}
@@ -180,7 +192,7 @@ export function CartPanel({ token, onExpired, revision, onCheckout, onCountChang
                 {["TWIGGY50", "FREEDEL", "FIRSTORDER"].map((coupon) => (
                   <Button key={coupon} type="button" size="sm" variant="outline" disabled={busy}
                     className="h-7 rounded-lg bg-card px-2 text-[11px] font-semibold shadow-none"
-                    onClick={() => setCode(coupon)}>{coupon}</Button>
+                    onClick={() => void change("apply_coupon", { code: coupon })}>{coupon}</Button>
                 ))}
               </div>
               {cart.coupon && <p className="text-xs font-medium text-rating" role="status">{cart.coupon} applied.</p>}

@@ -60,7 +60,7 @@ function Token({ token }: { token: string }) {
   return (
     <>
       <div className="flex items-center gap-1 rounded-lg border border-border bg-muted p-1">
-        <input aria-label="Bearer token" className="min-w-0 flex-1 px-2 font-mono text-[12.5px]" readOnly
+        <input aria-label="Bearer token" className="min-w-0 flex-1 truncate px-2 font-mono text-[12.5px]" readOnly
           type={visible ? "text" : "password"} value={token} />
         <Button size="icon" variant="ghost" aria-label={visible ? "Hide token" : "Show token"}
           onClick={() => setVisible(!visible)}>{visible ? <EyeOff /> : <Eye />}</Button>
@@ -95,7 +95,7 @@ function ClientSetup({ url }: { url: string }) {
           </button>
         ))}
       </div>
-      <div className="rounded-lg bg-muted p-3 font-mono text-[12.5px]">
+      <div className="rounded-lg bg-muted p-3 font-mono text-[11.5px]">
         <div className="mb-2 flex items-center justify-between">
           <span className="text-muted-foreground">
             {inspector ? "Terminal" : client === "Cursor" ? "mcp.json" : ".mcp.json"}
@@ -148,7 +148,7 @@ export default function Connect() {
             <section>
               <Step number={2}>Copy the MCP URL</Step>
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted p-2">
-                <code className="min-w-0 pl-1 text-[12.5px] break-all">{url}</code>
+                <code className="min-w-0 flex-1 pl-1 text-[12px] break-all">{url}</code>
                 <CopyButton label="Copy URL" value={url} />
               </div>
             </section>

@@ -73,3 +73,12 @@ waking-the-kitchen note — never a blank void, never "Loading cart…". Feed is
 cached in sessionStorage and prefetched via MCP `search_restaurants`.
 Ticket details (dashed separators, offer lines) are the identity; no
 gradients, blobs, emoji, hero, beige tiles, or black banner.
+
+## Thread formatting rules (24 Dec evening audit)
+
+Genie replies render markdown compactly — literal `**`, `#`, or list markers
+must never reach the screen, including mid-stream. A thread never dead-ends:
+contextual suggestion chips sit under the latest reply. New turns scroll to
+the question, not under tool results; the Browse bar is solid, never
+overlapping content. Prices: whole rupees clean (₹286), paise two digits
+(₹300.30). Errors are human sentences, never raw tool plumbing.
