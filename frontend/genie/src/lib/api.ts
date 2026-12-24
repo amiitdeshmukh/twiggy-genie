@@ -1,0 +1,30 @@
+export type Session = {
+  token: string;
+  user: { id: string; name: string; email: string };
+};
+
+export type Cart = {
+  restaurant_name: string | null;
+  items: { id: string; name: string; qty: number; line_total: number; veg_type: string }[];
+  coupon: string | null;
+  totals: { subtotal: number; discount: number; delivery_fee: number; gst: number; total: number };
+};
+
+export class ApiError extends Error {
+  constructor(message: string, public status: number) {
+    super(message);
+  }
+}
+
+export async function api<T>(path: string, options: RequestInit = {}, token?: string): Promise<T> {
+  const headers = new Headers(options.headers);
+  if (options.body) headers.set("Content-Type", "application/json");
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+
+  const response = await fetch(`/api/twiggy${path}`, { ...options, headers, cache: "no-store" });
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data) {
+    throw new ApiError(data?.error?.message ?? "Couldn’t reach Twiggy. Try again.", response.status);
+  }
+  return data;
+}

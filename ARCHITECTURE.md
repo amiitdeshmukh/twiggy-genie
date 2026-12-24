@@ -17,13 +17,13 @@ flowchart LR
 
 | Service | Responsibility |
 |---|---|
-| Genie | Planned login/session UI, streaming chat client, structured cards and live state |
+| Genie | Demo sign-in, app shell and live cart. Streaming chat and structured results are planned. |
 | Agent | Chat SSE, bounded Gemini loop or deterministic fallback, request-scoped MCP client and checkout confirmation |
 | MCP | Exact ten-tool surface, authenticated request context, schema validation, REST forwarding and safe tool errors |
 | REST | Authorization, search/menu, pricing, cart, address, coupons, atomic orders, tracking |
 | Neon PostgreSQL | Durable commerce state and atomic checkout writes |
 
-Login through Next server to the API's eventual verified auth endpoint. Genie retains the expiring bearer server-side through an HttpOnly session cookie. MCP receives it over HTTPS, verifies/handles identity according to the final auth design and forwards it per request. REST validates identity and ownership. External clients connect to the same MCP endpoint. Login path and OAuth compatibility are pending; [security](docs/security.md) owns details.
+The demo shell uses a narrow Next.js rewrite for REST sign-in and the requested direct cart controls. The browser stores the demo bearer and user in local storage. Move cart controls to MCP and update the session before production. The target Genie session retains an expiring bearer server-side through an HttpOnly session cookie. MCP receives it over HTTPS, verifies/handles identity according to the final auth design and forwards it per request. REST validates identity and ownership. External clients connect to the same MCP endpoint. OAuth compatibility is pending; [security](docs/security.md) owns details.
 
 The [agent chat contract](backend/agent/README.md#chat-and-suggestion-chips) accepts conversation history and streams text, tool calls, structured results, errors and completion. The agent sends MCP schemas to Gemini when configured. Fallback uses history to recover search and menu context. Future cards can render tool results directly and route commerce actions through the agent to MCP.
 

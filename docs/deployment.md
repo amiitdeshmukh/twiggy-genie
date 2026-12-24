@@ -10,7 +10,8 @@ Start application processes per [README](../README.md). Set `DATABASE_URL` to th
 |---|---|
 | API | `DATABASE_URL` for Neon |
 | MCP | `TWIGGY_API_URL` defaults to `http://127.0.0.1:8000`, `PORT` defaults to 8001 locally. See [MCP setup](../backend/mcp-server/README.md). |
-| Genie | MCP_URL, commerce auth URL, server-side `GEMINI_API_KEY` for Gemini Flash (planned) |
+| Genie | `NEXT_PUBLIC_API_URL` for the demo shell and `NEXT_PUBLIC_AGENT_URL` for future chat. See the [frontend example](../frontend/genie/.env.example). |
+| Agent | MCP URL and server-side `GEMINI_API_KEY` for Gemini Flash. See [agent setup](../backend/agent/README.md). |
 
 Use actual deployment-assigned ports, managed secrets, HTTPS, explicit origins as needed. Do not use development passwords in production. Pin dependency versions and commit actual lockfiles after installation.
 

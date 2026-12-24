@@ -8,13 +8,13 @@ description: Develop the Genie agent and Next.js UI, including streaming and aut
 Use for the FastAPI agent, Next.js routes, sessions, chat, SSE, cards, cart or tracking. Read [STATUS](../../docs/STATUS.md), [architecture](../../ARCHITECTURE.md), [MCP contract](../../docs/contracts/mcp-tools.md), [security](../../docs/security.md), [testing](../../docs/testing-and-evals.md).
 
 1. Inspect generated app and verify tools/results before UI integration. Add real feature files only; use Tailwind and add shadcn components when needed.
-2. Keep secrets and session handling server-side. The Python agent owns the model loop and MCP client. Auth route may reach verified REST login; all commerce traverses MCP including card actions.
+2. Keep secrets and session handling server-side. The Python agent owns the model loop and MCP client. Auth may reach verified REST login. The current demo shell uses local storage and a Next.js rewrite to REST for the explicitly scoped cart controls. Route production commerce and future agent actions through MCP.
 3. Implement bounded streaming loop, SSE types from the [agent chat contract](../../backend/agent/README.md#chat-and-suggestion-chips). Preserve necessary conversation context, clarify ambiguity, require confirmation.
 4. Render structured restaurant/dish/tool results and authoritative cart/order state; handle errors and interrupted streams. Responsive UI.
 5. Validate full journey, visible tool calls, mobile layout, mutation buttons and no-bypass data flow. Update architecture/contracts if changed, testing, STATUS, AI usage and skill commands.
 
 Agent commands from `backend/agent`: `uv pip install -r requirements.txt`, `.venv/bin/python main.py`, `.venv/bin/python -m unittest discover -s tests -v`.
 
-Commands from frontend/genie: `pnpm install`, `pnpm dev`, `pnpm lint`, `pnpm build`. Add Playwright journey when implemented; run its documented command then.
+Commands from frontend/genie: `npm install`, `npm run dev`, `npm run lint`, `npm run build`. Add Playwright journey when implemented; run its documented command then.
 
 Common mistakes: parsing assistant prose for totals, browser REST commerce calls, exposed keys, duplicated state, unbounded tools, claiming successful order without result. Done when supported normal path and recovery verified, mobile UI checked and docs current.

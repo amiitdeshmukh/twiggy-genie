@@ -25,7 +25,7 @@ Required journey: login → ask → search → menu → add → coupon → addre
 
 | Location | Purpose |
 |---|---|
-| frontend/genie | Next.js App Router, TypeScript, Tailwind, pnpm |
+| frontend/genie | Next.js App Router, TypeScript, Tailwind, npm |
 | backend/api | FastAPI commerce service |
 | backend/mcp-server | Python MCP SDK remote server |
 | dataset/twiggy_genie_v1 | Original assignment dataset |
@@ -35,7 +35,7 @@ Required journey: login → ask → search → menu → add → coupon → addre
 
 ## Local setup
 
-Requirements: Node.js and pnpm compatible with the generated package manifest, Python 3.12+, uv and a Neon PostgreSQL database.
+Requirements: Node.js and npm compatible with the generated package manifest, Python 3.12+, uv and a Neon PostgreSQL database.
 
 Set `DATABASE_URL` to the development Neon connection string in the gitignored root `.env`. Use [.env.example](.env.example) as a template. See the [deployment runbook](docs/deployment.md#local-and-environment) for database settings.
 
@@ -43,8 +43,8 @@ In separate terminals starting at repository root:
 
 ```sh
 cd frontend/genie
-pnpm install
-pnpm dev
+npm install
+npm run dev
 ```
 
 ```sh
@@ -59,7 +59,7 @@ uv sync
 uv run python -m app.main
 ```
 
-The [REST contract](docs/contracts/rest-api.md) documents implemented endpoints. The [MCP server README](backend/mcp-server/README.md) covers the local endpoint and Bearer setup. The frontend is a generated demo. Deployment is pending.
+The [REST contract](docs/contracts/rest-api.md) documents implemented endpoints. The [MCP server README](backend/mcp-server/README.md) covers the local endpoint and Bearer setup. The [Genie frontend](frontend/genie/README.md) supports demo sign-in and live cart management. Chat and checkout are pending. Deployment is pending.
 
 ## Dataset
 

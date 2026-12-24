@@ -4,7 +4,7 @@
 
 The current [REST demo](contracts/rest-api.md#implemented-login-and-addresses) uses two fixed sample accounts and issues random opaque Bearer tokens. Tokens map to user IDs in the same database state as carts, persist across restarts and have no expiry. REST derives address, cart and order ownership from that mapping. Treat the database and its backups as credential material. The fixed accounts are demo credentials.
 
-Agent chat requires a Bearer header and forwards it to MCP per request. REST validates the token for protected tools. The planned Genie session keeps credentials server-side with HttpOnly Secure cookies, protects mutation routes against cross-site requests and forwards tokens to MCP. Confirm evaluator account provisioning and any token expiry requirements against the official brief.
+Agent chat requires a Bearer header and forwards it to MCP per request. REST validates the token for protected tools. The current demo shell keeps the token and user in browser local storage and clears the session at sign-out or upon a cart 401. It forwards Bearer auth through a same-origin Next.js rewrite for demo cart controls. The planned production session keeps credentials server-side with HttpOnly Secure cookies, protects mutation routes against cross-site requests and forwards tokens to MCP. Confirm evaluator account provisioning and any token expiry requirements against the official brief.
 
 The current MCP endpoint reads Bearer authorization from each incoming tool request, forwards it to REST and returns a tool error when a protected operation lacks a token. REST validates the token and enforces ownership. Tool discovery and catalog reads are public. OAuth discovery and deployed authentication remain pending.
 

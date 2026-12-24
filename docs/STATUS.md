@@ -1,6 +1,6 @@
 # Project status — 24 December 2026 IST
 
-Target Saturday 26 Dec evening submission; Sunday 27 Dec contingency before 23:59 IST deadline. Authenticated MCP and the Genie agent fallback passed locally. Genie UI and application deployment remain pending.
+Target Saturday 26 Dec evening submission; Sunday 27 Dec contingency before 23:59 IST deadline. Authenticated MCP, the Genie agent fallback and the Genie sign-in and cart slice passed locally. Chat integration, checkout UI and application deployment are pending.
 
 ## Restaurant read API
 
@@ -15,7 +15,7 @@ Hosted Neon PostgreSQL is the only runtime database. SQLite is for tests. See [d
 | Workspace | ~/VSCode/Twiggy; path change reported by Muse and current directory directly verified |
 | Dataset | ZIP/extracted files present; 120 restaurants, 3000 dishes, 40 intents; original hashes verified during scaffold |
 | Docs and skills | 17 initially empty files created, now filled with project knowledge |
-| Frontend | Cached official create-next-app 16.5.3 template (TypeScript, App Router, Tailwind, ESLint, src, pnpm); generator reported post-creation error |
+| Frontend | Next.js sign-in, responsive Genie shell, draft suggestions and live cart controls |
 | API | Restaurant reads, menu, demo login, owned addresses, cart, coupons, orders and tracking covered by the API suite |
 | MCP | Ten FastMCP tools at `/mcp`, with request-scoped Bearer forwarding to REST |
 | Database | Neon checkout and store reload verified using gitignored `.env` |
@@ -23,7 +23,7 @@ Hosted Neon PostgreSQL is the only runtime database. SQLite is for tests. See [d
 | Dependencies/runtime | API, MCP and agent runtimes verified in local virtual environments |
 | Git | Local repository and scaffold commits present |
 | Deployment | Pending, no live URLs or evaluator credentials |
-| Features/evals | Genie agent search, menu and cart verified locally; UI journey and intent evals pending |
+| Features/evals | Genie shell and cart controls, agent search and menu verified locally. Streaming UI, checkout journey and intent evals pending. |
 
 ## Blockers and next steps
 
@@ -52,7 +52,13 @@ Four MCP tests and all 29 REST regression tests passed. A Python SDK client conn
 
 ## Genie agent verification
 
-Six [agent tests](../backend/agent/README.md#chat-and-suggestion-chips) passed with stubbed MCP tools. With the configured Neon database and REST demo login, the local fallback agent streamed `tool_call`, structured `tool_result`, `text` and `done` for search (eight of 14 biryani restaurants) and cart (empty, ₹0). A Pune biryani search returned zero matches, offered other Pune restaurants, and `Show menu` with history fetched the top alternative's menu. All three servers stopped. The LangGraph event mapping passed an isolated check with a fake chat model. A live Gemini provider call, UI and deployment remain pending.
+Six [agent tests](../backend/agent/README.md#chat-and-suggestion-chips) passed with stubbed MCP tools. With the configured Neon database and REST demo login, the local fallback agent streamed `tool_call`, structured `tool_result`, `text` and `done` for search (eight of 14 biryani restaurants) and cart (empty, ₹0). A Pune biryani search returned zero matches, offered other Pune restaurants, and `Show menu` with history fetched the top alternative's menu. All three servers stopped. The LangGraph event mapping passed an isolated check with a fake chat model. A live Gemini provider call, streaming UI and deployment remain pending.
+
+## Genie shell verification
+
+Project-local npm install, lint and production build passed. The production login page returned HTTP 200. Headless Chrome against the API configured with the root `.env` verified invalid credentials, demo sign-in, live cart load, suggestion-to-draft, session reload and logout. With an isolated SQLite API, Chrome verified Priya sign-in, cart refresh, quantity changes, invalid and valid coupons, totals, the mobile sheet and item removal. Desktop and mobile screenshots were captured locally.
+
+Message sending, SSE integration and checkout UI are pending. The demo uses local storage and Next.js rewrites for login and REST cart controls. The MCP commerce path and server-side session remain the production target. See [architecture](../ARCHITECTURE.md) and [frontend setup](../frontend/genie/README.md).
 
 ## Initial documentation verification
 
