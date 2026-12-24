@@ -1,17 +1,17 @@
 # Edge cases
 
-Regression references below are proposed test names, not existing files. Update links when tests are added. Domain calculations remain in [domain rules](domain-rules.md); response format remains in contracts.
+Cart cases are covered in [the cart tests](../backend/api/tests/test_cart.py). Other regression names below are proposed. Domain calculations remain in [domain rules](domain-rules.md). Response format remains in contracts.
 
 | Scenario | Expected behavior | Regression to add |
 |---|---|---|
-| Add dish from different restaurant | Reject, existing cart unchanged | test_cart_conflict |
+| Add dish from different restaurant | Reject, existing cart unchanged | test_cart_conflict_and_invalid_items |
 | Unknown restaurant or dish | Safe error, no mutation | test_unknown_ids |
 | Restaurant closed before add/checkout | Reject per verified rule, no order | test_closed_restaurant |
-| Invalid/zero quantity | Verified contract behavior, valid totals | test_quantity_bounds |
-| Remove last item | Consistent empty cart and totals | test_empty_cart |
-| Reuse coupon | Reject, no extra discount | test_coupon_reuse |
-| FIRSTORDER below threshold or later order | Reject and explain | test_firstorder_eligibility |
-| Coupon invalidated by cart change | Recompute eligibility/totals | test_coupon_recalculation |
+| Invalid/zero quantity | Reject invalid quantities and remove on a zero patch | test_cart_conflict_and_invalid_items, test_add_update_remove_clear |
+| Remove last item | Consistent empty cart and totals | test_add_update_remove_clear |
+| Reuse redeemed coupon | Reject, cart unchanged | test_used_coupon |
+| FIRSTORDER at or below threshold | Reject and explain | test_coupon_eligibility |
+| Coupon invalidated by cart change | Recompute eligibility and totals | test_coupon_eligibility |
 | Failed order transaction | Cart preserved, no partial order/redemption | test_order_rollback |
 | Concurrent/repeated checkout | At most one order per request | test_order_idempotency |
 | Address/order belongs to another user | Reject without data exposure | test_user_isolation |

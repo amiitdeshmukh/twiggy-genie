@@ -6,7 +6,7 @@ Target Saturday 26 Dec evening submission; Sunday 27 Dec contingency before 23:5
 
 The API loads 120 restaurants and 3,000 dishes locally, or 24 sample restaurants and 192 dishes if either dataset file is absent. The [read endpoints](contracts/rest-api.md#implemented-read-endpoints) and unknown-ID response passed a local Uvicorn HTTP smoke test. All five pytest tests passed with and without the dataset. The public assignment page did not expose a readable specification, so the read API follows Amit's supplied interface. Deployment verification is pending.
 
-The [menu](contracts/rest-api.md#implemented-read-endpoints), [demo login and owned addresses](contracts/rest-api.md#implemented-login-and-addresses) follow Amit's supplied interface. All 11 API tests passed locally, including menu filters and pagination, login errors and address isolation. Demo tokens live in one API process and reset on restart.
+The [menu](contracts/rest-api.md#implemented-read-endpoints), [demo login and owned addresses](contracts/rest-api.md#implemented-login-and-addresses), and [cart and coupons](contracts/rest-api.md#implemented-cart-and-coupons) follow Amit's supplied interfaces. All 23 API tests passed locally, including cart mutations, coupon rules, user isolation, concurrent adds and SQLite reload with the same cart and token. PostgreSQL and deployed restart verification are pending.
 
 | Item | State |
 |---|---|
@@ -14,13 +14,13 @@ The [menu](contracts/rest-api.md#implemented-read-endpoints), [demo login and ow
 | Dataset | ZIP/extracted files present; 120 restaurants, 3000 dishes, 40 intents; original hashes verified during scaffold |
 | Docs and skills | 17 initially empty files created, now filled with project knowledge |
 | Frontend | Cached official create-next-app 16.5.3 template (TypeScript, App Router, Tailwind, ESLint, src, pnpm); generator reported post-creation error |
-| API | Restaurant reads, menu, demo login and owned addresses verified locally |
+| API | Restaurant reads, menu, demo login, owned addresses, cart, coupons and SQLite persistence verified locally |
 | MCP | Minimal Python SDK Streamable HTTP entry point, zero registered tools/auth |
 | Local config | PostgreSQL-only Compose, .env.example, .gitignore |
 | Dependencies/runtime | API runtime verified in the existing venv; other services pending |
 | Git | Local repository and scaffold commits present |
 | Deployment | Pending, no live URLs or evaluator credentials |
-| Features/evals | No implemented commerce, Genie flow, authenticated MCP or intent evals |
+| Features/evals | Cart and coupons implemented. Orders, Genie flow, authenticated MCP and intent evals pending |
 
 ## Blockers and next steps
 

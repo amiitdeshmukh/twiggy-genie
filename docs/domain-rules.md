@@ -8,7 +8,7 @@ Preserve R001–R120 and D0001–D3000. A dish belongs to exactly its original r
 
 ## Cart and pricing
 
-One active cart per user, one restaurant per cart. Reject a different-restaurant add and preserve cart, offer removal/start-again through supported tools. Quantity bounds and zero behavior pending. Server computes totals after every mutation; store integer paise and convert dataset rupees accurately. Exact subtotal, tax, delivery, discount, threshold and rounding rules pending official verification. Frontend displays authoritative totals.
+One active cart per user and one restaurant per cart. A different-restaurant add preserves the existing cart. Quantity and zero behavior follow the [REST contract](contracts/rest-api.md#implemented-cart-and-coupons). The server calculates in integer paise and returns rupees at cent precision. Delivery is ₹40 and becomes free at a subtotal of ₹499 or with FREEDEL. GST is 5% of subtotal minus discount. Total is subtotal minus discount plus delivery and GST. Percentage calculations round half up to the nearest paise.
 
 ## Coupons
 
@@ -16,9 +16,9 @@ One active cart per user, one restaurant per cart. Reject a different-restaurant
 |---|---|
 | TWIGGY50 | 50% off up to Rs100 |
 | FREEDEL | Free delivery |
-| FIRSTORDER | Rs75 off over Rs299; first-order eligibility |
+| FIRSTORDER | Rs75 off when the subtotal exceeds Rs299 |
 
-Each once per user, enforced server-side with unique user/coupon redemption. Record redemption on successful order, not tentative application. FIRSTORDER based on successfully placed orders; verify exact eligibility, threshold inclusivity, calculation base and stacking before coding. Reject reuse.
+One active coupon per cart. Reapplying the same code is allowed. Applying a coupon to an empty cart fails. Removing the final line clears the coupon, and a subtotal of ₹299 or less removes FIRSTORDER. For this slice, reuse is checked against completed-order redemptions in `used_coupons`. Recording those redemptions belongs to checkout. Any additional first-order restriction remains pending.
 
 ## Addresses, ordering and tracking
 

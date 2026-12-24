@@ -4,7 +4,7 @@ Target: Vercel Genie, Railway API and MCP as separate services, Railway PostgreS
 
 ## Local and environment
 
-Root Compose starts PostgreSQL 16 on localhost with volume and healthcheck. Start application processes per [README](../README.md); Dockerfiles for backend deployment pending. Separate development and production DB. Current root example contains only POSTGRES_DB, POSTGRES_USER and POSTGRES_PASSWORD. Future variable names below are proposals until actual config code exists.
+Root Compose starts PostgreSQL 16 on localhost with volume and healthcheck. Start application processes per [README](../README.md). Dockerfiles for backend deployment are pending. Separate development and production DB. The API uses SQLite at `TWIGGY_DB` (default `twiggy.db` in its working directory), or PostgreSQL when `DATABASE_URL` is set. On deploy, set `DATABASE_URL` to the persistent database and run one API instance with one worker. The API initializes the `kv` table on startup and keeps its state in memory between writes. Remaining environment names below are proposals.
 
 | Service | Planned environment |
 |---|---|

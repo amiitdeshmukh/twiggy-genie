@@ -13,6 +13,7 @@ Authority: official assignment at https://indiaaiopen.acciojob.com/aiopen/. The 
 | GET | /cart | View cart |
 | PATCH | /cart/items/:id | Update item |
 | DELETE | /cart/items/:id | Remove item |
+| DELETE | /cart | Clear cart per Amit's supplied interface |
 | POST | /cart/coupon | Apply coupon |
 | GET | /addresses | List owned addresses |
 | POST | /orders | Place order |
@@ -36,6 +37,14 @@ User-scoped cart, coupon, address and order operations require authentication. O
 - `GET /addresses` accepts the login token in `Authorization: Bearer <token>` and returns `{"addresses":[...]}` for that user. Address fields are `id`, `label`, `line`, `city` and `pincode`. Missing or invalid authorization returns HTTP 401 with `{"error":{"code":"unauthorized","message":"Valid Bearer token required"}}`.
 
 See [security](../security.md#authentication-and-authorization) for the demo token lifecycle.
+
+## Implemented cart and coupons
+
+All cart endpoints use the same Bearer authentication as addresses. Successful requests return the current cart with `restaurant_id`, `restaurant_name`, `items`, `coupon` and `totals`. Each line has `id` (the dish ID), `dish_id`, `name`, `price`, `qty`, `line_total` and `veg_type`. Totals contain `subtotal`, `discount`, `delivery_fee`, `gst` and `total` in rupees. An empty cart has a null restaurant ID, name and coupon, zero totals and no lines.
+
+- `POST /cart/items` accepts `dish_id` and an integer `qty` of at least 1 (default 1). It adds to the existing quantity for the same dish. Unknown dishes return 404 and conflicting restaurants return 409 with error code `different_restaurant`.
+- `GET /cart` reads the cart. `PATCH /cart/items/{item_id}` sets an integer `qty` of at least 0, with 0 removing the line. `DELETE /cart/items/{item_id}` removes a line. Both item mutations return 404 for a missing line. `DELETE /cart` clears the cart.
+- `POST /cart/coupon` accepts `code` and replaces the active coupon. Whitespace and case are normalized. Unknown or ineligible codes and empty carts return 422. Previously redeemed codes return 409. See [pricing and eligibility](../domain-rules.md#cart-and-pricing).
 
 ## Verification checklist
 

@@ -1,20 +1,15 @@
 import json
 
-from fastapi.testclient import TestClient
-
 from app.data import load_data
-from app.main import app
-
-client = TestClient(app)
 
 
-def test_health():
+def test_health(client):
     response = client.get("/health")
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
 
 
-def test_restaurant_filters_and_pagination():
+def test_restaurant_filters_and_pagination(client):
     restaurant = client.get("/restaurants/R001").json()
     params = {
         "q": restaurant["city"].upper(), "cuisine": restaurant["cuisine"].lower(),
@@ -38,7 +33,7 @@ def test_restaurant_filters_and_pagination():
     assert prices == sorted(prices)
 
 
-def test_unknown_restaurant():
+def test_unknown_restaurant(client):
     response = client.get("/restaurants/unknown")
     assert response.status_code == 404
     assert response.json() == {"error": {"code": "not_found", "message": "Restaurant not found"}}
@@ -61,7 +56,7 @@ def test_directive_is_replaced(tmp_path):
     assert restaurants["R007"]["description"] == "Desserts food in Bengaluru."
 
 
-def test_menu_filters_and_pagination(tmp_path, monkeypatch):
+def test_menu_filters_and_pagination(client, tmp_path, monkeypatch):
     from app import main
 
     restaurants = [{"id": id, "cuisine": "Indian", "city": "Mumbai"} for id in ("R001", "R002")]
@@ -92,13 +87,13 @@ def test_menu_filters_and_pagination(tmp_path, monkeypatch):
     assert client.get(url, params={"category": "mains"}).json()["dishes"] == [dishes[5]]
 
 
-def test_unknown_restaurant_menu():
+def test_unknown_restaurant_menu(client):
     response = client.get("/restaurants/unknown/menu")
     assert response.status_code == 404
     assert response.json() == {"error": {"code": "not_found", "message": "Restaurant not found"}}
 
 
-def test_login():
+def test_login(client):
     response = client.post("/auth/login", json={"email": "demo@twiggy.in", "password": "demo1234"})
     assert response.status_code == 200
     data = response.json()
@@ -107,21 +102,21 @@ def test_login():
     assert data["user"] == {"id": "U001", "name": "Amit Demo", "email": "demo@twiggy.in"}
 
 
-def test_login_bad_credentials():
+def test_login_bad_credentials(client):
     for email, password in (("demo@twiggy.in", "wrong"), ("unknown@twiggy.in", "demo1234")):
         response = client.post("/auth/login", json={"email": email, "password": password})
         assert response.status_code == 401
         assert response.json() == {"error": {"code": "unauthorized", "message": "Invalid email or password"}}
 
 
-def test_addresses_require_bearer_token():
+def test_addresses_require_bearer_token(client):
     for headers in ({}, {"Authorization": "Basic invalid"}, {"Authorization": "Bearer invalid"}):
         response = client.get("/addresses", headers=headers)
         assert response.status_code == 401
         assert response.json() == {"error": {"code": "unauthorized", "message": "Valid Bearer token required"}}
 
 
-def test_addresses_only_show_authenticated_users_addresses():
+def test_addresses_only_show_authenticated_users_addresses(client):
     for email, password, expected_ids in (
         ("demo@twiggy.in", "demo1234", ["A001", "A002"]),
         ("priya@twiggy.in", "priya1234", ["A003", "A004"]),
