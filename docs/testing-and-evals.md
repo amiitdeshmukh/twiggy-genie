@@ -36,4 +36,6 @@ Run `npm run lint` and `npm run build` in `frontend/genie`. For the chat smoke, 
 
 Continue the browser smoke on a disposable database. Apply TWIGGY50, open Checkout, select a saved address and place the order. Check the empty cart, selected address and all five timeline steps. Wait for Confirmed after 30 seconds plus the five-second polling interval. Reopen the order via Track my last order and send its ID in chat to check the MCP result path. Capture the desktop checkout and mobile tracking views under gitignored `test-results/genie/` and stop the four services.
 
+At 390 and 1440 px, check login, the populated cart, checkout with a selected address and the tracking timeline. Verify no horizontal overflow. On mobile, check the 48 px bar clears the composer and the empty cart still opens for refresh and retry.
+
 For [connector setup](deployment.md#vercel-frontend-and-external-mcp), visit `/connect` signed out and check the copied demo curl against a disposable backend. Sign in, follow Connect in the header and check token masking, reveal, hide and copy. Verify the URL, both JSON snippets, Inspector instructions and ten tool names against the [registry](contracts/mcp-tools.md). Save full-page screenshots with the token masked under `test-results/genie/connect-{desktop,mobile}.png`.

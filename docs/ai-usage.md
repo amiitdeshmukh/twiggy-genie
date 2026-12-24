@@ -13,5 +13,6 @@ Amit Deshmukh owns scope, product and engineering decisions, and commit and depl
 | 24 Dec 2026 | Amit requested a Bearer-only setup page. Codex built `/connect`, shared the session reader and checked both login states against the local production build. |
 | 24 Dec 2026 | Amit supplied catalog facts and craving examples. Codex updated fallback search, the Gemini prompt and MCP search guidance, verified mocked chat replies and ran all three backend suites. |
 | 24 Dec 2026 | Amit specified compact catalog cards, tool details and cart controls. Codex implemented the layout and checked the local production build in Chrome with mocked responses. |
+| 24 Dec 2026 | Amit requested compact sign-in, checkout, tracking, MCP setup and a mobile cart bar. Codex updated the layouts and checked the production frontend in Chrome with mocked responses. |
 
 [Status](STATUS.md) records local evidence and remaining hosted checks. Live Gemini, deployment and intent evaluation results remain pending.

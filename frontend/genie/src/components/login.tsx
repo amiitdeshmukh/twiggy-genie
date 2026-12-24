@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Leaf, LoaderCircle, Sparkles, Utensils } from "lucide-react";
+import { ArrowRight, LoaderCircle, Utensils } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,13 +11,13 @@ export const accounts = [
   { name: "Priya", email: "priya@twiggy.in", password: "priya1234" },
 ];
 
-export function Wordmark({ full = false }: { full?: boolean }) {
+export function Wordmark() {
   return (
-    <div className="flex items-center gap-2.5 text-xl font-bold tracking-tight">
-      <span className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground">
-        <Sparkles size={19} aria-hidden />
+    <div className="flex shrink-0 items-center gap-2 text-[15px] font-semibold tracking-tight">
+      <span className="grid size-7 place-items-center rounded-lg bg-primary text-primary-foreground">
+        <Utensils size={16} aria-hidden />
       </span>
-      {full ? "Twiggy Genie" : "Genie"}
+      Twiggy Genie
     </div>
   );
 }
@@ -48,52 +48,50 @@ export function Login({ onLogin }: { onLogin: (session: Session) => void }) {
   }
 
   return (
-    <main className="flex min-h-dvh items-center justify-center px-4 py-6 sm:px-8 sm:py-10">
-      <div className="grid w-full min-w-0 max-w-5xl overflow-hidden rounded-3xl border border-border bg-card shadow-card md:grid-cols-[1.05fr_1fr]">
-        <div className="plate-art relative hidden min-h-[36rem] place-items-center overflow-hidden text-white md:grid" aria-hidden>
-          <div className="absolute size-[28rem] rounded-full border border-white/15" />
-          <div className="absolute size-[23rem] rounded-full border border-dashed border-white/25" />
-          <div className="absolute size-[17rem] rounded-full border border-white/35 bg-white/5 shadow-[0_18px_60px_#66210955]" />
-          <div className="relative grid size-[13rem] -rotate-12 place-items-center rounded-full border border-white/35 text-[#ffe4bd]">
-            <Utensils size={78} strokeWidth={1.1} />
-            <Sparkles className="absolute -top-1 right-0 rotate-12" size={31} strokeWidth={1.25} />
-            <Leaf className="absolute -bottom-5 -left-9 -rotate-12" size={34} strokeWidth={1.25} />
-          </div>
-        </div>
+    <main className="grid min-h-dvh place-items-center p-4">
+      <div className="grid w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-card md:max-w-3xl md:grid-cols-[1fr_24rem]">
+        <header className="flex flex-col justify-center bg-[#241611] px-5 py-3 text-white md:p-8">
+          <Wordmark />
+          <ul className="mt-6 hidden divide-y divide-white/15 border-y border-white/15 text-[13px] md:block [&>li]:py-3">
+            <li>120 restaurants · 3,000 dishes</li>
+            <li>Order by chat, powered by MCP tools</li>
+            <li className="flex flex-wrap gap-x-2 text-xs font-semibold">
+              TWIGGY50 · FREEDEL · FIRSTORDER
+            </li>
+          </ul>
+        </header>
 
-        <section className="mx-auto flex w-full min-w-0 max-w-[30rem] flex-col justify-center px-6 py-8 sm:px-12 sm:py-12">
-          <Wordmark full />
-          <h1 className="mt-9 max-w-sm text-[clamp(2.25rem,5vw,3.25rem)] leading-[1.03] font-semibold tracking-[-0.065em]">
-            Order food by<br className="hidden min-[380px]:block" /> just asking.
-          </h1>
-          <p className="mt-3.5 max-w-xs text-sm leading-relaxed text-muted-foreground">
-            Find a new favourite, build your cart and order in one conversation.
-          </p>
+        <section className="min-w-0 p-5 md:p-7">
+          <h1 className="text-2xl font-bold tracking-tight">Sign in to Twiggy Genie</h1>
+          <p className="mt-1 text-[13px] text-muted-foreground">Use your email and password or a demo account.</p>
 
-          <form className="mt-7 grid gap-3.5" onSubmit={submit}>
-            <label className="grid gap-1.5 text-sm font-medium">
+          <form className="mt-5 grid gap-3 text-[13px]" onSubmit={submit}>
+            <label className="grid gap-1.5 font-medium">
               Email
-              <Input name="email" type="email" autoComplete="username" placeholder="you@example.com" required />
+              <Input className="h-10 rounded-lg shadow-none" name="email" type="email" autoComplete="username" placeholder="you@example.com" required />
             </label>
-            <label className="grid gap-1.5 text-sm font-medium">
+            <label className="grid gap-1.5 font-medium">
               Password
-              <Input name="password" type="password" autoComplete="current-password" placeholder="Enter your password" required />
+              <Input className="h-10 rounded-lg shadow-none" name="password" type="password" autoComplete="current-password" placeholder="Enter your password" required />
             </label>
-            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-            <Button type="submit" className="mt-1 w-full justify-between px-4" disabled={!!pending}>
+            {error && <p role="alert" className="text-destructive">{error}</p>}
+            <Button type="submit" className="mt-1 h-10 w-full rounded-lg font-semibold" disabled={!!pending}>
               {pending === "form" ? "Signing in…" : "Sign in"}
               {pending === "form" ? <LoaderCircle className="animate-spin" /> : <ArrowRight />}
             </Button>
           </form>
 
-          <div className="mt-6 border-t border-border pt-4">
-            <p className="mb-2.5 text-xs font-medium text-muted-foreground">Try a demo account</p>
+          <div className="mt-5 border-t border-border pt-4">
+            <p className="mb-2 text-[11px] font-semibold tracking-wide uppercase text-muted-foreground">Try a demo account</p>
             <div className="grid grid-cols-2 gap-2">
               {accounts.map(({ name, email, password }) => (
-                <Button key={name} variant="outline" className="justify-between" disabled={!!pending}
+                <Button key={name} variant="outline" className="h-12 min-w-0 justify-start rounded-lg bg-card px-2.5 text-left shadow-none" disabled={!!pending}
                   onClick={() => void login(email, password, name)}>
-                  {name}
-                  {pending === name ? <LoaderCircle className="animate-spin" /> : <ArrowRight />}
+                  <span className="min-w-0">
+                    <span className="block text-[13px] font-semibold">{name}</span>
+                    <span className="block truncate text-xs text-muted-foreground">{email}</span>
+                  </span>
+                  {pending === name && <LoaderCircle className="animate-spin" />}
                 </Button>
               ))}
             </div>

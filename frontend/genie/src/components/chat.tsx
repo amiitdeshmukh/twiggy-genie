@@ -124,7 +124,7 @@ export function Chat({ firstName, token, onExpired, onCartChange, onTrack }: {
   }
 
   return (
-    <section aria-label="Genie chat" className="flex h-[calc(100dvh-9.75rem-env(safe-area-inset-bottom))] min-h-80 min-w-0 flex-col rounded-2xl border border-border bg-card lg:h-[calc(100dvh-5.25rem)]">
+    <section aria-label="Genie chat" className="flex h-[calc(100dvh-9rem-env(safe-area-inset-bottom))] min-h-80 min-w-0 flex-col rounded-2xl border border-border bg-card lg:h-[calc(100dvh-5.25rem)]">
       {turns.length ? (
         <div ref={scroll} className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
           onScroll={(event) => {

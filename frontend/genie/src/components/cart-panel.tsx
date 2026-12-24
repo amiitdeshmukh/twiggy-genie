@@ -76,7 +76,7 @@ export function CartPanel({ token, onExpired, revision, onCheckout }: {
   const loading = !cart && !error;
   const remaining = Math.max(0, freeDelivery - (cart?.totals.subtotal ?? 0));
   const count = cart?.items.reduce((total, item) => total + item.qty, 0) ?? 0;
-  const showBar = count > 0 || !!error;
+  const highlightBar = count > 0 || !!error;
   const panel = (mobile: boolean) => (
     <>
       <div className="flex items-center gap-1 border-b border-border px-3 py-2.5">
@@ -196,10 +196,10 @@ export function CartPanel({ token, onExpired, revision, onCheckout }: {
       <aside aria-label="Cart" className="hidden max-h-[calc(100dvh-5.25rem)] self-start overflow-y-auto rounded-2xl border border-border bg-card lg:sticky lg:top-4 lg:block">
         {panel(false)}
       </aside>
-      <div className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-10 lg:hidden">
-        <Button variant={showBar ? "default" : "ghost"}
-          className={showBar ? "h-12 w-full justify-between rounded-2xl px-4 font-semibold" : "ml-auto flex h-10 rounded-lg text-muted-foreground"} aria-haspopup="dialog" onClick={() => sheet.current?.showModal()}>
-          <span className="tabular-nums">{cart && count ? `${count} ${count === 1 ? "item" : "items"} · ${rupees(cart.totals.total)}` : error ? "Check cart" : <ShoppingBag />}</span>
+      <div className="-mx-1 lg:hidden">
+        <Button variant={highlightBar ? "default" : "outline"} aria-haspopup="dialog" onClick={() => sheet.current?.showModal()}
+          className={`h-12 w-full justify-between rounded-2xl px-4 font-semibold shadow-none transition-none ${highlightBar ? "bg-[#241611] text-white hover:bg-foreground" : "border-input bg-card text-muted-foreground"}`}>
+          <span className="tabular-nums">{cart && count ? `${count} ${count === 1 ? "item" : "items"} · ${rupees(cart.totals.total)}` : error ? "Check cart" : cart ? "Cart is empty" : "Loading cart…"}</span>
           <span className="flex items-center gap-1">View cart <ChevronUp /></span>
         </Button>
       </div>

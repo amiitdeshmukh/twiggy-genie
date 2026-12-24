@@ -21,6 +21,8 @@ Commands from frontend/genie: `npm install`, `npm run dev`, `npm run lint`, `npm
 
 For catalog and cart layout, check 390 and 1440 px in Chrome. Use a long restaurant name and expanded tool arguments, check the four-card preview and verify the mobile bar clears the composer. Select a coupon chip and press Apply.
 
+Use the [responsive checkout checks](../../docs/testing-and-evals.md#commands) for login, the mobile bar, address selection and tracking. Keep ETA and step times tied to reported data.
+
 For [connector checks](../../docs/testing-and-evals.md#commands), use both session states. Keep the token out of snippets and screenshots. Use the configured public MCP endpoint or the same-origin `/mcp-server` fallback.
 
 Common mistakes: parsing assistant prose for totals, browser REST commerce calls, exposed keys, duplicated state, unbounded tools, claiming successful order without result. Done when supported normal path and recovery verified, mobile UI checked and docs current.

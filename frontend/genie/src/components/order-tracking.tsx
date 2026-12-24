@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, ChefHat, ClipboardCheck, Clock3, LoaderCircle, MapPin, PartyPopper, ShoppingBag, Truck } from "lucide-react";
+import { LoaderCircle, MapPin } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { OrderDialog } from "@/components/ui/order-dialog";
@@ -8,11 +8,11 @@ import { api, ApiError, rupees, type Order, type Tracking } from "@/lib/api";
 import { callTool } from "@/lib/mcp";
 
 const stages = [
-  ["PLACED", "Order placed", ShoppingBag],
-  ["CONFIRMED", "Confirmed", ClipboardCheck],
-  ["PREPARING", "Preparing", ChefHat],
-  ["OUT_FOR_DELIVERY", "Out for delivery", Truck],
-  ["DELIVERED", "Delivered", CheckCircle2],
+  ["PLACED", "Order placed"],
+  ["CONFIRMED", "Confirmed"],
+  ["PREPARING", "Preparing"],
+  ["OUT_FOR_DELIVERY", "Out for delivery"],
+  ["DELIVERED", "Delivered"],
 ] as const;
 const time = new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit" });
 
@@ -69,13 +69,12 @@ export function OrderTracking({ id, placed, token, onExpired, onClose }: {
   const eta = tracking?.eta_mins ?? order?.eta_mins ?? 0;
 
   return (
-    <OrderDialog title={placed ? "Order placed" : "Track your order"}
-      description={order ? `Order #${order.id}` : id ? `Order #${id}` : "Your most recent order"}
-      icon={placed ? <PartyPopper size={21} aria-hidden /> : <Truck size={21} aria-hidden />} onClose={onClose}>
-      <div className="min-h-0 space-y-4 overflow-y-auto overscroll-contain p-5 sm:px-7">
+    <OrderDialog title={order && tracking ? stages[current]?.[1] ?? "Track your order" : placed ? "Order placed" : "Track your order"}
+      description={order ? `Order #${order.id}` : id ? `Order #${id}` : "Your most recent order"} onClose={onClose}>
+      <div className="min-h-0 space-y-3 overflow-y-auto overscroll-contain p-4 text-[13px] [overflow-wrap:anywhere]">
         {loadError ? (
           <div className="space-y-2">
-            <p role="alert" className="text-sm text-destructive">{loadError}</p>
+            <p role="alert" className="text-destructive">{loadError}</p>
             <Button type="button" size="sm" variant="outline" onClick={() => { setLoadError(""); setReload(reload + 1); }}>Retry</Button>
           </div>
         ) : order === undefined ? (
@@ -86,63 +85,54 @@ export function OrderTracking({ id, placed, token, onExpired, onClose }: {
           <p className="rounded-xl bg-muted p-4 text-sm">Your orders will appear here after checkout.</p>
         ) : (
           <>
-            <div className="flex items-center gap-3 rounded-2xl bg-accent px-3.5 py-3" role="status">
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-card text-primary">
-                {delivered ? <CheckCircle2 size={20} aria-hidden /> : <Clock3 size={20} aria-hidden />}
-              </span>
-              <div>
-                <p className="font-semibold leading-tight text-accent-foreground">
-                  {delivered ? "Delivered" : eta > 0 ? `Estimated arrival in ${eta} min` : "Due any minute"}
-                </p>
-                <p className="mt-0.5 text-sm text-muted-foreground">{order.restaurant_name}</p>
-              </div>
+            <div role="status">
+              <p className="font-semibold">{order.restaurant_name}</p>
+              <p className="text-muted-foreground">
+                {!tracking ? "Checking delivery status…" : delivered ? "Delivery complete" : eta > 0 ? `Arriving in ~${eta} min` : "Awaiting delivery update"}
+              </p>
             </div>
 
             <ol aria-label="Delivery timeline">
-              {stages.map(([key, label, Icon], index) => {
-                const active = index === current && !delivered;
+              {stages.map(([key, label], index) => {
                 const reached = index <= current;
                 const at = tracking?.timeline.find((entry) => entry.status === key)?.at ?? (index === 0 ? order.placed_at : null);
                 return (
                   <li key={key} aria-current={index === current ? "step" : undefined}
-                    className={`relative flex min-h-9 items-start gap-3 pb-2 last:pb-0 ${reached ? "text-primary" : "text-muted-foreground"}`}>
-                    {index < stages.length - 1 && <span aria-hidden className={`absolute inset-y-0 left-[13px] w-px ${index < current ? "bg-primary/45" : "bg-border"}`} />}
-                    <span className={`relative grid size-7 shrink-0 place-items-center rounded-full ${reached ? "bg-primary text-primary-foreground" : "bg-muted"}`}>
-                      {active && <span className="absolute inset-0 rounded-full ring-2 ring-primary/60 motion-safe:animate-pulse" />}
-                      <Icon size={14} aria-hidden />
-                    </span>
-                    <span className="flex-1 pt-1 text-sm font-medium">{label}</span>
-                    {at !== null && <time dateTime={new Date(at * 1000).toISOString()} className="pt-1 text-xs tabular-nums text-muted-foreground">
+                    className="relative flex items-center gap-2.5 py-1.5 aria-[current=step]:font-semibold">
+                    {index < stages.length - 1 && <span aria-hidden className={`absolute top-1/2 left-1 h-full w-px ${index < current ? "bg-primary" : "bg-border"}`} />}
+                    <span aria-hidden className={`relative size-[9px] rounded-full border ${reached ? "border-primary bg-primary" : "border-input bg-card"}`} />
+                    <span className={`flex-1 ${reached ? "text-foreground" : "text-muted-foreground"}`}>{label}</span>
+                    {at !== null && <time dateTime={new Date(at * 1000).toISOString()} className="text-xs tabular-nums text-muted-foreground">
                       {time.format(at * 1000)}
                     </time>}
                   </li>
                 );
               })}
             </ol>
-            {pollError && <p role="status" className="text-sm text-destructive">{pollError}</p>}
+            {pollError && <p role="status" className="text-destructive">{pollError}</p>}
 
-            <section aria-label="Order details" className="rounded-xl border border-border bg-background px-3.5 py-3 text-sm">
-              <ul className="space-y-1.5">
+            <section aria-label="Order details" className="border-t border-border pt-3 tabular-nums">
+              <ul className="space-y-1">
                 {order.items.map((item) => (
                   <li key={item.id} className="flex justify-between gap-3 text-muted-foreground">
                     <span>{item.qty} × {item.name}</span><span className="tabular-nums">{rupees(item.line_total)}</span>
                   </li>
                 ))}
               </ul>
-              <p className="mt-2 flex justify-between gap-2 font-semibold">
+              <p className="mt-2 flex justify-between gap-2 border-t border-border pt-2 text-sm font-bold">
                 <span>Total</span><span className="tabular-nums">{rupees(order.totals.total)}</span>
               </p>
               <div className="mt-2.5 flex items-start gap-2 border-t border-border pt-2.5 text-muted-foreground">
                 <MapPin size={16} className="mt-0.5 shrink-0 text-primary" aria-hidden />
-                <p><span className="font-medium text-foreground">{order.address.label} · </span>
+                <p><span className="font-semibold text-foreground">{order.address.label} · </span>
                   {order.address.line}, {order.address.city} {order.address.pincode}</p>
               </div>
             </section>
           </>
         )}
       </div>
-      <footer className="shrink-0 border-t border-border bg-card px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-7">
-        <Button className="w-full" onClick={onClose}>Back to Genie</Button>
+      <footer className="shrink-0 border-t border-border bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <Button className="h-10 w-full font-semibold" onClick={onClose}>Back to Genie</Button>
       </footer>
     </OrderDialog>
   );

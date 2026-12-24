@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, LoaderCircle, MapPin, ShoppingBag, Tag } from "lucide-react";
+import { ArrowRight, LoaderCircle, Tag } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { OrderDialog } from "@/components/ui/order-dialog";
@@ -81,33 +81,32 @@ export function Checkout({ cart, token, onExpired, onClose, onPlaced, onCheckOrd
 
   const busy = phase === "placing";
   return (
-    <OrderDialog title="Checkout" description="Review your bag and choose where to deliver." icon={<ShoppingBag size={20} />}
+    <OrderDialog title="Checkout" description="Choose a delivery address and review your total."
       pending={busy} onClose={onClose}>
       <form className="flex min-h-0 flex-col" onSubmit={(event) => { event.preventDefault(); void place(); }}>
-        <div className="grid min-h-0 gap-5 overflow-y-auto overscroll-contain p-5 sm:grid-cols-2 sm:gap-6 sm:px-7">
-          <fieldset className="min-w-0 space-y-2.5" disabled={phase !== "ready"}>
-            <legend className="mb-2.5 text-sm font-semibold">Delivery address</legend>
-            {addresses?.length === 0 && <p className="text-sm text-muted-foreground">You have no saved delivery addresses.</p>}
-            {!addresses && !addressError && <p role="status" className="flex items-center gap-2 rounded-xl bg-muted p-3 text-sm">
+        <div className="grid min-h-0 gap-4 overflow-y-auto overscroll-contain p-4 text-[13px] [overflow-wrap:anywhere] sm:grid-cols-2">
+          <fieldset className="min-w-0 space-y-2" disabled={phase !== "ready"}>
+            <legend className="mb-2 font-semibold">Delivery address</legend>
+            {addresses?.length === 0 && <p className="text-muted-foreground">You have no saved delivery addresses.</p>}
+            {!addresses && !addressError && <p role="status" className="flex items-center gap-2 text-muted-foreground">
               <LoaderCircle size={16} className="text-primary motion-safe:animate-spin" /> Loading addresses…
             </p>}
             {addressError && (
               <div className="space-y-2">
-                <p role="alert" className="text-sm text-destructive">{addressError}</p>
+                <p role="alert" className="text-destructive">{addressError}</p>
                 <Button type="button" variant="outline" size="sm" onClick={() => { setAddressError(""); setReload(reload + 1); }}>Retry</Button>
               </div>
             )}
             {addresses?.map((address) => (
               <label key={address.id}
-                className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-border px-3 py-3 has-[:checked]:border-primary has-[:checked]:bg-accent/55 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
-                <MapPin size={17} className="mt-0.5 shrink-0 text-primary" aria-hidden />
-                <span className="min-w-0 flex-1 text-sm">
-                  <span className="block font-semibold">{address.label}</span>
-                  <span className="block break-words text-muted-foreground">{address.line}</span>
+                className="flex cursor-pointer items-start gap-2 rounded-lg border border-border p-2.5 has-[:checked]:border-primary has-[:checked]:bg-accent/55 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
+                <span className="min-w-0 flex-1 text-[12.5px]">
+                  <span className="block text-[13px] font-semibold">{address.label}</span>
+                  <span className="block text-muted-foreground">{address.line}</span>
                   <span className="block text-muted-foreground">{address.city} {address.pincode}</span>
                 </span>
                 <input type="radio" name="delivery-address" value={address.id} checked={selected === address.id}
-                  className="mt-1 size-4 shrink-0 accent-primary" onChange={() => {
+                  className="mt-0.5 size-4 shrink-0 accent-primary" onChange={() => {
                     setSelected(address.id);
                     setHighTotal(undefined);
                     setError("");
@@ -117,42 +116,42 @@ export function Checkout({ cart, token, onExpired, onClose, onPlaced, onCheckOrd
           </fieldset>
 
           <section aria-label="Order summary">
-            <h3 className="mb-2.5 text-sm font-semibold">Order summary</h3>
-            <div className="rounded-xl border border-border bg-background p-3.5 text-sm tabular-nums">
+            <h3 className="mb-2 font-semibold">Order summary</h3>
+            <div className="border-t border-border pt-2 tabular-nums">
               <p className="font-semibold">{cart.restaurant_name}</p>
-              <ul className="mt-2.5 space-y-2">
+              <ul className="mt-1.5 space-y-1">
                 {cart.items.map((item) => (
                   <li key={item.id} className="flex justify-between gap-3 text-muted-foreground">
                     <span>{item.qty} × {item.name}</span><span>{rupees(item.line_total)}</span>
                   </li>
                 ))}
               </ul>
-              <dl className="mt-3 space-y-1.5 border-t border-border pt-3">
+              <dl className="mt-2 space-y-1 border-t border-border pt-2">
                 {billingRows(cart.totals).map(([label, amount]) => (
                   <div key={label} className="flex justify-between gap-2 text-muted-foreground">
                     <dt>{label}</dt><dd>{rupees(amount)}</dd>
                   </div>
                 ))}
-                <div className="flex justify-between gap-2 border-t border-border pt-2 font-semibold">
+                <div className="flex justify-between gap-2 border-t border-border pt-2 text-sm font-bold">
                   <dt>Total</dt><dd>{rupees(highTotal ?? cart.totals.total)}</dd>
                 </div>
               </dl>
-              {cart.coupon && <p className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-green-800">
+              {cart.coupon && <p className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-rating">
                 <Tag size={14} aria-hidden /> {cart.coupon} applied
               </p>}
             </div>
           </section>
         </div>
-        <footer className="shrink-0 space-y-2.5 border-t border-border bg-card px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-7">
-          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-          {highTotal !== undefined && !error && <p role="status" className="text-sm text-muted-foreground">
+        <footer className="shrink-0 space-y-2 border-t border-border bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-[13px]">
+          {error && <p role="alert" className="text-destructive">{error}</p>}
+          {highTotal !== undefined && !error && <p role="status" className="text-muted-foreground">
             Orders over ₹2,000 need a second confirmation.
           </p>}
           {phase === "check" ? (
             <Button type="button" className="w-full" onClick={onCheckOrders}>Check my last order</Button>
           ) : (
-            <Button type="submit" className="h-12 w-full justify-between px-4" disabled={!selected || busy}>
-              {busy ? "Placing order…" : `${highTotal === undefined ? "Place order" : "Confirm order"} • ${rupees(highTotal ?? cart.totals.total)}`}
+            <Button type="submit" className="h-11 w-full justify-between font-semibold tabular-nums" disabled={!selected || busy}>
+              {busy ? "Placing order…" : `${highTotal === undefined ? "Place order" : "Confirm order"} · ${rupees(highTotal ?? cart.totals.total)}`}
               {busy ? <LoaderCircle className="motion-safe:animate-spin" /> : <ArrowRight />}
             </Button>
           )}
