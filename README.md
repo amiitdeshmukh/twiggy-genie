@@ -4,7 +4,9 @@ A food-ordering demo for India AI Open Round 2. Genie is a Next.js app with shad
 
 [GitHub repository](https://github.com/amiitdeshmukh/twiggy-genie) · [Assignment](https://indiaaiopen.acciojob.com/aiopen/) · [Architecture](ARCHITECTURE.md)
 
-**Deployment pending.** The ordering journey has been verified locally. Render and Vercel dashboard steps are in the [deployment runbook](docs/deployment.md). See [status](docs/STATUS.md) for verification and submission tasks.
+**Live:** [Genie web app](https://twiggy-genie-ten-alpha.vercel.app) · [Backend health](https://twiggy-backend-1nuu.onrender.com/api/health) · [Connect an MCP client](https://twiggy-genie-ten-alpha.vercel.app/connect)
+
+Sign in with a test account below. The backend runs on Render's free tier, so the first request after idle can take ~30-60 seconds while it wakes; the frontend is on Vercel and the database on Neon. See [status](docs/STATUS.md) for verification evidence and the [deployment runbook](docs/deployment.md) for how it was deployed.
 
 ## Local setup
 
@@ -57,10 +59,10 @@ Discovery and catalog tools are public. The other tools forward the caller's Bea
 
 ### Connect Claude Code, Cursor or MCP Inspector
 
-Once the backend is deployed, replace `<be>` with its hostname. For local use, replace `https://<be>` with `http://127.0.0.1:8000`. Use a test account to obtain the response's `token`:
+The live backend hostname is `twiggy-backend-1nuu.onrender.com`, so `<be>` below is already filled in with it. For local use, replace `https://twiggy-backend-1nuu.onrender.com` with `http://127.0.0.1:8000`. Use a test account to obtain the response's `token`:
 
 ```sh
-curl -fsS 'https://<be>/api/auth/login' \
+curl -fsS 'https://twiggy-backend-1nuu.onrender.com/api/auth/login' \
   -H 'Content-Type: application/json' \
   -d '{"email":"demo@twiggy.in","password":"demo1234"}'
 ```
@@ -72,14 +74,14 @@ In private client settings, use the following Claude Code `.mcp.json` entry. For
   "mcpServers": {
     "twiggy": {
       "type": "http",
-      "url": "https://<be>/mcp",
+      "url": "https://twiggy-backend-1nuu.onrender.com/mcp",
       "headers": { "Authorization": "Bearer TOKEN_FROM_LOGIN" }
     }
   }
 }
 ```
 
-For MCP Inspector, run `npx @modelcontextprotocol/inspector`, select **Streamable HTTP**, enter `https://<be>/mcp` and set the custom header `Authorization: Bearer TOKEN_FROM_LOGIN`. List the tools, run `search_restaurants`, then run `view_cart` to check authentication. Keep issued tokens and token-bearing config out of Git.
+For MCP Inspector, run `npx @modelcontextprotocol/inspector`, select **Streamable HTTP**, enter `https://twiggy-backend-1nuu.onrender.com/mcp` and set the custom header `Authorization: Bearer TOKEN_FROM_LOGIN`. List the tools, run `search_restaurants`, then run `view_cart` to check authentication. Keep issued tokens and token-bearing config out of Git.
 
 [Claude Code setup](https://code.claude.com/docs/en/mcp) · [Cursor setup](https://cursor.com/guides/coding-agent-mcp) · [Inspector setup](https://github.com/modelcontextprotocol/inspector)
 

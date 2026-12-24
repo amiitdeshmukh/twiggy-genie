@@ -24,6 +24,15 @@ uv run --no-project --env-file ../.env.deploy -- .venv/bin/python seed_neon.py .
 
 The seed upserts original IDs and JSON payloads in one transaction and checks for 120 restaurants and 3,000 dishes before committing. Reruns with the same dataset are safe. Commerce uses its existing `kv` table. The API loads both catalog tables on startup when populated, otherwise the local JSON files, then the built-in sample. The Docker image excludes dataset files, so seed before deploying and restart the backend after any catalog refresh.
 
+## Live deployment (24 December 2026)
+
+- Frontend (Vercel, project `twiggy-genie`, root directory `frontend/genie`): https://twiggy-genie-ten-alpha.vercel.app
+- Backend (Render Blueprint, free Docker service `twiggy-backend`): https://twiggy-backend-1nuu.onrender.com with REST at `/api`, MCP at `/mcp`, agent at `/agent`
+- Database: Neon Postgres via `DATABASE_URL` set only in Render environment variables (never in Git)
+- `GEMINI_API_KEY` is not set yet, so the deterministic fallback agent runs; set it in Render to enable Gemini Flash.
+- Render free tier sleeps when idle: first request after idle can take ~30-60 seconds. Keep links live through 31 Jan 2027.
+- Vercel production env: `NEXT_PUBLIC_API_URL=https://twiggy-backend-1nuu.onrender.com/api`, `NEXT_PUBLIC_AGENT_URL=https://twiggy-backend-1nuu.onrender.com/agent`, `NEXT_PUBLIC_MCP_URL=https://twiggy-backend-1nuu.onrender.com/mcp`.
+
 ## Render backend
 
 1. In the Render dashboard, choose **New → Blueprint**. Connect `amiitdeshmukh/twiggy-genie`, choose `main`, name the Blueprint `twiggy`, and keep the root `render.yaml` path.
@@ -37,8 +46,8 @@ For Railway, use a single GitHub service with the repository root and `railway.j
 ## Vercel frontend and external MCP
 
 1. In Vercel, choose **Add New → Project**, import the same GitHub repo from `main`, and set **Root Directory** to `frontend/genie`. Use the Next.js preset.
-2. Before clicking **Deploy**, add `NEXT_PUBLIC_API_URL=https://<be>/api`, `NEXT_PUBLIC_AGENT_URL=https://<be>/agent` and `NEXT_PUBLIC_MCP_URL=https://<be>/mcp` under **Environment Variables**, with `<be>` replaced by the live backend hostname. For an existing project, update those variables under **Settings → Environment Variables** and redeploy.
-3. For an external MCP client, log in with `POST https://<be>/api/auth/login` and configure Streamable HTTP at `https://<be>/mcp` with the private header `Authorization: Bearer <login-token>`. List the ten tools, run a restaurant search, and read the signed-in cart. See the [MCP client setup](../backend/mcp-server/README.md#connect-an-mcp-client).
+2. Before clicking **Deploy**, add `NEXT_PUBLIC_API_URL=https://twiggy-backend-1nuu.onrender.com/api`, `NEXT_PUBLIC_AGENT_URL=https://twiggy-backend-1nuu.onrender.com/agent` and `NEXT_PUBLIC_MCP_URL=https://twiggy-backend-1nuu.onrender.com/mcp` under **Environment Variables**, with `<be>` replaced by the live backend hostname. For an existing project, update those variables under **Settings → Environment Variables** and redeploy.
+3. For an external MCP client, log in with `POST https://twiggy-backend-1nuu.onrender.com/api/auth/login` and configure Streamable HTTP at `https://twiggy-backend-1nuu.onrender.com/mcp` with the private header `Authorization: Bearer <login-token>`. List the ten tools, run a restaurant search, and read the signed-in cart. See the [MCP client setup](../backend/mcp-server/README.md#connect-an-mcp-client).
 4. Verify Genie sign-in, streaming, checkout and tracking against the hosted backend. Check HTTPS, mobile layout and persistence across a backend restart. Record verified URLs and auth instructions in [STATUS](STATUS.md).
 
 [Vercel project import](https://vercel.com/docs/projects/managing-projects) · [Vercel environment variables](https://vercel.com/docs/environment-variables/managing-environment-variables)

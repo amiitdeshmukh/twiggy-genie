@@ -1,6 +1,17 @@
 # Project status · 24 December 2026 IST
 
-Twiggy Genie is implemented and the ordering journey has passed locally. **Render and Vercel deployment are pending.** The [public GitHub repository](https://github.com/amiitdeshmukh/twiggy-genie) was verified via an unauthenticated read of `main`. The assignment dataset is ignored and absent from tracked files.
+Twiggy Genie is implemented and **deployed live**: Genie on Vercel at https://twiggy-genie-ten-alpha.vercel.app, backend (REST `/api`, MCP `/mcp`, agent `/agent`) on Render free tier at https://twiggy-backend-1nuu.onrender.com, database on Neon. The full ordering journey was verified against the live URLs on 24 December 2026 (below). Render free tier sleeps when idle, so the first request after a quiet period can take ~30-60 seconds. The [public GitHub repository](https://github.com/amiitdeshmukh/twiggy-genie) was verified via an unauthenticated read of `main`. The assignment dataset is ignored and absent from tracked files.
+
+## Verified live (24 December 2026)
+
+| Area | Evidence |
+|---|---|
+| Frontend | Vercel project `twiggy-genie` (personal account), root `frontend/genie`, production env pointing at the Render backend. Production build passed; `/` and `/connect` return 200. |
+| Backend | Render Blueprint service `twiggy-backend` (free plan). `GET /api/health` returns `{"status":"ok"}`; catalog total is 120 restaurants from Neon. |
+| Live journey | Priya test account: login, biryani search (21 matches), menu, add 2 x Gulab Jamun, FREEDEL coupon (delivery Rs 40 -> 0, total Rs 392.70), saved address, order placed (201, PLACED), tracking advanced PLACED -> CONFIRMED -> PREPARING on the simulator. Demo login also verified through the Vercel frontend proxy. Note: demo already redeemed TWIGGY50 and Priya redeemed FREEDEL during verification; each coupon is once per user, so Priya still has TWIGGY50/FIRSTORDER and demo still has FREEDEL/FIRSTORDER. |
+| MCP live | Streamable HTTP `initialize` + `tools/list` returned exactly the ten required tools; authenticated `view_cart` and `search_restaurants` calls returned structured results; unauthenticated `view_cart` returned a tool error, not a crash. External-client (Claude/Cursor/Inspector) connection still to be recorded. |
+| Agent live | Fallback agent streamed SSE tool_call/tool_result/text/done through the Vercel `/agent/chat` rewrite. Live Gemini still pending a `GEMINI_API_KEY`. |
+| UI | Live desktop login and `/connect` screenshots reviewed: warm off-white/burnt-orange, DM Sans, premium minimal, no fake food photos. Mobile login overflow found in screenshot review and fixed before submission. |
 
 ## Verified locally
 
