@@ -1,18 +1,14 @@
 "use client";
 
-import { ChevronUp, Minus, Plus, RefreshCw, ShoppingBag, Tag, Trash2, Truck, X } from "lucide-react";
+import { ChevronUp, Minus, Plus, RefreshCw, ShoppingBag, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { DietMark } from "@/components/diet-mark";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiError, billingRows, rupees, type Cart } from "@/lib/api";
 import { callTool } from "@/lib/mcp";
 
 const freeDelivery = 499;
-const diets: Record<string, { label: string; color: string }> = {
-  veg: { label: "Vegetarian", color: "text-green-700" },
-  nonveg: { label: "Non-vegetarian", color: "text-red-700" },
-  egg: { label: "Contains egg", color: "text-amber-700" },
-};
 
 type CartState = { cart?: Cart; error?: string };
 type CartAction = "view_cart" | "update_cart_item" | "remove_from_cart" | "apply_coupon";
@@ -80,39 +76,38 @@ export function CartPanel({ token, onExpired, revision, onCheckout }: {
   const loading = !cart && !error;
   const remaining = Math.max(0, freeDelivery - (cart?.totals.subtotal ?? 0));
   const count = cart?.items.reduce((total, item) => total + item.qty, 0) ?? 0;
-  const panel = (
+  const showBar = count > 0 || !!error;
+  const panel = (mobile: boolean) => (
     <>
-      <div className="flex items-center gap-3 border-b border-border px-5 py-4">
-        <span className="grid size-9 place-items-center rounded-xl bg-accent text-primary"><ShoppingBag size={17} aria-hidden /></span>
+      <div className="flex items-center gap-1 border-b border-border px-3 py-2.5">
         <div className="min-w-0 flex-1">
-          <h2 className="text-lg font-semibold tracking-tight">Your cart</h2>
-          {cart?.restaurant_name && <p className="truncate text-xs text-muted-foreground">{cart.restaurant_name}</p>}
+          <h2 className="text-[15px] font-bold tracking-tight">Your cart</h2>
+          {cart?.restaurant_name && <p className="truncate text-[12.5px] text-muted-foreground">{cart.restaurant_name}</p>}
         </div>
-        <Button variant="outline" size="icon" aria-label="Refresh cart" title="Refresh cart" disabled={busy || loading}
+        <Button variant="ghost" size="icon-sm" className="rounded-lg text-muted-foreground" aria-label="Refresh cart" title="Refresh cart" disabled={busy || loading}
           onClick={() => void change("view_cart")}><RefreshCw className={busy ? "motion-safe:animate-spin" : undefined} /></Button>
+        {mobile && <Button variant="ghost" size="icon-sm" className="rounded-lg" aria-label="Close cart" onClick={() => sheet.current?.close()}><X /></Button>}
       </div>
 
-      <div className="space-y-5 p-5" aria-busy={busy || loading}>
-        {loading && <div role="status" aria-label="Loading cart" className="space-y-3 py-3 motion-safe:animate-pulse">
-          <div className="h-12 rounded-xl bg-muted" />
-          <div className="h-12 rounded-xl bg-muted" />
-          <div className="h-4 w-1/2 rounded-full bg-muted" />
+      <div className="space-y-3 p-3" aria-busy={busy || loading}>
+        {loading && <div role="status" aria-label="Loading cart" className="space-y-2 motion-safe:animate-pulse">
+          <div className="h-7 rounded-lg bg-muted" />
+          <div className="h-7 rounded-lg bg-muted" />
+          <div className="h-3 w-1/2 rounded bg-muted" />
         </div>}
         {error && (
-          <div className="space-y-2 rounded-xl bg-[#fbece5] p-3">
-            <p role="alert" className="text-sm text-destructive">{error}</p>
-            <Button variant="outline" size="sm" disabled={busy} onClick={() => void change("view_cart")}>Retry</Button>
+          <div className="space-y-2 rounded-xl bg-accent p-2">
+            <p role="alert" className="text-[13px] text-destructive [overflow-wrap:anywhere]">{error}</p>
+            <Button variant="outline" size="sm" className="h-8 rounded-lg bg-card shadow-none" disabled={busy} onClick={() => void change("view_cart")}>Retry</Button>
           </div>
         )}
         {cart && !count && (
-          <div className="py-10 text-center">
-            <div className="mx-auto mb-4 grid size-[5.5rem] place-items-center rounded-full border border-dashed border-[#e8c8af]">
-              <div className="grid size-[4.25rem] place-items-center rounded-full bg-accent text-primary">
-                <ShoppingBag size={29} strokeWidth={1.5} aria-hidden />
-              </div>
+          <div className="flex items-start gap-2 py-2 text-muted-foreground">
+            <ShoppingBag size={16} className="mt-0.5" aria-hidden />
+            <div>
+              <p className="text-[13.5px] font-semibold text-foreground">Your cart is empty</p>
+              <p className="text-[12.5px]">Dishes you add will appear here.</p>
             </div>
-            <p className="font-semibold tracking-tight">Your cart is empty</p>
-            <p className="mt-1 text-sm text-muted-foreground">Dishes you add will appear here.</p>
           </div>
         )}
 
@@ -120,93 +115,97 @@ export function CartPanel({ token, onExpired, revision, onCheckout }: {
           <>
             <ul className="divide-y divide-border">
               {cart.items.map((item) => {
-                const diet = diets[item.veg_type];
                 const setQuantity = (qty: number) => void change("update_cart_item", { item_id: item.id, qty });
                 return (
-                  <li key={item.id} className="flex items-start gap-2.5 py-3 first:pt-0 last:pb-0">
-                    {diet && <span role="img" aria-label={diet.label} title={diet.label}
-                      className={`mt-0.5 grid size-3.5 shrink-0 place-items-center rounded-[3px] border ${diet.color}`}>
-                      <span className="size-1.5 rounded-full bg-current" />
-                    </span>}
+                  <li key={item.id} className="flex items-start gap-2 py-2 first:pt-0 last:pb-0">
+                    <DietMark type={item.veg_type} />
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm leading-tight font-medium">{item.name}</p>
-                      <div className="mt-2 flex items-center gap-0.5">
-                        <div className="flex items-center rounded-lg border border-border bg-background">
-                          <Button variant="ghost" size="icon-sm" aria-label={`Decrease ${item.name} quantity`}
+                      <p className="text-[13.5px] font-medium [overflow-wrap:anywhere]">{item.name}</p>
+                      <div className="mt-1 flex items-center gap-1">
+                        <div className="flex h-7 items-center rounded-lg border border-border">
+                          <Button variant="ghost" size="icon-sm" className="size-7 rounded-lg text-primary" aria-label={`Decrease ${item.name} quantity`}
                             disabled={busy || item.qty === 1} onClick={() => setQuantity(item.qty - 1)}><Minus /></Button>
                           <span className="min-w-5 text-center text-xs font-semibold tabular-nums">{item.qty}</span>
-                          <Button variant="ghost" size="icon-sm" aria-label={`Increase ${item.name} quantity`}
+                          <Button variant="ghost" size="icon-sm" className="size-7 rounded-lg text-primary" aria-label={`Increase ${item.name} quantity`}
                             disabled={busy} onClick={() => setQuantity(item.qty + 1)}><Plus /></Button>
                         </div>
-                        <Button variant="ghost" size="icon-sm" className="text-muted-foreground"
+                        <Button variant="ghost" size="icon-sm" className="size-7 rounded-lg text-muted-foreground"
                           aria-label={`Remove ${item.name}`} disabled={busy}
                           onClick={() => void change("remove_from_cart", { item_id: item.id })}><Trash2 /></Button>
                       </div>
                     </div>
-                    <span className="shrink-0 text-sm font-semibold tabular-nums">{rupees(item.line_total)}</span>
+                    <span className="shrink-0 text-[13.5px] font-[650] tabular-nums">{rupees(item.line_total)}</span>
                   </li>
                 );
               })}
             </ul>
 
-            <div className="rounded-xl bg-muted p-3 text-xs font-medium">
-              <p className="flex items-center gap-2"><Truck size={16} className="shrink-0 text-primary" aria-hidden />
-                {cart.totals.delivery_fee === 0 ? "Free delivery unlocked" : `Add ${rupees(remaining)} for free delivery`}
-              </p>
-              <progress className="mt-2 block h-1.5 w-full overflow-hidden rounded-full [&::-webkit-progress-bar]:rounded-full [&::-webkit-progress-bar]:bg-[#e9d9cb] [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-primary [&::-moz-progress-bar]:bg-primary"
-                max={freeDelivery} value={cart.totals.delivery_fee === 0 ? freeDelivery : freeDelivery - remaining}
-                aria-label="Progress toward free delivery" />
+            <div className="text-xs font-medium">
+              {cart.totals.delivery_fee === 0 ? <p className="text-rating">Free delivery</p> : (
+                <>
+                  <p>Add {rupees(remaining)} more for free delivery</p>
+                  <progress className="mt-1.5 block h-1 w-full overflow-hidden rounded-full [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-primary [&::-moz-progress-bar]:bg-primary"
+                    max={freeDelivery} value={cart.totals.subtotal} aria-label="Progress toward free delivery" />
+                </>
+              )}
             </div>
 
-            <form className="flex items-center gap-2" onSubmit={(event) => {
+            <form className="space-y-2 border-t border-border pt-3" onSubmit={(event) => {
               event.preventDefault();
               if (code.trim()) void change("apply_coupon", { code: code.trim() });
             }}>
-              <Tag size={16} className="shrink-0 text-primary" aria-hidden />
-              <Input aria-label="Coupon code" placeholder="Coupon code" value={code} onChange={(event) => setCode(event.target.value)} />
-              <Button type="submit" variant="outline" disabled={busy || !code.trim()}>Apply</Button>
+              <div className="flex items-center gap-2">
+                <Input className="h-9 rounded-lg px-2 shadow-none md:text-[13px]" aria-label="Coupon code" placeholder="Coupon code" value={code} onChange={(event) => setCode(event.target.value)} />
+                <Button type="submit" size="sm" variant="outline" className="rounded-lg bg-card shadow-none" disabled={busy || !code.trim()}>Apply</Button>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {["TWIGGY50", "FREEDEL", "FIRSTORDER"].map((coupon) => (
+                  <Button key={coupon} type="button" size="sm" variant="outline" disabled={busy}
+                    className="h-7 rounded-lg bg-card px-2 text-[11px] font-semibold shadow-none"
+                    onClick={() => setCode(coupon)}>{coupon}</Button>
+                ))}
+              </div>
+              {cart.coupon && <p className="text-xs font-medium text-rating" role="status">{cart.coupon} applied.</p>}
             </form>
-            {cart.coupon && <p className="-mt-3 text-xs font-medium text-green-800" role="status">{cart.coupon} applied.</p>}
 
-            <dl className="space-y-2 border-t border-border pt-4 text-sm tabular-nums">
+            <dl className="divide-y divide-border border-t border-border text-[13px] tabular-nums">
               {billingRows(cart.totals).map(([label, amount]) => (
-                <div key={label} className="flex justify-between gap-2 text-muted-foreground">
-                  <dt>{label}</dt><dd>{rupees(amount)}</dd>
+                <div key={label} className={`flex justify-between gap-2 py-1.5 ${amount < 0 ? "text-rating" : "text-muted-foreground"}`}>
+                  <dt>{label === "Subtotal" ? "Item total" : label}</dt><dd>{rupees(amount)}</dd>
                 </div>
               ))}
-              <div className="flex justify-between gap-2 border-t border-border pt-3 text-base font-semibold">
-                <dt>Total</dt><dd>{rupees(cart.totals.total)}</dd>
+              <div className="flex justify-between gap-2 pt-2 text-[15px] font-bold">
+                <dt>To pay</dt><dd>{rupees(cart.totals.total)}</dd>
               </div>
             </dl>
+            {cart.totals.discount > 0 && <p className="-mt-2 text-[13px] font-semibold text-rating">You save {rupees(cart.totals.discount)}</p>}
+            <Button className="h-11 w-full rounded-xl font-semibold tabular-nums" aria-haspopup="dialog" disabled={busy}
+              onClick={() => {
+                if (loadedRevision.current !== revision) return;
+                sheet.current?.close();
+                onCheckout(cart);
+              }}>Checkout · {rupees(cart.totals.total)}</Button>
           </>
         )}
-        <Button className="w-full" aria-haspopup="dialog" disabled={busy || !count}
-          onClick={() => {
-            if (!cart || loadedRevision.current !== revision) return;
-            sheet.current?.close();
-            onCheckout(cart);
-          }}>Checkout</Button>
       </div>
     </>
   );
 
   return (
     <>
-      <aside aria-label="Cart" className="hidden self-start rounded-2xl border border-border bg-card shadow-card lg:sticky lg:top-5 lg:block">
-        {panel}
+      <aside aria-label="Cart" className="hidden max-h-[calc(100dvh-5.25rem)] self-start overflow-y-auto rounded-2xl border border-border bg-card lg:sticky lg:top-4 lg:block">
+        {panel(false)}
       </aside>
-      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-card px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] shadow-card lg:hidden">
-        <Button className="h-12 w-full justify-between rounded-xl px-4" aria-haspopup="dialog" onClick={() => sheet.current?.showModal()}>
-          <span className="flex items-center gap-2"><ShoppingBag /> View cart{count > 0 && ` · ${count}`}</span>
-          <span className="flex items-center gap-2 tabular-nums">{cart && rupees(cart.totals.total)} <ChevronUp /></span>
+      <div className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-10 lg:hidden">
+        <Button variant={showBar ? "default" : "ghost"}
+          className={showBar ? "h-12 w-full justify-between rounded-2xl px-4 font-semibold" : "ml-auto flex h-10 rounded-lg text-muted-foreground"} aria-haspopup="dialog" onClick={() => sheet.current?.showModal()}>
+          <span className="tabular-nums">{cart && count ? `${count} ${count === 1 ? "item" : "items"} · ${rupees(cart.totals.total)}` : error ? "Check cart" : <ShoppingBag />}</span>
+          <span className="flex items-center gap-1">View cart <ChevronUp /></span>
         </Button>
       </div>
       <dialog ref={sheet} aria-label="Your cart" className="cart-sheet fixed overflow-y-auto overscroll-contain rounded-t-2xl border border-border bg-card text-foreground lg:hidden"
         onClick={(event) => { if (event.target === event.currentTarget) sheet.current?.close(); }}>
-        <div className="flex justify-end px-5 pt-3">
-          <Button variant="ghost" size="icon" aria-label="Close cart" onClick={() => sheet.current?.close()}><X /></Button>
-        </div>
-        {panel}
+        {panel(true)}
       </dialog>
     </>
   );

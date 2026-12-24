@@ -1,8 +1,11 @@
-import { AlertCircle, Check, ChevronDown, Clock3, Flame, Leaf, LoaderCircle, MapPin, Plus, Search, ShoppingBag, Star, Tag, Utensils } from "lucide-react";
+import { AlertCircle, Check, ChevronDown, ChevronRight, Clock3, Flame, Leaf, LoaderCircle, MapPin, Plus, Search, ShoppingBag, Star, Tag, Utensils } from "lucide-react";
 import { useState } from "react";
+import { DietMark } from "@/components/diet-mark";
 import { Button } from "@/components/ui/button";
 import { rupees } from "@/lib/api";
 import type { Tool } from "@/lib/chat";
+
+const jsonBlock = "mt-1 max-h-48 overflow-auto rounded-lg bg-background p-2 text-[11.5px] whitespace-pre-wrap [overflow-wrap:anywhere]";
 
 const activities = {
   search_restaurants: ["Searching restaurants", Search],
@@ -28,8 +31,8 @@ type Dish = {
 type Send = (message: string, label: string) => void;
 
 function Rating({ rating }: { rating: number }) {
-  return <span className="inline-flex items-center gap-1 font-semibold text-foreground">
-    <Star size={13} className="fill-amber-500 text-amber-600" aria-hidden />{rating.toFixed(1)}
+  return <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-rating-soft px-1.5 py-0.5 text-xs font-bold text-rating tabular-nums">
+    <Star size={11} className="fill-current" aria-hidden />{rating.toFixed(1)}
   </span>;
 }
 
@@ -41,56 +44,52 @@ function Catalog({ tool, onSend, busy }: { tool: Tool; onSend: Send; busy: boole
   if (!count) return null;
 
   return (
-    <div className="space-y-2.5">
-      <div className="grid gap-2.5 @min-[30rem]:grid-cols-2">
-        {restaurants?.slice(0, expanded ? count : 2).map((row) => (
-          <article key={row.id} className="flex flex-col rounded-xl border border-border bg-card p-3.5 shadow-xs">
-            <h3 className="font-semibold tracking-tight [overflow-wrap:anywhere]">{row.name}</h3>
-            <p className="mt-0.5 text-xs text-muted-foreground">{row.cuisines.join(", ")} · {row.city}</p>
-            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+    <div className="space-y-2">
+      <div className="grid grid-cols-1 gap-2 @min-[36rem]:grid-cols-2">
+        {restaurants?.slice(0, expanded ? count : 4).map((row) => (
+          <article key={row.id} className="flex flex-col rounded-2xl border border-border bg-card p-3">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="truncate text-[15px] font-bold tracking-tight" title={row.name}>{row.name}</h3>
               <Rating rating={row.rating} />
-              <span className="inline-flex items-center gap-1"><Clock3 size={13} aria-hidden />{row.delivery_mins} min</span>
-              <span aria-label={`Price band ${row.price_band} of 4`}>{"₹".repeat(row.price_band)}</span>
             </div>
-            <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
-              {row.has_veg && <span className="inline-flex items-center gap-1 rounded-full bg-green-50 px-2 py-1 text-xs font-medium text-green-800">
+            <p className="mt-0.5 text-[12.5px] text-muted-foreground">{row.cuisines.join(", ")} · {row.city}</p>
+            <div className="my-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+              <span className="inline-flex items-center gap-1 font-semibold"><Clock3 size={13} aria-hidden />{row.delivery_mins} min</span>
+              <span aria-label={`Price band ${row.price_band} of 4`}>{"₹".repeat(row.price_band)}</span>
+              {row.has_veg && <span className="inline-flex items-center gap-1 font-medium text-rating">
                 <Leaf size={12} aria-hidden />{row.veg_only ? "Pure veg" : "Veg options"}
               </span>}
-              <Button size="sm" variant="outline" className="ml-auto text-primary" disabled={busy}
-                onClick={() => onSend(`Show menu of ${row.name} (${row.id})`, `Show menu of ${row.name}`)}>View menu</Button>
+            </div>
+            <div className="mt-auto flex items-center justify-between gap-2 border-t border-dashed border-border pt-2">
+              <span className="text-xs font-medium text-primary">TWIGGY50 · 50% off up to ₹100</span>
+              <Button size="sm" variant="ghost" className="h-8 gap-0.5 rounded-lg px-1" disabled={busy}
+                onClick={() => onSend(`Show menu of ${row.name} (${row.id})`, `Show menu of ${row.name}`)}>View menu<ChevronRight className="size-3.5" /></Button>
             </div>
           </article>
         ))}
-        {dishes?.slice(0, expanded ? count : 2).map((row) => {
-          const diet = row.veg_type === "veg" ? "Vegetarian" : row.veg_type === "egg" ? "Contains egg" : "Non-vegetarian";
-          const dietColor = { Vegetarian: "text-green-700", "Contains egg": "text-amber-700", "Non-vegetarian": "text-red-700" }[diet];
-          return (
-            <article key={row.id} className="flex flex-col rounded-xl border border-border bg-card p-3.5 shadow-xs">
-              <div className="flex items-start gap-2">
-                <span role="img" aria-label={diet} title={diet}
-                  className={`mt-1 grid size-3.5 shrink-0 place-items-center rounded-[3px] border ${dietColor}`}>
-                  <span className="size-1.5 rounded-full bg-current" />
-                </span>
-                <h3 className="font-semibold tracking-tight [overflow-wrap:anywhere]">{row.name}</h3>
-              </div>
-              <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
-                <span>{row.category}</span>
-                {typeof row.rating === "number" && <Rating rating={row.rating} />}
-                {!!row.spice_level && <span className="inline-flex text-primary" role="img" aria-label={`Spice level ${row.spice_level}`}>
-                  {Array.from({ length: row.spice_level }, (_, index) => <Flame size={13} key={index} aria-hidden />)}
-                </span>}
-              </div>
-              <div className="mt-auto flex items-center justify-between gap-2 pt-3">
-                <span className="text-sm font-semibold tabular-nums">{rupees(row.price)}</span>
-                <Button size="sm" variant="outline" className="text-primary" disabled={busy}
-                  aria-label={`Add ${row.name}`} onClick={() => onSend(`Add dish ${row.id}`, `Add ${row.name}`)}><Plus /> Add</Button>
-              </div>
-            </article>
-          );
-        })}
+        {dishes?.slice(0, expanded ? count : 4).map((row) => (
+          <article key={row.id} className="flex flex-col rounded-2xl border border-border bg-card p-3">
+            <div className="flex items-start gap-2">
+              <DietMark type={row.veg_type} />
+              <h3 className="text-[14.5px] font-[650] tracking-tight [overflow-wrap:anywhere]">{row.name}</h3>
+            </div>
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+              <span>{row.category}</span>
+              {typeof row.rating === "number" && <Rating rating={row.rating} />}
+              {!!row.spice_level && <span className="inline-flex text-primary" role="img" aria-label={`Spice level ${row.spice_level}`}>
+                {Array.from({ length: row.spice_level }, (_, index) => <Flame size={13} key={index} aria-hidden />)}
+              </span>}
+            </div>
+            <div className="mt-auto flex items-center justify-between gap-2 pt-2">
+              <span className="text-[15px] font-bold tabular-nums">{rupees(row.price)}</span>
+              <Button size="sm" variant="outline" className="h-8 gap-1 rounded-lg bg-card font-bold text-primary shadow-none" disabled={busy}
+                aria-label={`Add ${row.name}`} onClick={() => onSend(`Add dish ${row.id}`, `Add ${row.name}`)}><Plus className="size-3.5" /> ADD</Button>
+            </div>
+          </article>
+        ))}
       </div>
-      {count > 2 && <Button size="sm" variant="ghost" className="text-primary" aria-expanded={expanded}
-        onClick={() => setExpanded(!expanded)}>{expanded ? "Show fewer" : `Show all ${count} ${restaurants ? "restaurants" : "dishes"}`}</Button>}
+      {count > 4 && <Button size="sm" variant="ghost" className="h-8 rounded-lg px-1 text-primary" aria-expanded={expanded}
+        onClick={() => setExpanded(!expanded)}>{expanded ? "Show fewer" : `Show all ${count}`}</Button>}
     </div>
   );
 }
@@ -107,21 +106,21 @@ export function ToolActivity({ tool, busy, running, onSend }: { tool: Tool; busy
   }).filter(Boolean).join(" · ");
 
   return (
-    <div className="space-y-2.5">
-      <details className="group rounded-xl border border-border bg-background text-sm">
-        <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl px-3 py-2.5 [&::-webkit-details-marker]:hidden">
-          <Icon size={15} className="shrink-0 text-primary" aria-hidden />
-          <span className="min-w-0 flex-1">
-            <span className="font-medium">{label}</span>
-            {args && <span className="ml-2 text-xs text-muted-foreground [overflow-wrap:anywhere]">{args}</span>}
+    <div className="space-y-2">
+      <details className="group rounded-xl border border-border bg-muted text-[13px]">
+        <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl px-3 py-2 [&::-webkit-details-marker]:hidden">
+          <Icon size={14} className="shrink-0 text-muted-foreground" aria-hidden />
+          <span className="flex min-w-0 flex-1 items-center gap-2">
+            <span className="shrink-0 font-medium">{label}</span>
+            {args && <span className="truncate text-xs text-muted-foreground">{args}</span>}
           </span>
-          <Status size={15} className={error ? "shrink-0 text-destructive" : tool.result ? "shrink-0 text-green-700" : "shrink-0 text-primary motion-safe:animate-spin"}
+          <Status size={14} className={error ? "shrink-0 text-destructive" : tool.result ? "shrink-0 text-rating" : "shrink-0 text-primary motion-safe:animate-spin"}
             role="img" aria-label={error ? "Failed" : tool.result ? "Complete" : "Running"} />
           <ChevronDown size={14} className="shrink-0 text-muted-foreground group-open:rotate-180" aria-hidden />
         </summary>
-        <div className="space-y-2 border-t border-border px-3 py-2.5 text-xs text-muted-foreground">
-          <div>Arguments<pre className="mt-1 max-h-48 overflow-auto rounded-lg bg-muted p-2">{JSON.stringify(tool.args, null, 2)}</pre></div>
-          {tool.result && <div>Result<pre className="mt-1 max-h-48 overflow-auto rounded-lg bg-muted p-2">{JSON.stringify(tool.result, null, 2)}</pre></div>}
+        <div className="space-y-2 border-t border-border px-3 py-2 text-xs text-muted-foreground">
+          <div>Arguments<pre className={jsonBlock}>{JSON.stringify(tool.args, null, 2)}</pre></div>
+          {tool.result && <div>Result<pre className={jsonBlock}>{JSON.stringify(tool.result, null, 2)}</pre></div>}
         </div>
       </details>
       {error && <p className="px-2 text-xs text-destructive">{error}</p>}

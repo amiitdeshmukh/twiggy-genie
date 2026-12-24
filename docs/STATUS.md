@@ -19,6 +19,7 @@ Twiggy Genie is implemented and **deployed live**: Genie on Vercel at https://tw
 
 | Area | Evidence |
 |---|---|
+| Catalog and cart | Chrome at 390 and 1440 px passed with mocked agent and MCP responses. Long names, expanded JSON, menu, add, retry, quantities, coupons, delivery progress, removal and checkout opening fit both layouts. Lint passed with the existing PostCSS warning and the webpack build passed. |
 | Backend suites | Craving search pass: 29 REST (sample catalog and isolated SQLite), four MCP and 12 agent tests passed. |
 | Neon | The configured database was seeded twice with 120 restaurants and 3,000 dishes. A DB-only catalog read matched original IDs and dish-to-restaurant links. A fresh store load after checkout found the order, empty cart and persisted coupon redemption. |
 | Unified backend | Re-run on localhost with disposable SQLite: manifest, both health checks, 120 restaurants from local dataset files, demo login, ten MCP tools, authenticated cart read and fallback SSE. A prior smoke accepted a simulated Render hostname and rejected an untrusted Origin with 403. |
