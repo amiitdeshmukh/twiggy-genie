@@ -30,7 +30,7 @@ function Catalog({ tool, onSend, busy }: { tool: Tool; onSend: Send; busy: boole
 
   return (
     <div className="space-y-2">
-      <div className="grid grid-cols-1 gap-3 @min-[36rem]:grid-cols-2">
+      <div className="divide-y divide-border @min-[42rem]:grid @min-[42rem]:grid-cols-2 @min-[42rem]:gap-x-8 @min-[42rem]:divide-y-0 [&>article]:border-b [&>article]:border-border">
         {restaurants?.slice(0, expanded ? count : 4).map((row) => (
           <RestaurantCard key={row.id} row={row} busy={busy} onSend={onSend} />
         ))}
@@ -57,7 +57,7 @@ export function ToolActivity({ tool, busy, running, onSend }: { tool: Tool; busy
 
   return (
     <div className="space-y-2">
-      <details className="group rounded-lg border border-border bg-[#fafaf9] text-[12.5px]">
+      <details className="group rounded-lg border border-dashed border-border bg-white text-[12px]">
         <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg px-2.5 py-1.5 [&::-webkit-details-marker]:hidden">
           <Icon size={14} className="shrink-0 text-muted-foreground" aria-hidden />
           <span className="flex min-w-0 flex-1 items-center gap-2">

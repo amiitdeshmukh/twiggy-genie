@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  ArrowUp, CakeSlice, Clock3, Flame, IndianRupee, Leaf, RotateCcw, Salad, Store, Tag, Timer,
+  ArrowLeft, ArrowUp, CakeSlice, Flame, IndianRupee, Leaf, RotateCcw, Salad, Search, Store, Timer,
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { RestaurantCard, type Restaurant } from "@/components/food-card";
@@ -9,21 +9,25 @@ import { ToolActivity } from "@/components/tool-activity";
 import { Button } from "@/components/ui/button";
 import { ApiError, orderId, rupees } from "@/lib/api";
 import { cartTools, streamChat, type Message, type Tool } from "@/lib/chat";
-import { cuisinePhotos } from "@/lib/food-images";
 import { callTool } from "@/lib/mcp";
 
-const trackLast = "Track my last order";
 const cravings = [
-  { text: "Something sweet", icon: CakeSlice },
-  { text: "Spicy biryani", icon: Flame },
-  { text: "Healthy lunch", icon: Salad },
-  { text: "Street food & chaat", icon: Store },
-  { text: "Veg in Pune", icon: Leaf },
-  { text: "Fast delivery", icon: Timer },
-  { text: "Cheap eats", icon: IndianRupee },
+  { text: "Something sweet", label: "Sweet", icon: CakeSlice },
+  { text: "Spicy biryani", label: "Spicy biryani", icon: Flame },
+  { text: "Healthy lunch", label: "Healthy", icon: Salad },
+  { text: "Street food & chaat", label: "Chaat", icon: Store },
+  { text: "Veg dinner for 2", label: "Veg dinner", icon: Leaf },
+  { text: "Fast delivery", label: "Fast", icon: Timer },
+  { text: "Biryani under ₹300", label: "Under ₹300", icon: IndianRupee },
 ];
-
-const cuisines = Object.keys(cuisinePhotos);
+const examples = [
+  "Ask Genie — sweet under ₹300",
+  "Ask Genie — veg dinner for 2",
+  "Ask Genie — spicy biryani",
+  "Ask Genie — healthy under ₹250",
+];
+const filters = ["All", "Veg", "Fast", "Top rated"] as const;
+type Filter = (typeof filters)[number];
 
 type Turn = { message: string; label: string; reply: string; tools: Tool[]; error?: string; retry?: boolean };
 
@@ -31,25 +35,66 @@ function formatPrices(text: string) {
   return text.replace(/₹\s*(\d[\d,]*(?:\.\d+)?)/g, (_, amount: string) => rupees(Number(amount.replaceAll(",", ""))));
 }
 
-export function Chat({ firstName, token, onExpired, onCartChange, onTrack }: {
-  firstName: string; token: string; onExpired: () => void; onCartChange: () => void;
+function SkeletonRows() {
+  return (
+    <div role="status" aria-label="Loading restaurants" className="divide-y divide-border">
+      {[0, 1, 2, 3, 4].map((row) => (
+        <div key={row} className="flex items-center gap-3 py-3 motion-safe:animate-pulse">
+          <div className="size-[76px] shrink-0 rounded-[10px] bg-muted" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="h-3.5 w-2/5 rounded bg-muted" />
+            <div className="h-3 w-3/5 rounded bg-muted" />
+            <div className="h-3 w-1/3 rounded bg-muted" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function Chat({ token, onExpired, onCartChange, onTrack }: {
+  token: string; onExpired: () => void; onCartChange: () => void;
   onTrack: (id?: string, placed?: boolean) => void;
 }) {
   const [draft, setDraft] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
   const [busy, setBusy] = useState(false);
-  const [popular, setPopular] = useState<Restaurant[]>([]);
+  const [popular, setPopular] = useState<Restaurant[] | null>(() => {
+    try {
+      const cached = sessionStorage.getItem("twiggy-popular");
+      return cached ? JSON.parse(cached) as Restaurant[] : null;
+    } catch { return null; }
+  });
+  const [feedError, setFeedError] = useState(false);
+  const [slow, setSlow] = useState(false);
+  const [filter, setFilter] = useState<Filter>("All");
+  const [example, setExample] = useState(0);
   const request = useRef<AbortController | null>(null);
   const scroll = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
 
   useEffect(() => () => request.current?.abort(), []);
   useEffect(() => {
+    const home = () => setTurns([]);
+    window.addEventListener("twiggy:home", home);
+    return () => window.removeEventListener("twiggy:home", home);
+  }, []);
+  useEffect(() => {
+    const timer = setInterval(() => setExample((value) => (value + 1) % examples.length), 3500);
+    return () => clearInterval(timer);
+  }, []);
+  useEffect(() => {
     const controller = new AbortController();
-    callTool<{ restaurants: Restaurant[] }>(token, "search_restaurants", {}, controller.signal)
-      .then((result) => setPopular(result.restaurants.slice(0, 8)))
-      .catch(() => {});
-    return () => controller.abort();
+    const slowTimer = setTimeout(() => setSlow(true), 4000);
+    callTool<{ restaurants: Restaurant[] }>(token, "search_restaurants", { limit: 12 }, controller.signal)
+      .then((result) => {
+        setPopular(result.restaurants);
+        setFeedError(false);
+        try { sessionStorage.setItem("twiggy-popular", JSON.stringify(result.restaurants)); } catch { /* optional */ }
+      })
+      .catch(() => { if (!controller.signal.aborted) setFeedError(true); })
+      .finally(() => clearTimeout(slowTimer));
+    return () => { controller.abort(); clearTimeout(slowTimer); };
   }, [token]);
   useLayoutEffect(() => {
     if (follow.current && scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight;
@@ -57,7 +102,7 @@ export function Chat({ firstName, token, onExpired, onCartChange, onTrack }: {
 
   async function send(message: string, label = message, retry = false) {
     if (!message || request.current) return;
-    if (message.toLowerCase().replace(/[.!?]+$/, "") === trackLast.toLowerCase()) {
+    if (/\btrack\b.*\border\b|\border status\b/i.test(message) && !/\bord\w*\d/i.test(message)) {
       onTrack();
       return;
     }
@@ -124,22 +169,56 @@ export function Chat({ firstName, token, onExpired, onCartChange, onTrack }: {
     }
   }
 
+  const visible = (popular ?? [])
+    .filter((row) => filter !== "Veg" || row.has_veg)
+    .filter((row) => filter !== "Fast" || row.delivery_mins <= 35)
+    .slice()
+    .sort((a, b) => filter === "Fast" ? a.delivery_mins - b.delivery_mins : b.rating - a.rating);
+
   return (
-    <section aria-label="Genie chat" className="flex h-[calc(100dvh-8.5rem-env(safe-area-inset-bottom))] min-h-80 min-w-0 flex-col bg-background lg:h-[calc(100dvh-4.5rem)] lg:rounded-xl lg:border lg:border-border">
+    <section aria-label="Genie" className="flex min-h-0 min-w-0 flex-1 flex-col bg-background lg:rounded-xl lg:border lg:border-border">
+      <form className="shrink-0 border-b border-border px-3 py-2" onSubmit={(event) => {
+        event.preventDefault();
+        const message = draft.trim();
+        if (!message || request.current) return;
+        setDraft("");
+        void send(message);
+      }}>
+        <div className="flex items-center gap-1 rounded-[10px] border border-input bg-white py-1 pr-1 pl-2.5 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
+          <Search size={16} className="shrink-0 text-primary" aria-hidden />
+          <textarea rows={1} maxLength={4000} value={draft} onChange={(event) => setDraft(event.target.value)}
+            aria-label="Ask Genie"
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                event.currentTarget.form?.requestSubmit();
+              }
+            }}
+            placeholder={examples[example]}
+            className="field-sizing-content max-h-24 min-h-8 min-w-0 flex-1 resize-none px-1.5 py-1.5 text-[14.5px] leading-5 outline-none placeholder:text-muted-foreground" />
+          <Button type="submit" size="icon" aria-label="Ask Genie" disabled={busy || !draft.trim()}
+            className="size-8 shrink-0 rounded-lg bg-primary text-white hover:bg-[#9a3412] disabled:bg-primary disabled:opacity-100">
+            <ArrowUp className="size-4" />
+          </Button>
+        </div>
+      </form>
+
       {turns.length ? (
         <div ref={scroll} className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
           onScroll={(event) => {
             const { scrollTop, scrollHeight, clientHeight } = event.currentTarget;
             follow.current = scrollHeight - scrollTop - clientHeight < 64;
           }}>
-          <div className="space-y-5 p-3 sm:p-4">
+          <div className="space-y-4 px-3 py-3 sm:px-4">
+            <Button type="button" size="sm" variant="ghost" className="sticky top-2 z-10 -ml-1 h-7 rounded-full border border-border bg-white px-2.5 text-[13px] font-semibold text-primary shadow-[0_2px_8px_rgba(28,25,23,0.12)]"
+              onClick={() => setTurns([])}><ArrowLeft className="size-3.5" />Browse</Button>
             {turns.map((turn, index) => {
               const running = busy && index === turns.length - 1;
               return (
-                <div key={index} className="space-y-2">
-                  <p aria-label="You" className="ml-auto w-fit max-w-[88%] rounded-2xl rounded-br-[4px] bg-accent px-3 py-2 text-sm whitespace-pre-wrap text-accent-foreground [overflow-wrap:anywhere]">{turn.label}</p>
-                  <div className="@container min-w-0 space-y-2">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+                <div key={index} className="space-y-1.5">
+                  <p aria-label="You" className="ml-auto w-fit max-w-[88%] rounded-xl rounded-br-[4px] bg-accent px-3 py-1.5 text-sm whitespace-pre-wrap text-accent-foreground [overflow-wrap:anywhere]">{turn.label}</p>
+                  <div className="@container min-w-0 space-y-1.5">
+                    <div className="flex items-center gap-2 text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
                       Genie
                       {running && !turn.reply && !turn.error && (
                         <span role="status" aria-label="Genie is responding" className="flex gap-1">
@@ -148,10 +227,10 @@ export function Chat({ firstName, token, onExpired, onCartChange, onTrack }: {
                         </span>
                       )}
                     </div>
-                    {turn.reply && <p aria-live="polite" className="text-sm leading-[1.55] whitespace-pre-wrap [overflow-wrap:anywhere]">{formatPrices(turn.reply)}</p>}
+                    {turn.reply && <p aria-live="polite" className="text-sm leading-[1.5] whitespace-pre-wrap [overflow-wrap:anywhere]">{formatPrices(turn.reply)}</p>}
                     {turn.tools.map((tool, toolIndex) => <ToolActivity key={toolIndex} tool={tool} busy={busy} running={running}
                       onSend={(message, label) => void send(message, label)} />)}
-                    {turn.error && <div className="w-fit rounded-xl border border-destructive/15 bg-accent px-3 py-2 text-sm text-destructive">
+                    {turn.error && <div className="w-fit rounded-lg border border-destructive/15 bg-accent px-3 py-2 text-sm text-destructive">
                       <p role="alert">{turn.error}</p>
                       {turn.retry && index === turns.length - 1 && <Button size="sm" variant="outline" className="mt-2"
                         disabled={busy} onClick={() => void send(turn.message, turn.label, true)}><RotateCcw /> Retry</Button>}
@@ -164,83 +243,60 @@ export function Chat({ firstName, token, onExpired, onCartChange, onTrack }: {
         </div>
       ) : (
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          <div className="bg-[#1c1917] px-4 py-2.5 text-white">
-            <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12.5px] leading-snug">
-              <Tag size={14} className="shrink-0 text-[#fdba74]" aria-hidden />
-              <span><strong className="font-extrabold">TWIGGY50</strong> 50% off up to ₹100</span>
-              <span aria-hidden className="text-white/40">·</span>
-              <span><strong className="font-extrabold">FREEDEL</strong> free delivery</span>
-              <span aria-hidden className="text-white/40">·</span>
-              <span><strong className="font-extrabold">FIRSTORDER</strong> ₹75 off over ₹299</span>
-            </p>
+          <p className="flex items-center gap-2 border-b border-dashed border-border px-3 py-1.5 text-[12px] whitespace-nowrap">
+            <span className="truncate"><strong className="font-extrabold text-primary">TWIGGY50</strong>
+              <span className="text-muted-foreground"> 50% off up to ₹100</span></span>
+            <button type="button" className="ml-auto shrink-0 font-bold text-primary"
+              onClick={() => void send("What offers are available?")}>All offers</button>
+          </p>
+          <div className="rail flex gap-1.5 overflow-x-auto px-3 pt-2.5 pb-1" aria-label="Popular cravings">
+            {cravings.map(({ text, label, icon: Icon }) => (
+              <Button key={text} variant="outline" size="sm" disabled={busy}
+                className="h-7 shrink-0 rounded-full border-border bg-white px-2.5 text-[12.5px] font-semibold shadow-none"
+                onClick={() => void send(text)}>
+                <Icon className="size-3.5 text-primary" />{label}
+              </Button>
+            ))}
           </div>
-          <div className="space-y-5 px-4 py-4">
-            <p className="text-[13px] text-muted-foreground">
-              Hi {firstName} — ask Genie, or start with a craving.
-            </p>
-            <section aria-label="Browse by cuisine">
-              <h2 className="mb-2.5 text-[17px] font-bold tracking-tight">What&apos;s on your mind?</h2>
-              <div className="rail -mx-4 flex gap-4 overflow-x-auto px-4 pb-1">
-                {cuisines.map((name) => (
-                  <button key={name} type="button" disabled={busy}
-                    className="flex w-16 shrink-0 flex-col items-center gap-1.5 disabled:opacity-60"
-                    onClick={() => void send(`Find ${name} restaurants`)}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={cuisinePhotos[name]} alt="" loading="lazy"
-                      className="size-16 rounded-full object-cover ring-1 ring-border" />
-                    <span className="min-h-7 text-center text-[12px] leading-tight font-semibold">{name}</span>
-                  </button>
+          <section aria-label="Popular near you" className="px-3 pt-1 pb-3">
+            <div className="flex items-center gap-2">
+              <h2 className="text-[15px] font-bold tracking-tight">Popular near you</h2>
+              <div className="ml-auto flex gap-1" role="group" aria-label="Filter restaurants">
+                {filters.map((name) => (
+                  <button key={name} type="button" aria-pressed={filter === name} onClick={() => setFilter(name)}
+                    className={`h-6 rounded-full px-2 text-[11.5px] font-bold ${filter === name
+                      ? "bg-foreground text-white" : "bg-muted text-muted-foreground"}`}>{name}</button>
                 ))}
               </div>
-            </section>
-            <section aria-label="Popular cravings">
-              <div className="rail -mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-                {cravings.map(({ text, icon: Icon }) => (
-                  <Button key={text} variant="outline" size="sm"
-                    className="h-8 shrink-0 rounded-full border-border bg-white text-[13px] font-semibold shadow-none has-[>svg]:px-3"
-                    onClick={() => void send(text)}>
-                    <Icon className="size-3.5 text-primary" />{text}
-                  </Button>
-                ))}
+            </div>
+            {popular === null && !feedError && (
+              <>
+                {slow && <p role="status" className="pt-2 text-[12.5px] text-muted-foreground">
+                  Waking the kitchen — first load can take a few seconds…</p>}
+                <SkeletonRows />
+              </>
+            )}
+            {feedError && popular === null && (
+              <div className="py-6 text-center">
+                <p role="alert" className="text-sm font-semibold">Couldn’t load restaurants.</p>
+                <p className="mt-0.5 text-[12.5px] text-muted-foreground">The kitchen may still be waking up.</p>
+                <Button size="sm" variant="outline" className="mt-3 rounded-lg shadow-none"
+                  onClick={() => window.location.reload()}><RotateCcw /> Retry</Button>
               </div>
-            </section>
-            {popular.length > 0 && (
-              <section aria-label="Popular near you">
-                <h2 className="mb-2.5 text-[17px] font-bold tracking-tight">Popular near you</h2>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  {popular.map((row) => (
+            )}
+            {popular !== null && (
+              visible.length ? (
+                <div className="divide-y divide-border lg:grid lg:grid-cols-2 lg:gap-x-8 lg:divide-y-0 [&>article]:border-b [&>article]:border-border">
+                  {visible.map((row) => (
                     <RestaurantCard key={row.id} row={row} busy={busy}
                       onSend={(message, label) => void send(message, label)} />
                   ))}
                 </div>
-              </section>
+              ) : <p className="py-6 text-center text-sm text-muted-foreground">No places match this filter yet.</p>
             )}
-          </div>
+          </section>
         </div>
       )}
-
-      <form className="shrink-0 border-t border-border bg-background px-4 pt-2 pb-3" onSubmit={(event) => {
-        event.preventDefault();
-        const message = draft.trim();
-        if (!message || request.current) return;
-        setDraft("");
-        void send(message);
-      }}>
-        <Button type="button" size="sm" variant="ghost" className="mb-1 h-7 rounded-lg px-1 text-muted-foreground"
-          disabled={busy} onClick={() => onTrack()}><Clock3 className="size-3.5" />{trackLast}</Button>
-        <div className="flex items-end gap-2 rounded-full border border-input bg-white py-1 pr-1 pl-3 shadow-[0_2px_12px_rgba(28,25,23,0.08)] focus-within:border-primary">
-          <textarea rows={1} maxLength={4000} value={draft} onChange={(event) => setDraft(event.target.value)} aria-label="Message Genie"
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                event.preventDefault();
-                event.currentTarget.form?.requestSubmit();
-              }
-            }}
-            placeholder="Ask Genie anything…"
-            className="field-sizing-content max-h-32 min-h-9 min-w-0 flex-1 resize-none px-2 py-2 text-[15px] leading-5 outline-none placeholder:text-muted-foreground" />
-          <Button type="submit" size="icon" className="size-9 shrink-0 rounded-full bg-primary text-white hover:bg-[#9a3412] disabled:bg-[#c2410c] disabled:opacity-100" aria-label="Send message" disabled={busy || !draft.trim()}><ArrowUp className="size-4.5" /></Button>
-        </div>
-      </form>
     </section>
   );
 }

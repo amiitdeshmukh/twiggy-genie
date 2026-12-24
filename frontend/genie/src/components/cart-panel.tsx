@@ -13,8 +13,9 @@ const freeDelivery = 499;
 type CartState = { cart?: Cart; error?: string };
 type CartAction = "view_cart" | "update_cart_item" | "remove_from_cart" | "apply_coupon";
 
-export function CartPanel({ token, onExpired, revision, onCheckout }: {
-  token: string; onExpired: () => void; revision: number; onCheckout: (cart: Cart) => void;
+export function CartPanel({ token, onExpired, revision, onCheckout, onCountChange }: {
+  token: string; onExpired: () => void; revision: number;
+  onCheckout: (cart: Cart) => void; onCountChange?: (count: number) => void;
 }) {
   const [state, setState] = useState<CartState>({});
   const [busy, setBusy] = useState(false);
@@ -77,6 +78,12 @@ export function CartPanel({ token, onExpired, revision, onCheckout }: {
   const remaining = Math.max(0, freeDelivery - (cart?.totals.subtotal ?? 0));
   const count = cart?.items.reduce((total, item) => total + item.qty, 0) ?? 0;
   const highlightBar = count > 0 || !!error;
+  useEffect(() => { onCountChange?.(count); }, [count, onCountChange]);
+  useEffect(() => {
+    const open = () => sheet.current?.showModal();
+    window.addEventListener("twiggy:open-cart", open);
+    return () => window.removeEventListener("twiggy:open-cart", open);
+  }, []);
   const panel = (mobile: boolean) => (
     <>
       <div className="flex items-center gap-1 border-b border-border px-3 py-2.5">
@@ -109,6 +116,17 @@ export function CartPanel({ token, onExpired, revision, onCheckout }: {
               <p className="text-[12.5px]">Dishes you add will appear here.</p>
             </div>
           </div>
+        )}
+        {cart && !count && (
+          <ul className="space-y-1.5 border-t border-dashed border-border pt-2.5 text-[12px]">
+            {[["TWIGGY50", "50% off up to ₹100"], ["FREEDEL", "Free delivery"],
+              ["FIRSTORDER", "₹75 off over ₹299"]].map(([code, text]) => (
+              <li key={code} className="flex items-baseline gap-2">
+                <strong className="font-extrabold text-primary">{code}</strong>
+                <span className="text-muted-foreground">{text}</span>
+              </li>
+            ))}
+          </ul>
         )}
 
         {cart && count > 0 && (
@@ -196,13 +214,15 @@ export function CartPanel({ token, onExpired, revision, onCheckout }: {
       <aside aria-label="Cart" className="hidden max-h-[calc(100dvh-5.5rem)] self-start overflow-y-auto rounded-xl border border-border bg-card lg:sticky lg:top-[4.5rem] lg:block">
         {panel(false)}
       </aside>
-      <div className="sticky bottom-0 bg-white px-4 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden">
-        <Button variant={highlightBar ? "default" : "outline"} aria-haspopup="dialog" onClick={() => sheet.current?.showModal()}
-          className={`h-12 w-full justify-between rounded-xl px-4 font-bold shadow-[0_4px_16px_rgba(28,25,23,0.25)] transition-none ${highlightBar ? "bg-[#1c1917] text-white hover:bg-black" : "border-input bg-card text-muted-foreground"}`}>
-          <span className="tabular-nums">{cart && count ? `${count} ${count === 1 ? "item" : "items"} · ${rupees(cart.totals.total)}` : error ? "Check cart" : cart ? "Cart is empty" : "Loading cart…"}</span>
-          <span className="flex items-center gap-1">View cart <ChevronUp /></span>
-        </Button>
-      </div>
+      {highlightBar && (
+        <div className="shrink-0 bg-white px-3 pt-1.5 pb-1.5 lg:hidden">
+          <Button aria-haspopup="dialog" onClick={() => sheet.current?.showModal()}
+            className="h-11 w-full justify-between rounded-[10px] bg-[#1c1917] px-4 font-bold text-white shadow-[0_4px_16px_rgba(28,25,23,0.25)] hover:bg-black">
+            <span className="tabular-nums">{count ? `${count} ${count === 1 ? "item" : "items"} · ${rupees(cart?.totals.total ?? 0)}` : "Check cart"}</span>
+            <span className="flex items-center gap-1">View cart <ChevronUp /></span>
+          </Button>
+        </div>
+      )}
       <dialog ref={sheet} aria-label="Your cart" className="cart-sheet fixed overflow-y-auto overscroll-contain rounded-t-2xl border border-border bg-card text-foreground lg:hidden"
         onClick={(event) => { if (event.target === event.currentTarget) sheet.current?.close(); }}>
         {panel(true)}

@@ -81,6 +81,9 @@ def intent(message):
         return "apply_coupon", {"code": coupon[0].upper()}
     if coupon := re.fullmatch(r"apply (?:coupon )?([\w-]+)", text):
         return "apply_coupon", {"code": coupon[1].upper()}
+    if re.search(r"\boffers?\b|\bcoupons?\b", text) and not re.search(r"\bapply\b", text):
+        return "help", {"text": "Today: TWIGGY50 — 50% off up to ₹100 · FREEDEL — free delivery · "
+                                "FIRSTORDER — ₹75 off over ₹299. Add dishes, then say “apply TWIGGY50”."}
     if re.search(r"\baddresses?\b", text):
         return "list_addresses", {}
     if re.search(r"\bcart\b", text):
