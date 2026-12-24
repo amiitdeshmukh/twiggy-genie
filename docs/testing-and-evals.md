@@ -27,4 +27,4 @@ Implement a runner (planned evals/run_intents.py) using actual Genie or complete
 
 ## Commands
 
-Currently only static boilerplate verification has run. When tooling is added, run `uv run pytest` and `uv run ruff check .` in each backend, `pnpm lint`, `pnpm build` and Playwright test command in Genie. Migration/seed and eval commands to be documented once implemented. Verify live flow via actual external MCP client with user auth; Inspector may help inspect registry but exercise full authenticated journey. Update [edge case references](edge-cases.md) and [STATUS](STATUS.md) after tests.
+The [backend API skill](../skills/backend-api/SKILL.md#commands) gives the command for the health, restaurant search and detail, fallback and description tests. When tooling is added, run backend lint, Genie lint and build, and Playwright. Migration and eval commands are pending. Verify live flow via an external MCP client with user auth. Update [edge case references](edge-cases.md) and [STATUS](STATUS.md) after tests.

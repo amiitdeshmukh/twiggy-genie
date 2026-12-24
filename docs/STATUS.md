@@ -1,6 +1,10 @@
-# Project status — 22 December 2026 IST
+# Project status — 24 December 2026 IST
 
-**Documentation and framework boilerplates only.** Target Saturday 26 Dec evening submission; Sunday 27 Dec contingency before 23:59 IST deadline. Mandatory features remain pending.
+Target Saturday 26 Dec evening submission; Sunday 27 Dec contingency before 23:59 IST deadline. Mandatory commerce features remain pending.
+
+## Restaurant read API
+
+The API loads 120 restaurants and 3,000 dishes locally, or 24 sample restaurants and 192 dishes if either dataset file is absent. The [read endpoints](contracts/rest-api.md#implemented-read-endpoints) and unknown-ID response passed a local Uvicorn HTTP smoke test. All five pytest tests passed with and without the dataset. The public assignment page did not expose a readable specification, so the read API follows Amit's supplied interface. Deployment verification is pending.
 
 | Item | State |
 |---|---|
@@ -8,11 +12,11 @@
 | Dataset | ZIP/extracted files present; 120 restaurants, 3000 dishes, 40 intents; original hashes verified during scaffold |
 | Docs and skills | 17 initially empty files created, now filled with project knowledge |
 | Frontend | Cached official create-next-app 16.5.3 template (TypeScript, App Router, Tailwind, ESLint, src, pnpm); generator reported post-creation error |
-| API | Minimal FastAPI entry point and provisional health route |
+| API | Restaurant read API verified locally |
 | MCP | Minimal Python SDK Streamable HTTP entry point, zero registered tools/auth |
 | Local config | PostgreSQL-only Compose, .env.example, .gitignore |
-| Dependencies/runtime | No dependency installation or runtime verification; lockfiles absent |
-| Git | Initial git init attempt blocked by sandbox filesystem permission; no local Git repo, commits, push or remote |
+| Dependencies/runtime | API runtime verified in the existing venv; other services pending |
+| Git | Local repository and scaffold commits present |
 | Deployment | Pending, no live URLs or evaluator credentials |
 | Features/evals | No implemented commerce, Genie flow, authenticated MCP or intent evals |
 
@@ -20,7 +24,7 @@
 
 1. Verify official REST/MCP contracts and auth, pricing, category/description, ETA and tracking unknowns from brief. Confirm dataset redistribution rights.
 2. Formally lock stack with Amit, choose LLM model/provider/budget, confirm GitHub access/name and deployment accounts, evaluator accounts/addresses.
-3. When authorized and permissions allow, initialize local Git and create compliant public repository after 21 Dec; meaningful daily commits with Amit's authorization.
+3. When authorized, create a compliant public repository. Make meaningful daily commits with Amit's authorization.
 4. Validate deployed health and authenticated MCP connectivity with external client early; OAuth if required.
 5. Implement in vertical slices, then complete evaluation, security, production smoke and walkthrough rehearsal.
 
