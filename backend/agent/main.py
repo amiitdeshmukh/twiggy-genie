@@ -139,11 +139,12 @@ async def run_turn(chat, token, emit):
     action, args = fallback.intent(chat.message)
     tools = await cached_tools(token)
     if key and action != "checkout":
-        emitted = 0
+        text_emitted = False
 
         def tracked(kind, **fields):
-            nonlocal emitted
-            emitted += 1
+            nonlocal text_emitted
+            if kind == "text":
+                text_emitted = True
             emit(kind, **fields)
 
         try:
@@ -155,10 +156,10 @@ async def run_turn(chat, token, emit):
             message = re.sub(r"(AIza|AQ\.)[\w.-]+", "[redacted]", str(error))[:300]
             globals()["last_gemini_error"] = {"type": type(error).__name__, "message": message}
             log.warning("Gemini turn failed (%s): %s", type(error).__name__, message)
-            if emitted:
+            if text_emitted:
                 emit("text", delta="I hit a snag mid-answer — please ask me again.")
                 return
-            # Nothing shown yet: fall through to the deterministic fallback.
+            # No text shown yet (tool cards may be): fallback answers instead.
 
     async def call(name, **args):
         emit("tool_call", name=name, args=args)
