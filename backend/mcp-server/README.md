@@ -10,6 +10,7 @@ uv run python -m app.main
 The local Streamable HTTP endpoint is `http://127.0.0.1:8001/mcp`.
 Set `PORT` to override 8001 and `TWIGGY_API_URL` to override the REST base URL
 (`http://127.0.0.1:8000`). Run the MCP tests with `uv run pytest -q`.
+For the combined backend, use `/mcp` on the shared port. Its REST base URL includes `/api`. See the [deployment runbook](../../docs/deployment.md).
 
 ## Connect an MCP client
 

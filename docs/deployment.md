@@ -1,29 +1,48 @@
 # Deployment runbook
 
-See [decisions](decisions.md) for the approved hosting targets. Application deployment is pending. Keep the live link operational until 31 Jan 2027.
+One Docker service runs REST at `/api`, MCP Streamable HTTP at `/mcp`, and Genie chat at `/agent`. Keep one replica and one Uvicorn worker because the REST store holds commerce state in memory between writes. Vercel runs the Next.js frontend separately. Keep the live link available through 31 Jan 2027.
 
 ## Local and environment
 
-Start application processes per [README](../README.md). Set `DATABASE_URL` to the appropriate Neon PostgreSQL connection string and use separate development and deployed databases. Run one API instance with one worker because it initializes `kv` on startup and keeps state in memory between writes. SQLite via `TWIGGY_DB` is reserved for isolated API tests. Dockerfiles for backend deployment are pending.
+From `backend/`, using Python 3.12 and the root gitignored `.env`:
 
-| Service | Planned environment |
-|---|---|
-| API | `DATABASE_URL` for Neon |
-| MCP | `TWIGGY_API_URL` defaults to `http://127.0.0.1:8000`, `PORT` defaults to 8001 locally. See [MCP setup](../backend/mcp-server/README.md). |
-| Genie | `NEXT_PUBLIC_API_URL` for the demo shell and `NEXT_PUBLIC_AGENT_URL` for future chat. See the [frontend example](../frontend/genie/.env.example). |
-| Agent | MCP URL and server-side `GEMINI_API_KEY` for Gemini Flash. See [agent setup](../backend/agent/README.md). |
+```sh
+uv venv --python 3.12
+uv pip install -r requirements.txt
+PORT=8010 uv run --no-project --env-file ../.env -- .venv/bin/python server.py
+```
 
-Use actual deployment-assigned ports, managed secrets, HTTPS, explicit origins as needed. Do not use development passwords in production. Pin dependency versions and commit actual lockfiles after installation.
+The service binds to `PORT` (default 8000). It derives `TWIGGY_API_URL=http://127.0.0.1:$PORT/api` and `TWIGGY_MCP_URL=http://127.0.0.1:$PORT/mcp` unless explicitly overridden. For the local Next.js frontend, set `NEXT_PUBLIC_API_URL=http://127.0.0.1:8010/api` and `NEXT_PUBLIC_AGENT_URL=http://127.0.0.1:8010/agent` before starting it.
 
-## Deployment sequence
+## Seed the target Neon database
 
-1. Verify Railway/Vercel accounts, pricing/quota and approval to deploy.
-2. Provision the database and deploy the combined API/MCP service. Check API health first.
-3. Apply Alembic upgrade and deterministic dataset seed once implemented; validate counts and IDs. Never reset existing evaluator state.
-4. Validate the deployed MCP endpoint with external clients using Bearer auth. Verify any additional OAuth requirement.
-5. Deploy Genie, configure server-side auth/MCP/model; verify login, streaming, mobile layout and complete order journey.
-6. Test external client user ownership, HTTPS, restart persistence and production smoke. Add live URLs, evaluator credentials and tested MCP connection instructions to README/STATUS only when verified.
+Keep development and deployment databases separate. Set `DATABASE_URL` in the shell or a private env file to the exact Neon database the hosted backend will use. From `backend/`, run this with the deployment env file:
+
+```sh
+uv run --no-project --env-file ../.env.deploy -- .venv/bin/python seed_neon.py ../dataset/twiggy_genie_v1
+```
+
+The seed upserts original IDs and JSON payloads in one transaction and checks for 120 restaurants and 3,000 dishes before committing. Reruns with the same dataset are safe. Commerce uses its existing `kv` table. The API loads both catalog tables on startup when populated, otherwise the local JSON files, then the built-in sample. The Docker image excludes dataset files, so seed before deploying and restart the backend after any catalog refresh.
+
+## Render backend
+
+1. In the Render dashboard, choose **New → Blueprint**. Connect `amiitdeshmukh/twiggy-genie`, choose `main`, name the Blueprint `twiggy`, and keep the root `render.yaml` path.
+2. In the setup form, paste the seeded Neon connection string into `DATABASE_URL`. Paste a Gemini key into `GEMINI_API_KEY` if using Gemini, or leave it empty for fallback. The loopback URLs are automatic.
+3. Review the single `twiggy-backend` Docker web service and click **Deploy Blueprint**. Once live, copy its HTTPS URL. Open `/api/health`, `/agent/health`, and `/api/restaurants?limit=1`. Expect both health checks to be OK and the restaurant total to be 120.
+
+[Render Blueprint setup](https://render.com/docs/infrastructure-as-code) · [Blueprint reference](https://render.com/docs/blueprint-spec)
+
+For Railway, use a single GitHub service with the repository root and `railway.json`. Add the same secret variables under **Variables**, use the Dockerfile command, and generate a public domain in **Settings → Networking**. The MCP host allowlist uses the platform-provided Render or Railway public hostname. [Railway config as code](https://docs.railway.com/config-as-code/reference)
+
+## Vercel frontend and external MCP
+
+1. In Vercel, choose **Add New → Project**, import the same GitHub repo from `main`, and set **Root Directory** to `frontend/genie`. Use the Next.js preset.
+2. Before clicking **Deploy**, add `NEXT_PUBLIC_API_URL=https://<be>/api` and `NEXT_PUBLIC_AGENT_URL=https://<be>/agent` under **Environment Variables**, with `<be>` replaced by the live backend hostname. For an existing project, update those variables under **Settings → Environment Variables** and redeploy.
+3. For an external MCP client, log in with `POST https://<be>/api/auth/login` and configure Streamable HTTP at `https://<be>/mcp` with the private header `Authorization: Bearer <login-token>`. List the ten tools, run a restaurant search, and read the signed-in cart. See the [MCP client setup](../backend/mcp-server/README.md#connect-an-mcp-client).
+4. Verify Genie sign-in, streaming, checkout and tracking against the hosted backend. Check HTTPS, mobile layout and persistence across a backend restart. Record verified URLs and auth instructions in [STATUS](STATUS.md).
+
+[Vercel project import](https://vercel.com/docs/projects/managing-projects) · [Vercel environment variables](https://vercel.com/docs/environment-variables/managing-environment-variables)
 
 ## Recovery
 
-Inspect redacted logs and correlation IDs, health, upstream URL/port, auth expiry/audience, migration state and seed counts. For streaming issues inspect proxy timeouts and event framing. Roll back to known-good deploy with compatible schema; backup before significant migration, avoid destructive reseeding. Verify health and full journey again after rollback. Track uptime through Jan 31, billing/quota and expiring credentials. No public links until verified and authorized.
+Check redacted logs, the health routes, upstream URLs, auth and seed counts. For streaming issues, check proxy timeouts and SSE framing. Roll back to a compatible deployment and recheck the full journey.

@@ -44,7 +44,7 @@ The current API uses integer paise, UTC epoch seconds and one persisted JSON sta
 
 ## Deployment and trade-offs
 
-Target Vercel Genie and one Docker service for REST and MCP, with Neon PostgreSQL in Singapore. See [deployment](docs/deployment.md) for the single-worker API requirement and [decisions](docs/decisions.md) for the agent stack.
+Target Vercel Genie and one Docker service for REST, MCP and the agent, backed by Neon PostgreSQL in Singapore. The components communicate over loopback on the same port. See [deployment](docs/deployment.md) for worker and catalog settings.
 
 | Failure | Target recovery |
 |---|---|
@@ -68,4 +68,4 @@ Create these modules as real features require them; the current boilerplates con
 - MCP: app/main, server, config, auth, commerce_client, errors, schemas; tool groups restaurants, cart and orders; registry/auth/tool tests and an external smoke script.
 - Evaluation runner: evals/run_intents.py when implemented, with redacted results only after real runs.
 
-Independent manifests and lockfiles per service; no shared package or extra monorepo orchestrator.
+Standalone development manifests and one shared backend requirements file for Docker.

@@ -1,0 +1,10 @@
+.git
+dataset
+test-results
+**/.env*
+**/.next
+**/.venv
+**/__pycache__
+**/node_modules
+**/.pytest_cache
+**/*.db

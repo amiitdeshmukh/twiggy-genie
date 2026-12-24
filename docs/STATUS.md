@@ -2,9 +2,15 @@
 
 Target Saturday 26 Dec evening submission; Sunday 27 Dec contingency before 23:59 IST deadline. Authenticated MCP and the Genie fallback journey from sign-in through checkout and tracking have been exercised locally. Application deployment is pending.
 
+## Single-port backend verification
+
+Render and Railway have configuration for the same backend image. Seeding Neon twice returned 120 restaurants and 3,000 dishes both times. A fresh catalog read without local JSON matched every original ID and dish-to-restaurant link. On localhost port 8010, the combined server returned its root manifest, both health responses and the 120-restaurant catalog. Demo login returned HTTP 200. The SDK discovered ten MCP tools, found 20 Bengaluru matches, and read the authenticated cart. Fallback chat returned `tool_call`, `tool_result`, `text` and `done`, with 14 biryani matches. A simulated Render hostname passed MCP validation and an untrusted Origin received 403. Uvicorn was stopped.
+
+All 40 backend tests passed (29 REST, four MCP, seven agent). The combined smoke used the shared venv interpreter with existing dependencies because the offline cache lacked FastAPI. Container build and hosted verification are pending. See the [deployment runbook](deployment.md) for the dashboard steps and target database seed.
+
 ## Restaurant read API
 
-The API loads 120 restaurants and 3,000 dishes locally, or 24 sample restaurants and 192 dishes if either dataset file is absent. The [read endpoints](contracts/rest-api.md#implemented-read-endpoints) and unknown-ID response passed a local Uvicorn HTTP smoke test. All five pytest tests passed with and without the dataset. The public assignment page did not expose a readable specification, so the read API follows Amit's supplied interface. Deployment verification is pending.
+The API prefers the Neon catalog, then loads the 120 restaurants and 3,000 dishes from local JSON, then uses 24 sample restaurants and 192 dishes when a dataset file is absent. The [read endpoints](contracts/rest-api.md#implemented-read-endpoints) and unknown-ID response passed a local Uvicorn HTTP smoke test. All five initial pytest tests passed with and without the dataset. The public assignment page did not expose a readable specification, so the read API follows Amit's supplied interface. Deployment verification is pending.
 
 The [orders and tracking endpoints](contracts/rest-api.md#implemented-orders-and-tracking) follow Amit's supplied interface. All 29 API tests passed with isolated SQLite. A Neon smoke passed login, add, TWIGGY50, checkout, list and tracking. A fresh store load from Neon confirmed the order, an empty cart and a 409 for coupon reuse. Demo order `ORD3A6861014964` was retained. Application deployment and deployed restart verification are pending.
 
@@ -22,7 +28,7 @@ Hosted Neon PostgreSQL is the only runtime database. SQLite is for tests. See [d
 | Agent | FastAPI chat SSE with LangGraph/Gemini and deterministic MCP fallback |
 | Dependencies/runtime | API, MCP and agent runtimes verified in local virtual environments |
 | Git | Local repository and scaffold commits present |
-| Deployment | Pending, no live URLs or evaluator credentials |
+| Deployment | Render Blueprint and Railway config ready. Hosted build and smoke pending. |
 | Features/evals | Genie search, menu, add-to-cart, checkout and tracking exercised locally. Intent evals pending. |
 
 ## Blockers and next steps

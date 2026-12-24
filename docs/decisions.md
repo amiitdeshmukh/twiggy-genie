@@ -14,7 +14,7 @@
 | Order simulator with roughly 45-second steps | Approved target. Current elapsed-time [tracking offsets](domain-rules.md#addresses-ordering-and-tracking) remain in effect. |
 | Agent SSE with five event types | Text, tool calls, structured results, errors and completion follow the [agent contract](../backend/agent/README.md#chat-and-suggestion-chips). |
 | Test accounts and Bearer MCP auth | REST validates the demo login token and owns user scope. OAuth depends on verified requirements. |
-| Vercel frontend and one Docker service for API + MCP | Railway first, Render fallback. Deployment remains pending. |
+| Vercel frontend and one Docker service for API, MCP and agent | Render Blueprint and Railway config use the same image. Deployment remains pending. |
 | Focused docs + three skills | Amit required agent knowledge and handover; no duplicated definitions |
 | Framework-first, purposeful files | Avoid speculative abstractions and placeholder modules |
 | Simple optional env flags | No flag platform, mandatory features always enabled |

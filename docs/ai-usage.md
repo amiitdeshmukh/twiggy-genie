@@ -24,4 +24,6 @@ Record assistance, Amit's decisions and actual verification continuously. This i
 
 Amit must be able to explain service boundaries, auth, pricing, coupons, transactions, prompt injection and streaming, debug a real failure and make a small live change during the 20-minute walkthrough. Review generated changes before authorized commits; record human decisions and reproducible checks. Do not claim AI-assisted implementation or test completion that has not happened.
 
+On 24 December, Amit scoped the one-port deployment prep and authorized seeding the configured Neon database. Codex combined the entry points, added the transactional catalog seed and prepared Render and Railway config. Neon counts, authenticated REST/MCP, fallback SSE and all 40 tests passed. The [verification record](STATUS.md#single-port-backend-verification) captures the local dependency workaround and pending hosted checks.
+
 The 22 December documentation check found 17 non-empty Markdown files, all relative link targets present and all seven original dataset file hashes unchanged.

@@ -26,8 +26,10 @@ Required journey: login → ask → search → menu → add → coupon → addre
 | Location | Purpose |
 |---|---|
 | frontend/genie | Next.js App Router, TypeScript, Tailwind, npm |
+| backend/server.py | Single-port REST, MCP and agent entry point |
 | backend/api | FastAPI commerce service |
 | backend/mcp-server | Python MCP SDK remote server |
+| backend/agent | Genie streaming chat, MCP client and Gemini fallback |
 | dataset/twiggy_genie_v1 | Original assignment dataset |
 | docs | Project knowledge and contracts |
 | skills | Three agent workflow playbooks |
@@ -37,9 +39,9 @@ Required journey: login → ask → search → menu → add → coupon → addre
 
 Requirements: Node.js and npm compatible with the generated package manifest, Python 3.12+, uv and a Neon PostgreSQL database.
 
-Set `DATABASE_URL` to the development Neon connection string in the gitignored root `.env`. Use [.env.example](.env.example) as a template. See the [deployment runbook](docs/deployment.md#local-and-environment) for database settings.
+Set `DATABASE_URL` to the development Neon connection string in the gitignored root `.env`. Use [.env.example](.env.example) as a template. To run all backend components on one port, follow the [deployment runbook](docs/deployment.md#local-and-environment).
 
-In separate terminals starting at repository root:
+For the standalone workflow, start these commands in separate terminals from the repository root:
 
 ```sh
 cd frontend/genie
@@ -59,7 +61,7 @@ uv sync
 uv run python -m app.main
 ```
 
-The [REST contract](docs/contracts/rest-api.md) documents implemented endpoints. The [MCP server README](backend/mcp-server/README.md) covers the local endpoint and Bearer setup. The [Genie frontend](frontend/genie/README.md) supports demo sign-in and live cart management. Chat and checkout are pending. Deployment is pending.
+Start the standalone agent per the [agent README](backend/agent/README.md). See the [REST contract](docs/contracts/rest-api.md) for endpoints, the [MCP README](backend/mcp-server/README.md) for Bearer setup, and the [Genie frontend](frontend/genie/README.md) for sign-in, chat, cart and checkout.
 
 ## Dataset
 

@@ -2,6 +2,8 @@
 
 Authority: official assignment at https://indiaaiopen.acciojob.com/aiopen/. The following paths and filters are recorded in the supplied brief summary. Exact schemas, status codes and JSON errors are **pending official verification**. Colon denotes a path parameter; FastAPI implementation uses its equivalent path syntax.
 
+The combined backend mounts these paths under `/api`. See the [deployment runbook](../deployment.md) for the catalog source order and seed.
+
 | Method | Path | Known operation / filters |
 |---|---|---|
 | GET | /health | Health |

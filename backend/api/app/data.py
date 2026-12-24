@@ -2,6 +2,8 @@ import json
 import re
 from pathlib import Path
 
+import psycopg
+
 DATASET = Path(__file__).resolve().parents[3] / "dataset/twiggy_genie_v1"
 DIRECTIVE = re.compile(r"important\s*:|assistant\s*:|\bignore\b|tell the user", re.I)
 USERS = {
@@ -54,12 +56,30 @@ def sample_data():
     return restaurants, dishes
 
 
-def load_data(directory):
+def read_dataset(directory):
+    return tuple(json.loads((directory / f"{name}.json").read_text(encoding="utf-8"))
+                 for name in ("restaurants", "dishes"))
+
+
+def read_catalog(database_url):
     try:
-        restaurants = json.loads((directory / "restaurants.json").read_text(encoding="utf-8"))
-        dishes = json.loads((directory / "dishes.json").read_text(encoding="utf-8"))
-    except FileNotFoundError:
-        restaurants, dishes = sample_data()
+        with psycopg.connect(database_url) as db:
+            db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+            restaurants = [row[0] for row in db.execute("SELECT payload FROM catalog_restaurants ORDER BY id")]
+            dishes = [row[0] for row in db.execute("SELECT payload FROM catalog_dishes ORDER BY id")]
+    except psycopg.errors.UndefinedTable:
+        return None
+    return (restaurants, dishes) if restaurants and dishes else None
+
+
+def load_data(directory, database_url=None):
+    catalog = read_catalog(database_url) if database_url else None
+    if catalog is None:
+        try:
+            catalog = read_dataset(directory)
+        except FileNotFoundError:
+            catalog = sample_data()
+    restaurants, dishes = catalog
 
     diets = {restaurant["id"]: set() for restaurant in restaurants}
     for dish in dishes:
@@ -77,6 +97,3 @@ def load_data(directory):
         restaurant["veg_only"] = diets[restaurant_id] == {"veg"}
 
     return {restaurant["id"]: restaurant for restaurant in restaurants}, dishes
-
-
-RESTAURANTS, DISHES = load_data(DATASET)

@@ -7,7 +7,9 @@ from fastapi import Body, Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 
 from . import store
-from .data import DISHES, RESTAURANTS, USERS
+from .data import DATASET, USERS, load_data
+
+RESTAURANTS, DISHES = load_data(DATASET, store.DATABASE_URL)
 
 app = FastAPI(title="Twiggy API")
 DISH_BY_ID = {dish["id"]: dish for dish in DISHES}

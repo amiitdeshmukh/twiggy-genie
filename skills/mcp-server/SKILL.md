@@ -15,4 +15,6 @@ Use for MCP server, tools, REST client or auth integration. Read [STATUS](../../
 
 From `backend/mcp-server`, run `uv sync`, `uv run python -m app.main` and `uv run pytest -q`. Follow [client setup](../../backend/mcp-server/README.md) for Streamable HTTP and Bearer headers. Use a test account and isolated API state for a local smoke.
 
+When testing the shared entry point, use `/mcp` on the [combined backend](../../docs/deployment.md) and keep the MCP lifespan active in the parent app.
+
 Common mistakes: global bearer headers, extra tools, exposing unauthenticated scaffold, fabricated schemas, treating descriptions as instructions. Done when relevant authenticated flow and contract tests pass, errors are useful, actual verification recorded and docs/playbook current.

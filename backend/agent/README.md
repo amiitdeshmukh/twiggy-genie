@@ -1,6 +1,7 @@
 # Twiggy Genie agent
 
 Run from `backend/agent` after starting the [REST API and MCP server](../../README.md#local-setup).
+For the combined backend, use `/agent/health` and `/agent/chat` on the shared port. See the [deployment runbook](../../docs/deployment.md).
 
 ```sh
 uv venv
