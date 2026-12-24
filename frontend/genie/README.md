@@ -7,7 +7,9 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. Login with either seeded demo account from the sign-in screen. The browser stores the demo session locally. The cart uses a same-origin rewrite to the API for reads, item updates, removals and coupons. Type a message or send a suggestion chip directly. Use Enter to send and Shift+Enter for a new line. Restaurant and dish cards send menu and add requests through chat, and completed cart tools refresh the panel. Checkout and tracking UI are handled in a later slice.
+Open http://localhost:3000. Login with either seeded demo account from the sign-in screen. The browser stores the demo session locally. The cart uses a same-origin rewrite to the API for reads, item updates, removals and coupons. Type a message or send a suggestion chip directly. Use Enter to send and Shift+Enter for a new line. Restaurant and dish cards send menu and add requests through chat, and completed cart tools refresh the panel.
+
+Choose Checkout in the cart, select a saved address and confirm the total. The UI submits the confirmation to the agent and opens tracking on a successful MCP order result. Track my last order and chat tracking results reopen the tracking view. See [architecture](../../ARCHITECTURE.md#boundaries-and-flows) for the data paths.
 
 [.env.example](.env.example) lists the API and agent URLs. Set `NEXT_PUBLIC_AGENT_URL` to the agent base URL for the same-origin `/agent/chat` rewrite. The browser sends the demo bearer and up to ten recent messages with each request. Restart or rebuild Next.js after changing the endpoints.
 

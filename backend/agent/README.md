@@ -50,9 +50,13 @@ CORS is open. Missing Bearer authorization returns HTTP 401 before streaming.
 | View addresses | `Show addresses` |
 | Review checkout | `Place order to my first address` |
 | Confirm checkout | `Confirm place order to my first address` |
+| Confirm a selected address | `Confirm place order to address <address_id>` |
 | Track | `Track <ORD…>` with the returned order ID |
 
-Checkout shows the cart total and first saved address. Above ₹2,000 it asks for a
-second explicit confirmation.
+Chat checkout can review the first saved address. The checkout UI shows the cart
+total and sends an explicit confirmation for the selected address. The agent
+checks ownership through MCP. Above ₹2,000, the selected address flow requires
+`Confirm high-value place order to address <address_id>` after the first
+confirmation for that same address. Use the structured tool result for success.
 
 Run the local tests with `.venv/bin/python -m unittest discover -s tests -v`.

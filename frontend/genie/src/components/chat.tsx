@@ -4,24 +4,26 @@ import { ArrowUp, Clock3, Leaf, RotateCcw, ShoppingBag, Sparkles, Utensils } fro
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ToolActivity } from "@/components/tool-activity";
 import { Button } from "@/components/ui/button";
-import { ApiError, rupees } from "@/lib/api";
+import { ApiError, orderId, rupees } from "@/lib/api";
 import { cartTools, streamChat, type Message, type Tool } from "@/lib/chat";
 
+const trackLast = "Track my last order";
 const suggestions = [
   { text: "Find biryani restaurants", icon: Utensils },
   { text: "Veg options near Pune", icon: Leaf },
   { text: "Show my cart", icon: ShoppingBag },
-  { text: "Track my last order", icon: Clock3 },
+  { text: trackLast, icon: Clock3 },
 ];
 
-type Turn = { message: string; reply: string; tools: Tool[]; error?: string; retry?: boolean };
+type Turn = { message: string; label: string; reply: string; tools: Tool[]; error?: string; retry?: boolean };
 
 function formatPrices(text: string) {
   return text.replace(/₹\s*(\d[\d,]*(?:\.\d+)?)/g, (_, amount: string) => rupees(Number(amount.replaceAll(",", ""))));
 }
 
-export function Chat({ firstName, token, onExpired, onCartChange }: {
+export function Chat({ firstName, token, onExpired, onCartChange, onTrack }: {
   firstName: string; token: string; onExpired: () => void; onCartChange: () => void;
+  onTrack: (id?: string, placed?: boolean) => void;
 }) {
   const [draft, setDraft] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -35,8 +37,12 @@ export function Chat({ firstName, token, onExpired, onCartChange }: {
     if (follow.current && scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight;
   }, [turns]);
 
-  async function send(message: string, retry = false) {
+  async function send(message: string, label = message, retry = false) {
     if (!message || request.current) return;
+    if (message.toLowerCase().replace(/[.!?]+$/, "") === trackLast.toLowerCase()) {
+      onTrack();
+      return;
+    }
     const controller = new AbortController();
     request.current = controller;
     follow.current = true;
@@ -47,7 +53,7 @@ export function Chat({ firstName, token, onExpired, onCartChange }: {
       { role: "user", content: turn.message },
       ...(turn.reply ? [{ role: "assistant" as const, content: turn.reply.slice(0, 4000) }] : []),
     ]);
-    let turn: Turn = { message, reply: "", tools: [] };
+    let turn: Turn = { message, label, reply: "", tools: [] };
     const publish = () => setTurns([...previous, turn]);
     publish();
 
@@ -66,7 +72,14 @@ export function Chat({ firstName, token, onExpired, onCartChange }: {
             const tools = [...turn.tools];
             tools[index < 0 ? tools.length : index] = { name: event.name, args: tools[index]?.args ?? {}, result: event.result };
             turn = { ...turn, tools };
-            if (cartTools.has(event.name) && !event.result.error) onCartChange();
+            if (!event.result.error) {
+              if (cartTools.has(event.name)) onCartChange();
+              if (event.name === "track_order" || event.name === "place_order") {
+                const placed = event.name === "place_order";
+                const id = orderId(placed ? event.result.id : event.result.order_id);
+                if (id) onTrack(id, placed);
+              }
+            }
             break;
           }
           case "error":
@@ -106,7 +119,7 @@ export function Chat({ firstName, token, onExpired, onCartChange }: {
               const running = busy && index === turns.length - 1;
               return (
                 <div key={index} className="space-y-4">
-                  <p aria-label="You" className="ml-auto w-fit max-w-[88%] rounded-2xl rounded-br-sm bg-accent px-4 py-2.5 text-sm whitespace-pre-wrap text-accent-foreground [overflow-wrap:anywhere]">{turn.message}</p>
+                  <p aria-label="You" className="ml-auto w-fit max-w-[88%] rounded-2xl rounded-br-sm bg-accent px-4 py-2.5 text-sm whitespace-pre-wrap text-accent-foreground [overflow-wrap:anywhere]">{turn.label}</p>
                   <div className="flex items-start gap-2.5 sm:gap-3">
                     <span title="Genie" className="grid size-8 shrink-0 place-items-center rounded-xl bg-accent text-primary sm:size-9">
                       <Sparkles size={17} aria-hidden />
@@ -121,11 +134,11 @@ export function Chat({ firstName, token, onExpired, onCartChange }: {
                       )}
                       {turn.reply && <p aria-live="polite" className="text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{formatPrices(turn.reply)}</p>}
                       {turn.tools.map((tool, toolIndex) => <ToolActivity key={toolIndex} tool={tool} busy={busy} running={running}
-                        onSend={(message) => void send(message)} />)}
+                        onSend={(message, label) => void send(message, label)} />)}
                       {turn.error && <div className="w-fit rounded-xl border border-destructive/15 bg-[#fbece5] px-3.5 py-2.5 text-sm text-destructive">
                         <p role="alert">{turn.error}</p>
                         {turn.retry && index === turns.length - 1 && <Button size="sm" variant="outline" className="mt-2"
-                          disabled={busy} onClick={() => void send(turn.message, true)}><RotateCcw /> Retry</Button>}
+                          disabled={busy} onClick={() => void send(turn.message, turn.label, true)}><RotateCcw /> Retry</Button>}
                       </div>}
                     </div>
                   </div>
@@ -164,6 +177,8 @@ export function Chat({ firstName, token, onExpired, onCartChange }: {
         setDraft("");
         void send(message);
       }}>
+        {turns.length > 0 && <Button type="button" size="sm" variant="ghost" className="mb-1 text-muted-foreground"
+          disabled={busy} onClick={() => onTrack()}><Clock3 className="text-primary" /> {trackLast}</Button>}
         <div className="flex items-end gap-2 rounded-2xl border border-input bg-background p-2 focus-within:border-ring">
           <textarea rows={1} maxLength={4000} value={draft} onChange={(event) => setDraft(event.target.value)} aria-label="Message Genie"
             onKeyDown={(event) => {

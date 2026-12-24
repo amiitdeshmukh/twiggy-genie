@@ -13,6 +13,27 @@ export type Cart = {
   totals: { subtotal: number; discount: number; delivery_fee: number; gst: number; total: number };
 };
 
+export type Address = { id: string; label: string; line: string; city: string; pincode: string };
+export type Order = Cart & { id: string; address: Address; placed_at: number; eta_mins: number };
+export type Tracking = {
+  status: "PLACED" | "CONFIRMED" | "PREPARING" | "OUT_FOR_DELIVERY" | "DELIVERED";
+  eta_mins: number;
+  timeline: { status: Tracking["status"]; at: number }[];
+};
+
+export function billingRows(totals: Cart["totals"]) {
+  return [
+    ["Subtotal", totals.subtotal],
+    ["Discount", -totals.discount || 0],
+    ["Delivery", totals.delivery_fee],
+    ["GST", totals.gst],
+  ] as const;
+}
+
+export function orderId(value: unknown) {
+  return typeof value === "string" && /^ORD[A-Z0-9]+$/.test(value) ? value : undefined;
+}
+
 export class ApiError extends Error {
   constructor(message: string, public status: number) {
     super(message);

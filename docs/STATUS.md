@@ -1,6 +1,6 @@
 # Project status — 24 December 2026 IST
 
-Target Saturday 26 Dec evening submission; Sunday 27 Dec contingency before 23:59 IST deadline. Authenticated MCP, the Genie agent fallback and the Genie sign-in, chat and cart flow passed locally. Checkout and tracking UI and application deployment are pending.
+Target Saturday 26 Dec evening submission; Sunday 27 Dec contingency before 23:59 IST deadline. Authenticated MCP and the Genie fallback journey from sign-in through checkout and tracking have been exercised locally. Application deployment is pending.
 
 ## Restaurant read API
 
@@ -15,7 +15,7 @@ Hosted Neon PostgreSQL is the only runtime database. SQLite is for tests. See [d
 | Workspace | ~/VSCode/Twiggy; path change reported by Muse and current directory directly verified |
 | Dataset | ZIP/extracted files present; 120 restaurants, 3000 dishes, 40 intents; original hashes verified during scaffold |
 | Docs and skills | 17 initially empty files created, now filled with project knowledge |
-| Frontend | Next.js sign-in, streaming chat, tool activity, restaurant and dish cards, live cart |
+| Frontend | Next.js sign-in, streaming chat, tool activity, restaurant and dish cards, live cart, checkout and tracking |
 | API | Restaurant reads, menu, demo login, owned addresses, cart, coupons, orders and tracking covered by the API suite |
 | MCP | Ten FastMCP tools at `/mcp`, with request-scoped Bearer forwarding to REST |
 | Database | Neon checkout and store reload verified using gitignored `.env` |
@@ -23,7 +23,7 @@ Hosted Neon PostgreSQL is the only runtime database. SQLite is for tests. See [d
 | Dependencies/runtime | API, MCP and agent runtimes verified in local virtual environments |
 | Git | Local repository and scaffold commits present |
 | Deployment | Pending, no live URLs or evaluator credentials |
-| Features/evals | Genie search, menu, add-to-cart and connection retry verified locally. Checkout journey and intent evals pending. |
+| Features/evals | Genie search, menu, add-to-cart, checkout and tracking exercised locally. Intent evals pending. |
 
 ## Blockers and next steps
 
@@ -64,7 +64,13 @@ The shell uses local storage and Next.js rewrites for login and the direct REST 
 
 Headless Chrome against the production frontend, local fallback agent, MCP and the API using the root Neon configuration verified demo login, biryani search, expanded tool arguments/results, View menu, Add Mutton Biryani (D1876) through chat and the refreshed cart. The browser verified conversation history, immediate suggestions, Shift+Enter, two-decimal GST, a simulated HTTP 503 with successful Retry and the mobile cart sheet. Screenshots are local under gitignored `test-results/genie/` (1440 × 1000 and 390 × 844). The demo cart was restored and all four services stopped.
 
-`npm run lint` passed with the existing PostCSS warning. The production build passed with `npm run build -- --webpack` after the default Turbopack build hit a local worker port permission error. Checkout and tracking UI are the next slice.
+`npm run lint` passed with the existing PostCSS warning. The production build passed with `npm run build -- --webpack` after the default Turbopack build hit a local worker port permission error.
+
+## Genie checkout and tracking verification
+
+Headless Chrome ran the production build against the fallback agent, MCP, and a disposable SQLite API. Demo signed in, found Tiffin Express 76, opened its menu, added Mutton Biryani, applied TWIGGY50 and selected Work. Checkout submitted the address confirmation through the agent and MCP, placed `ORDE6E5AE293247` for ₹235.30 and refreshed to an empty cart. Browser tracking showed all five steps and advanced from Placed to Confirmed on live polling. The tracking chip and a chat `track_order` result reopened the same order. The address load retried successfully after a simulated 502, and a direct browser POST to the order-read route returned 405.
+
+The gitignored screenshots are `test-results/genie/checkout-desktop.png` (1440 × 1000) and `test-results/genie/tracking-mobile.png` (390 × 844). All four services stopped after the run. Seven agent, 29 API and four MCP tests passed. Lint had the existing PostCSS warning, and the production webpack build passed after Turbopack hit the local worker port permission error.
 
 ## Initial documentation verification
 

@@ -3,19 +3,20 @@ import re
 CITIES = r"bengaluru|mumbai|delhi|hyderabad|chennai|pune"
 CUISINES = r"biryani|north indian|south indian|chinese|seafood|street food|healthy|desserts"
 CHECKOUT = "place order to my first address"
-CONFIRM = f"confirm {CHECKOUT}"
-CONFIRM_HIGH = f"confirm high-value {CHECKOUT}"
-HELP = "Try Find biryani restaurants, Menu of R005, Add dish D0123, or Show my cart."
+ADDRESS_CHECKOUT = re.compile(r"(?:confirm(?: high-value)? )?place order to address (a\d+)")
+HELP = "Try finding biryani restaurants, opening a menu, or asking to see your cart."
 
 
 def intent(message):
+    if card := re.fullmatch(r"show menu of (.+) \((r\d+)\)", message.strip(), re.I | re.S):
+        return "get_menu", {"restaurant_id": card[2].upper(), "name": card[1]}
     text = message.strip().casefold().rstrip(".!?")
-    if text in ("confirm", CONFIRM, CONFIRM_HIGH) or re.search(r"\bplace (?:my |an )?order\b", text):
+    if text == "confirm" or re.search(r"\bplace (?:my |an )?order\b", text):
         return "checkout", {"command": text}
     if order := re.search(r"\bord(?:[a-z0-9]*\d[a-z0-9]*|[a-f]{12})\b", text):
         return "track_order", {"order_id": order[0].upper()}
     if re.search(r"\btrack\b", text):
-        return "help", {"text": "Send your order ID, for example Track ORD…"}
+        return "help", {"text": "Send your order ID or choose Track my last order in Genie."}
     if add := re.fullmatch(r"add\s+(.+)", text):
         return "add", {"dish": add[1].removeprefix("dish ")}
     if coupon := re.search(r"\b(twiggy50|freedel|firstorder)\b", text):
@@ -56,19 +57,19 @@ async def search(call, args):
     return rows, f"No {args['cuisine']} matches in {args['q'].title()}. "
 
 
-async def restaurant_id(call, action, args, history):
+async def restaurant(call, action, args, history):
     if action == "get_menu":
-        return args["restaurant_id"]
+        return {"id": args["restaurant_id"], "name": args.get("name")}
     if name := args.get("name"):
         rows = (await call("search_restaurants", q=name))["restaurants"]
-        return next((row["id"] for row in rows if row["name"].casefold() == name), None)
+        return next((row for row in rows if row["name"].casefold() == name), None)
     for previous, filters in reversed(history):
         if previous in {"get_menu", "menu", "name"} and (filters.get("restaurant_id") or filters.get("name")):
-            if found := await restaurant_id(call, previous, filters, []):
+            if found := await restaurant(call, previous, filters, []):
                 return found
         if previous == "search_restaurants":
             rows, _ = await search(call, filters)
-            return rows[0]["id"] if rows else None
+            return rows[0] if rows else None
     return None
 
 
@@ -76,20 +77,26 @@ async def checkout(call, command, previous):
     addresses = (await call("list_addresses"))["addresses"]
     if not addresses:
         return "You have no saved delivery addresses."
+    selected = ADDRESS_CHECKOUT.fullmatch(command)
+    address = next((row for row in addresses if row["id"].casefold() == selected[1]), None) if selected else addresses[0]
+    if address is None:
+        return "That delivery address isn’t in your saved addresses."
     cart = await call("view_cart")
     if not cart["items"]:
         return "Your cart is empty."
-    address, total = addresses[0], cart["totals"]["total"]
-    summary = f"Cart total ₹{total:,.2f}. First address: {address['label']}, {address['line']}."
-    confirmed = command == CONFIRM or (command == "confirm" and previous in {"place order", CHECKOUT})
+    total = cart["totals"]["total"]
+    summary = f"Your total is ₹{total:,.2f}, delivered to {address['label']} ({address['line']})."
+    review = f"place order to address {selected[1]}" if selected else CHECKOUT
+    confirm, high = f"confirm {review}", f"confirm high-value {review}"
+    confirmed = command == confirm or (command == "confirm" and previous in {"place order", CHECKOUT})
     if total > 2000:
-        if command != CONFIRM_HIGH or previous not in {CONFIRM, "confirm"}:
-            step = CONFIRM_HIGH if confirmed else CONFIRM
+        if command != high or previous not in ({confirm} if selected else {confirm, "confirm"}):
+            step = high if confirmed else confirm
             return f"{summary} Reply “{step}”."
     elif not confirmed:
-        return f"{summary} Reply “{CONFIRM}” to place the order."
+        return f"{summary} Reply “{confirm}” to place the order."
     order = await call("place_order", address_id=address["id"])
-    return f"Order {order['id']} placed. Total ₹{order['totals']['total']:,.2f}."
+    return f"Order placed! Your total is ₹{order['totals']['total']:,.2f}."
 
 
 async def reply(call, action, args, history):
@@ -100,31 +107,35 @@ async def reply(call, action, args, history):
         return args["text"]
     if action == "search_restaurants":
         rows, note = await search(call, args)
-        names = ", ".join(f"{row['name']} ({row['id']})" for row in rows[:3])
-        return f"{note}{names}. Say “show menu” to see the first menu." if rows else f"{note}No restaurants found."
+        return f"{note}Pick a restaurant below to see its menu." if rows else f"{note}No restaurants found."
     if action == "add" and re.fullmatch(r"d\d+", args["dish"]):
         action, args = "add_to_cart", {"dish_id": args["dish"].upper()}
     if action in {"menu", "get_menu", "name", "add"}:
-        found = await restaurant_id(call, action, args, history)
+        found = await restaurant(call, action, args, history)
         if not found:
             return HELP
         first_dish = action == "add" and args["dish"] in {"first dish", "the first dish"}
         filters = {"q": args["dish"]} if action == "add" and not first_dish else {}
-        dishes = (await call("get_menu", restaurant_id=found, **filters))["dishes"]
+        dishes = (await call("get_menu", restaurant_id=found["id"], **filters))["dishes"]
         if action != "add":
-            names = ", ".join(f"{row['name']} ({row['id']}) ₹{row['price']:g}" for row in dishes[:3])
-            return f"Menu for {found}: {names}." if dishes else "This menu is empty."
+            if not dishes:
+                return "This menu is empty."
+            name = f" at {found['name']}" if found.get("name") else ""
+            return f"Here’s the menu{name} — tap Add on anything you like."
         matches = dishes[:1] if first_dish else [row for row in dishes if row["name"].casefold() == args["dish"]]
         if len(matches) != 1:
-            return "Please choose a dish ID from the menu, for example Add dish D0123."
+            return "Tap Add on the dish you’d like from the menu."
         action, args = "add_to_cart", {"dish_id": matches[0]["id"]}
     result = await call(action, **args)
     if action == "list_addresses":
         names = ", ".join(address["label"] for address in result["addresses"])
         return f"Saved addresses: {names}." if names else "You have no saved delivery addresses."
     if action == "track_order":
-        return f"Order {result['order_id']}: {result['status'].replace('_', ' ').lower()}."
+        return "Here’s the latest on your order."
     if not result["items"]:
         return "Your cart is empty."
-    prefix = {"add_to_cart": "Added to your cart. ", "apply_coupon": "Coupon applied. "}.get(action, "")
-    return f"{prefix}Cart total ₹{result['totals']['total']:,.2f}."
+    prefix = "Coupon applied. " if action == "apply_coupon" else ""
+    if action == "add_to_cart":
+        item = next(row for row in result["items"] if row["id"] == args["dish_id"])
+        prefix = f"Added {item['name']}. "
+    return f"{prefix}Your cart total is ₹{result['totals']['total']:,.2f}."

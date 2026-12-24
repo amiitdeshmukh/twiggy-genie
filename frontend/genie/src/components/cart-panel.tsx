@@ -4,7 +4,7 @@ import { ChevronUp, Minus, Plus, RefreshCw, ShoppingBag, Tag, Trash2, Truck, X }
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { api, ApiError, rupees, type Cart } from "@/lib/api";
+import { api, ApiError, billingRows, rupees, type Cart } from "@/lib/api";
 
 const freeDelivery = 499;
 const diets: Record<string, { label: string; color: string }> = {
@@ -15,7 +15,9 @@ const diets: Record<string, { label: string; color: string }> = {
 
 type CartState = { cart?: Cart; error?: string; notice?: string };
 
-export function CartPanel({ token, onExpired, revision }: { token: string; onExpired: () => void; revision: number }) {
+export function CartPanel({ token, onExpired, revision, onCheckout }: {
+  token: string; onExpired: () => void; revision: number; onCheckout: (cart: Cart) => void;
+}) {
   const [state, setState] = useState<CartState>({});
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState("");
@@ -164,12 +166,7 @@ export function CartPanel({ token, onExpired, revision }: { token: string; onExp
             {cart.coupon && <p className="-mt-3 text-xs font-medium text-green-800" role="status">{notice ?? `${cart.coupon} applied.`}</p>}
 
             <dl className="space-y-2 border-t border-border pt-4 text-sm tabular-nums">
-              {([
-                ["Subtotal", cart.totals.subtotal],
-                ["Discount", -cart.totals.discount || 0],
-                ["Delivery", cart.totals.delivery_fee],
-                ["GST", cart.totals.gst],
-              ] as const).map(([label, amount]) => (
+              {billingRows(cart.totals).map(([label, amount]) => (
                 <div key={label} className="flex justify-between gap-2 text-muted-foreground">
                   <dt>{label}</dt><dd>{rupees(amount)}</dd>
                 </div>
@@ -180,7 +177,12 @@ export function CartPanel({ token, onExpired, revision }: { token: string; onExp
             </dl>
           </>
         )}
-        <Button className="w-full" disabled>Checkout</Button>
+        <Button className="w-full" aria-haspopup="dialog" disabled={busy || !count}
+          onClick={() => {
+            if (!cart || loadedRevision.current !== revision) return;
+            sheet.current?.close();
+            onCheckout(cart);
+          }}>Checkout</Button>
       </div>
     </>
   );

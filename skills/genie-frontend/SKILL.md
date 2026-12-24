@@ -10,11 +10,11 @@ Use for the FastAPI agent, Next.js routes, sessions, chat, SSE, cards, cart or t
 1. Inspect generated app and verify tools/results before UI integration. Add real feature files only; use Tailwind and add shadcn components when needed.
 2. Keep secrets and session handling server-side. The Python agent owns the model loop and MCP client. Auth may reach verified REST login. The current demo shell uses local storage and a Next.js rewrite to REST for the explicitly scoped cart controls. Route production commerce and future agent actions through MCP.
 3. Implement bounded streaming loop, SSE types from the [agent chat contract](../../backend/agent/README.md#chat-and-suggestion-chips). Preserve necessary conversation context, clarify ambiguity, require confirmation.
-4. Render structured restaurant/dish/tool results and authoritative cart/order state; handle errors and interrupted streams. Responsive UI.
+4. Render structured restaurant/dish/tool results and authoritative cart/order state. Keep card action labels separate from the messages sent to the agent. Checkout confirms the selected address through the agent and opens tracking from the MCP result. Handle interrupted submission without an automatic retry. See [architecture](../../ARCHITECTURE.md#boundaries-and-flows).
 5. Validate full journey, visible tool calls, mobile layout, mutation buttons and no-bypass data flow. Update architecture/contracts if changed, testing, STATUS, AI usage and skill commands.
 
 Agent commands from `backend/agent`: `uv pip install -r requirements.txt`, `.venv/bin/python main.py`, `.venv/bin/python -m unittest discover -s tests -v`.
 
-Commands from frontend/genie: `npm install`, `npm run dev`, `npm run lint`, `npm run build`. Use the [browser smoke flow](../../docs/testing-and-evals.md#commands) to check the chat stream, expandable tool activity and card-to-cart path against the fallback agent.
+Commands from frontend/genie: `npm install`, `npm run dev`, `npm run lint`, `npm run build`. Use the [browser smoke flow](../../docs/testing-and-evals.md#commands) to check chat, cart, desktop and mobile checkout, and live tracking against the fallback agent.
 
 Common mistakes: parsing assistant prose for totals, browser REST commerce calls, exposed keys, duplicated state, unbounded tools, claiming successful order without result. Done when supported normal path and recovery verified, mobile UI checked and docs current.

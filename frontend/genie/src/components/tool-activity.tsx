@@ -25,6 +25,7 @@ type Dish = {
   id: string; name: string; category: string; price: number; rating?: number;
   veg_type: string; spice_level?: number;
 };
+type Send = (message: string, label: string) => void;
 
 function Rating({ rating }: { rating: number }) {
   return <span className="inline-flex items-center gap-1 font-semibold text-foreground">
@@ -32,7 +33,7 @@ function Rating({ rating }: { rating: number }) {
   </span>;
 }
 
-function Catalog({ tool, onSend, busy }: { tool: Tool; onSend: (message: string) => void; busy: boolean }) {
+function Catalog({ tool, onSend, busy }: { tool: Tool; onSend: Send; busy: boolean }) {
   const [expanded, setExpanded] = useState(false);
   const restaurants = tool.name === "search_restaurants" ? tool.result?.restaurants as Restaurant[] | undefined : undefined;
   const dishes = tool.name === "get_menu" ? tool.result?.dishes as Dish[] | undefined : undefined;
@@ -56,7 +57,7 @@ function Catalog({ tool, onSend, busy }: { tool: Tool; onSend: (message: string)
                 <Leaf size={12} aria-hidden />{row.veg_only ? "Pure veg" : "Veg options"}
               </span>}
               <Button size="sm" variant="outline" className="ml-auto text-primary" disabled={busy}
-                onClick={() => onSend(`Show menu of ${row.name} (${row.id})`)}>View menu</Button>
+                onClick={() => onSend(`Show menu of ${row.name} (${row.id})`, `Show menu of ${row.name}`)}>View menu</Button>
             </div>
           </article>
         ))}
@@ -82,7 +83,7 @@ function Catalog({ tool, onSend, busy }: { tool: Tool; onSend: (message: string)
               <div className="mt-auto flex items-center justify-between gap-2 pt-3">
                 <span className="text-sm font-semibold tabular-nums">{rupees(row.price)}</span>
                 <Button size="sm" variant="outline" className="text-primary" disabled={busy}
-                  aria-label={`Add ${row.name}`} onClick={() => onSend(`Add dish ${row.id}`)}><Plus /> Add</Button>
+                  aria-label={`Add ${row.name}`} onClick={() => onSend(`Add dish ${row.id}`, `Add ${row.name}`)}><Plus /> Add</Button>
               </div>
             </article>
           );
@@ -94,7 +95,7 @@ function Catalog({ tool, onSend, busy }: { tool: Tool; onSend: (message: string)
   );
 }
 
-export function ToolActivity({ tool, busy, running, onSend }: { tool: Tool; busy: boolean; running: boolean; onSend: (message: string) => void }) {
+export function ToolActivity({ tool, busy, running, onSend }: { tool: Tool; busy: boolean; running: boolean; onSend: Send }) {
   const [label, Icon] = activities[tool.name as keyof typeof activities] ?? [tool.name, Utensils];
   const error = typeof tool.result?.error === "string" ? tool.result.error : !tool.result && !running ? "No result received." : undefined;
   const Status = error ? AlertCircle : tool.result ? Check : LoaderCircle;
