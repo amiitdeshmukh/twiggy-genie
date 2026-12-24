@@ -119,9 +119,6 @@ async def gemini(chat, api_key, tools, emit):
     model = ChatGoogleGenerativeAI(
         model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
         api_key=api_key, streaming=True, timeout=30, max_retries=0,
-        temperature=0.3,
-        max_output_tokens=220,
-        max_retries=1,
     )
     graph = create_react_agent(model, tools, prompt=PROMPT)
     messages = [(m.role, m.content[:600]) for m in chat.history[-6:]] + [("user", chat.message)]
