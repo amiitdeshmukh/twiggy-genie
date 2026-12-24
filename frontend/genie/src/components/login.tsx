@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api, type Session } from "@/lib/api";
 
-const accounts = [
+export const accounts = [
   { name: "Demo", email: "demo@twiggy.in", password: "demo1234" },
   { name: "Priya", email: "priya@twiggy.in", password: "priya1234" },
 ];

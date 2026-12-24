@@ -10,6 +10,7 @@ Twiggy Genie is implemented and the ordering journey has passed locally. **Rende
 | Neon | The configured database was seeded twice with 120 restaurants and 3,000 dishes. A DB-only catalog read matched original IDs and dish-to-restaurant links. A fresh store load after checkout found the order, empty cart and persisted coupon redemption. |
 | Unified backend | Re-run on localhost with disposable SQLite: manifest, both health checks, 120 restaurants from local dataset files, demo login, ten MCP tools, authenticated cart read and fallback SSE. A prior smoke accepted a simulated Render hostname and rejected an untrusted Origin with 403. |
 | Frontend | Production webpack build passed after Turbopack could not bind its worker port. Lint passed with one existing PostCSS warning. Headless Chrome passed the [MCP cart smoke](#genie-chat-verification). |
+| Genie connector | Webpack production build and lint passed with the existing PostCSS warning. Chrome checked the header round trip, demo login (HTTP 200), token controls, client snippets and ten tools at widths from 320 to 1440 px. External clients still need hosted verification. |
 
 ### Genie agent verification
 
