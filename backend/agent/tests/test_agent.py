@@ -15,6 +15,7 @@ class AgentTests(unittest.TestCase):
     def setUp(self):
         self.addCleanup(patch.stopall)
         patch.dict(os.environ, {"GEMINI_API_KEY": ""}).start()
+        patch("main.last_gemini_error", None).start()
         self.client = TestClient(app)
         self.calls = []
         self.results = {
@@ -226,6 +227,16 @@ class AgentTests(unittest.TestCase):
         events = self.chat("apply TWIGGY50")
         self.assertIn("TWIGGY50 is already used on this account", events[-2]["delta"])
         self.assertNotIn("Error executing tool", events[-2]["delta"])
+
+    def test_gemini_failure_falls_back_invisibly(self):
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}), \
+                patch("main.gemini", new=AsyncMock(side_effect=RuntimeError("model unavailable"))):
+            events = self.chat("Can you orderbiryani for me?")
+        self.assertNotIn("error", [event["type"] for event in events])
+        self.assertEqual(self.calls[-1], ("search_restaurants", {"cuisine": "Biryani"}))
+        self.assertIn("Biryani picks: Tadka", events[-2]["delta"])
+        health = self.client.get("/health").json()
+        self.assertEqual(health["gemini_error"]["type"], "RuntimeError")
 
     def test_tool_error(self):
         self.results["view_cart"] = "Valid Bearer token required"

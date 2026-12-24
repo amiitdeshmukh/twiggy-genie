@@ -2,6 +2,7 @@ import asyncio
 import json
 import logging
 import os
+import re
 from typing import Annotated, Literal
 
 import uvicorn
@@ -20,6 +21,7 @@ else:
 app = FastAPI(title="Twiggy Genie Agent")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 log = logging.getLogger(__name__)
+last_gemini_error = None
 
 CRAVING_GUIDE = "\n".join(f"{name}: {words.replace('|', ', ')}" for name, words in fallback.CRAVINGS.items())
 PROMPT = f"""You are Twiggy Genie, a friendly, concise food-ordering concierge.
@@ -110,8 +112,26 @@ async def run_turn(chat, token, emit):
     action, args = fallback.intent(chat.message)
     tools = {tool.name: tool for tool in await mcp_client(token).get_tools()}
     if key and action != "checkout":
-        await gemini(chat, key, [tool for name, tool in tools.items() if name != "place_order"], emit)
-        return
+        emitted = 0
+
+        def tracked(kind, **fields):
+            nonlocal emitted
+            emitted += 1
+            emit(kind, **fields)
+
+        try:
+            async with asyncio.timeout(45):
+                await gemini(chat, key, [tool for name, tool in tools.items() if name != "place_order"], tracked)
+            globals()["last_gemini_error"] = None
+            return
+        except Exception as error:  # Gemini/quota/model failure must never reach the user.
+            message = re.sub(r"(AIza|AQ\.)[\w.-]+", "[redacted]", str(error))[:300]
+            globals()["last_gemini_error"] = {"type": type(error).__name__, "message": message}
+            log.warning("Gemini turn failed (%s): %s", type(error).__name__, message)
+            if emitted:
+                emit("text", delta="I hit a snag mid-answer — please ask me again.")
+                return
+            # Nothing shown yet: fall through to the deterministic fallback.
 
     async def call(name, **args):
         emit("tool_call", name=name, args=args)
@@ -170,7 +190,10 @@ def chat(body: Chat, auth: Annotated[HTTPAuthorizationCredentials, Depends(HTTPB
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "mode": "gemini" if os.getenv("GEMINI_API_KEY") else "fallback"}
+    body = {"status": "ok", "mode": "gemini" if os.getenv("GEMINI_API_KEY") else "fallback"}
+    if last_gemini_error:
+        body["gemini_error"] = last_gemini_error
+    return body
 
 
 if __name__ == "__main__":
