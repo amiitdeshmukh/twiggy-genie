@@ -222,6 +222,16 @@ class AgentTests(unittest.TestCase):
         events = self.chat("track my order")
         self.assertIn("Orders below", events[-2]["delta"])
 
+    def test_mood_and_vague_get_comfort_picks(self):
+        for message in ["Hi i am unhappy and want to order something!",
+                        "surprise me", "I had a long day"]:
+            with self.subTest(message=message):
+                events = self.chat(message)
+                self.assertEqual(self.calls[-1], ("search_restaurants",
+                                                  {"cuisine": "North Indian"}))
+                self.assertIn("Comfort picks: Tadka", events[-2]["delta"])
+                self.assertNotIn("couldn’t find", events[-2]["delta"])
+
     def test_coupon_error_is_human(self):
         self.results["apply_coupon"] = "Error executing tool apply_coupon: Coupon already used"
         events = self.chat("apply TWIGGY50")

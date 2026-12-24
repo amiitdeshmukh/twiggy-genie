@@ -17,6 +17,11 @@ CRAVINGS = {
                      "curry|tikka|kebab|dal makhani|thali"),
 }
 CHECKOUT = "place order to my first address"
+# Vague or emotional asks get comfort picks, never an interrogation or a
+# "couldn't find" for the whole sentence.
+MOOD = (r"unhappy|sad|feeling down|down today|tired|stressed|stress|bored|"
+        r"bad day|long day|comfort|cheer me|celebrat\w*|surprise me|"
+        r"anything|whatever|you choose|you pick|don t know|not sure|no idea")
 ADDRESS_CHECKOUT = re.compile(r"(?:confirm(?: high[ -]value)? )?place order to address (a\d+)")
 HELP = ("I can find food by craving, cuisine or budget — try “something sweet”, "
         "“biryani under ₹300”, “veg dinner for 2”, or “show my cart”.")
@@ -111,6 +116,9 @@ def food_search(text):
             if re.search(rf"\b({cuisine.lower()}|{words})\b", text):
                 args["cuisine"] = cuisine
                 break
+    if "cuisine" not in args and re.search(rf"\b({MOOD})\b", text):
+        args["cuisine"] = "North Indian"
+        args["mood"] = True
     meal = re.search(r"\b(dinner|lunch)\b", text)
     if meal and "cuisine" not in args:
         args["meal"] = meal[0]
@@ -142,9 +150,11 @@ async def _rows(call, filters):
     return (await call("search_restaurants", **filters))["restaurants"]
 
 
-async def search(call, missing=None, budget=None, people=None, meal=None, **filters):
+async def search(call, missing=None, budget=None, people=None, meal=None, mood=None, **filters):
     """Search with honest broadening. Returns (rows, lead, note)."""
     note = f"No {missing} in the Twiggy catalog yet — closest good options below. " if missing else ""
+    if mood:
+        note = "Sorry it’s been rough — comfort food helps. " + note
     rows = await _rows(call, filters)
     if not rows and "q" in filters and "cuisine" in filters:
         city = filters.pop("q").title()
@@ -169,7 +179,7 @@ async def search(call, missing=None, budget=None, people=None, meal=None, **filt
             return await _budget(call, rows, budget, filters), "Closest picks", note
     if not rows:
         return [], "", note
-    label = filters.get("cuisine", "Restaurant")
+    label = "Comfort" if mood else filters.get("cuisine", "Restaurant")
     if meal:
         label = f"{'Veg ' if filters.get('veg') else ''}{meal}"
     elif filters.get("veg") and "cuisine" not in filters:
