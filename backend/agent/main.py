@@ -2,7 +2,9 @@ import asyncio
 import json
 import logging
 import os
+import hashlib
 import re
+import time
 from typing import Annotated, Literal
 
 import uvicorn
@@ -34,13 +36,13 @@ address there; only if they ask to order by chat, ask them to send “{fallback.
 to review the cart and first saved address, then follow the confirmation prompt.
 
 For search_restaurants use the cuisine on the left for these cravings. Prefer a
-specific dish over a modifier (spicy biryani = Biryani). Check menus for exact dishes.
+specific dish over a modifier (spicy biryani = Biryani).
 {CRAVING_GUIDE}
 Pizza, burger, sandwich, pasta and coffee are absent. Say so and show Street Food alternatives.
 Understand messy typing: glued words ("orderbiryani"), typos and filler ("can you… for me")
 mean the same as the clean craving. Extract constraints — veg, budget in ₹, people count,
 spicy, fast — and apply them: veg=true, rating for minimum stars, fast by delivery_time.
-For a rupee budget, sort price_low AND check get_menu prices on the top candidates; only
+For a rupee budget, sort price_low AND check get_menu prices on the top 2 candidates only; only
 recommend places with a dish inside the budget, naming that dish and price. If nothing fits,
 say so plainly with the cheapest real option. Use q only for a city or name, never a sentence.
 Relevance first: a biryani request returns Biryani places only. On zero matches, relax city
@@ -51,6 +53,10 @@ and offer cravings. "yes", "open it" and "add that" refer to the last picks/menu
 Name the top two picks with rating, delivery minutes and ₹ price bands (and dish price when
 budget-checked), then one clear next step. Never claim a specific dish is available based
 on cuisine alone.
+SPEED: one search_restaurants call (limit 5) is enough for picks — answer right after it.
+Do NOT call get_menu for a craving/picks request; only when the user explicitly asks for a
+menu, a dish, dish prices, or a rupee budget must be verified. Never call get_menu twice,
+never re-search to confirm. At most two tool rounds, then answer with what you have.
 Reply style: short — 2-3 sentences, under 80 words. Bold only restaurant/dish names.
 No headings, no long lists, never list all cuisines. Search first, talk second: when the
 user is vague or emotional ("unhappy", "tired", "surprise me", "anything"), empathize in
@@ -71,6 +77,21 @@ class Chat(BaseModel):
 
 class ToolFailure(Exception):
     pass
+
+
+_tools_cache = {}
+
+async def cached_tools(token):
+    """Tool schemas are static; listing them over MCP every turn is pure latency."""
+    key = hashlib.sha256(token.encode()).hexdigest()
+    hit = _tools_cache.get(key)
+    if hit and hit[0] > time.monotonic():
+        return hit[1]
+    tools = {tool.name: tool for tool in await mcp_client(token).get_tools()}
+    if len(_tools_cache) > 64:
+        _tools_cache.clear()
+    _tools_cache[key] = (time.monotonic() + 600, tools)
+    return tools
 
 
 def mcp_client(token):
@@ -98,10 +119,13 @@ async def gemini(chat, api_key, tools, emit):
     model = ChatGoogleGenerativeAI(
         model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
         api_key=api_key, streaming=True, timeout=30, max_retries=0,
+        temperature=0.3,
+        max_output_tokens=220,
+        thinking_budget=0,
     )
     graph = create_react_agent(model, tools, prompt=PROMPT)
-    messages = [(message.role, message.content) for message in chat.history] + [("user", chat.message)]
-    async for event in graph.astream_events({"messages": messages}, {"recursion_limit": 15}, version="v2"):
+    messages = [(m.role, m.content[:600]) for m in chat.history[-6:]] + [("user", chat.message)]
+    async for event in graph.astream_events({"messages": messages}, {"recursion_limit": 8}, version="v2"):
         kind, name, data = event["event"], event["name"], event["data"]
         if kind == "on_chat_model_stream" and (delta := str(data["chunk"].text)):
             emit("text", delta=delta)
@@ -116,7 +140,7 @@ async def gemini(chat, api_key, tools, emit):
 async def run_turn(chat, token, emit):
     key = os.getenv("GEMINI_API_KEY")
     action, args = fallback.intent(chat.message)
-    tools = {tool.name: tool for tool in await mcp_client(token).get_tools()}
+    tools = await cached_tools(token)
     if key and action != "checkout":
         emitted = 0
 
@@ -126,7 +150,7 @@ async def run_turn(chat, token, emit):
             emit(kind, **fields)
 
         try:
-            async with asyncio.timeout(45):
+            async with asyncio.timeout(30):
                 await gemini(chat, key, [tool for name, tool in tools.items() if name != "place_order"], tracked)
             globals()["last_gemini_error"] = None
             return
@@ -176,6 +200,7 @@ async def stream(chat, token):
         finally:
             emit("done")
 
+    emit("status", stage="thinking")
     task = asyncio.create_task(produce())
     try:
         while True:
