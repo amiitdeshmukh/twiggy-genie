@@ -80,15 +80,15 @@ class AgentTests(unittest.TestCase):
                 events = self.chat(message)
                 self.assertEqual(self.calls[-1], ("search_restaurants", {"cuisine": cuisine}))
                 self.assertIn("picks: Tadka (4.8★, 25 min, ₹₹) and Saffron (4.6★, 32 min, ₹₹₹). "
-                              "Want me to open Tadka’s menu?", events[-2]["delta"])
+                              "Tap a place to open its menu, or say “open it”.", events[-2]["delta"])
 
     def test_search_filters_and_filler(self):
+        self.assertEqual(intent("show me Tadka please"), ("name", {"name": "tadka"}))
         for message, args in [
             ("something sweet in Pune", {"q": "pune", "cuisine": "Desserts"}),
             ("cheap veg biryani", {"veg": True, "cuisine": "Biryani", "sort": "price_low"}),
-            ("quick delivery non-veg", {"sort": "delivery_time"}),
-            ("pure veg under ₹300", {"veg": True, "sort": "price_low"}),
-            ("show me Tadka please", {"q": "tadka"}),
+            ("quick delivery non-veg", {"sort": "delivery_time", "max_delivery_mins": 35}),
+            ("pure veg under ₹300", {"veg": True, "sort": "price_low", "budget": 300}),
         ]:
             with self.subTest(message=message):
                 self.assertEqual(intent(message), ("search_restaurants", args))
@@ -97,24 +97,27 @@ class AgentTests(unittest.TestCase):
         for food in ("pizza", "burger"):
             events = self.chat(f"{food} please")
             self.assertEqual(self.calls[-1], ("search_restaurants", {"cuisine": "Street Food"}))
-            self.assertIn(f"No {food} in the Twiggy catalog yet. Street Food picks: Tadka", events[-2]["delta"])
+            self.assertIn(f"No {food} in the Twiggy catalog yet — closest good options below. "
+                          "Street Food picks: Tadka", events[-2]["delta"])
 
     def test_broaden_empty_search(self):
-        self.results["search_restaurants"] = [{"restaurants": []}] * 3 + [self.results["search_restaurants"]]
+        self.results["search_restaurants"] = [{"restaurants": []}] * 2 + [self.results["search_restaurants"]]
         events = self.chat("veg dessert in Pune")
         self.assertEqual([args for _, args in self.calls], [
             {"q": "pune", "cuisine": "Desserts", "veg": True},
-            {"cuisine": "Desserts", "veg": True}, {"veg": True}, {},
+            {"cuisine": "Desserts", "veg": True}, {"veg": True},
         ])
-        self.assertIn("I found matches after dropping Pune, Desserts, veg from the search. "
-                      "Top-rated picks: Tadka", events[-2]["delta"])
+        self.assertNotIn("dropping", events[-2]["delta"])
+        self.assertIn("No Desserts places match right now — closest good options: "
+                      "Closest picks: Tadka", events[-2]["delta"])
 
     def test_retry_stops_at_first_match_and_keeps_menu_context(self):
         match = {"restaurants": self.results["search_restaurants"]["restaurants"][:1]}
         self.results["search_restaurants"] = [{"restaurants": []}, match] * 2
         events = self.chat("something sweet in Pune")
         self.assertEqual(len(self.calls), 2)
-        self.assertIn("Pune from the search. Dessert picks: Tadka", events[-2]["delta"])
+        self.assertIn("Nothing matching in Pune, so here are the best options overall. "
+                      "Dessert picks: Tadka", events[-2]["delta"])
         self.chat("show menu", "something sweet in Pune")
         self.assertEqual(self.calls[-1], ("get_menu", {"restaurant_id": "R005"}))
 
@@ -159,8 +162,8 @@ class AgentTests(unittest.TestCase):
         command = "Confirm place order to my first address"
         events = self.chat(command)
         self.assertEqual(self.calls[-1][0], "view_cart")
-        self.assertIn("confirm high-value", events[-2]["delta"])
-        self.chat("Confirm high-value place order to my first address", command)
+        self.assertIn("confirm high value", events[-2]["delta"])
+        self.chat("Confirm high value place order to my first address", command)
         self.assertEqual(self.calls[-1][0], "place_order")
 
     def test_selected_address_checkout(self):
@@ -171,10 +174,51 @@ class AgentTests(unittest.TestCase):
         self.chat("Confirm place order to address A002")
         self.assertEqual(self.calls[-1], ("place_order", {"address_id": "A002"}))
         self.results["view_cart"]["totals"]["total"] = 2001
-        self.chat("Confirm high-value place order to address A002", "Confirm place order to address A001")
+        self.chat("Confirm high value place order to address A002", "Confirm place order to address A001")
         self.assertEqual(self.calls[-1][0], "view_cart")
-        self.chat("Confirm high-value place order to address A002", "Confirm place order to address A002")
+        self.chat("Confirm high value place order to address A002", "Confirm place order to address A002")
         self.assertEqual(self.calls[-1], ("place_order", {"address_id": "A002"}))
+
+
+    def test_messy_typing_and_constraints(self):
+        for message, args in [
+            ("Can you orderbiryani for me?", {"cuisine": "Biryani"}),
+            ("order biryani for me", {"cuisine": "Biryani"}),
+            ("biriyani pls", {"cuisine": "Biryani"}),
+            ("biryani under 300", {"cuisine": "Biryani", "budget": 300, "sort": "price_low"}),
+            ("veg dinner for 2", {"cuisine": "North Indian", "veg": True, "meal": "dinner", "people": 2}),
+            ("spicy chinese", {"cuisine": "Chinese"}),
+            ("healthy lunch under 250", {"cuisine": "Healthy", "budget": 250, "sort": "price_low"}),
+        ]:
+            with self.subTest(message=message):
+                self.assertEqual(intent(message), ("search_restaurants", args))
+
+    def test_budget_checked_against_menu_prices(self):
+        self.results["get_menu"] = {"dishes": [{"id": "D1", "name": "Chicken Biryani", "price": 249}]}
+        events = self.chat("biryani under 300")
+        self.assertIn("Chicken Biryani ₹249", events[-2]["delta"])
+        self.results["get_menu"] = {"dishes": [{"id": "D1", "name": "Chicken Biryani", "price": 450}]}
+        events = self.chat("biryani under 300")
+        self.assertIn("Nothing under ₹300 — cheapest I found is ₹450", events[-2]["delta"])
+
+    def test_veg_dinner_for_two_answer(self):
+        events = self.chat("veg dinner for 2")
+        self.assertEqual(self.calls[-1], ("search_restaurants",
+                                          {"cuisine": "North Indian", "veg": True}))
+        self.assertIn("Veg dinner picks: Tadka", events[-2]["delta"])
+        self.assertIn("Good for 2", events[-2]["delta"])
+
+    def test_nonsense_and_followups(self):
+        self.results["search_restaurants"] = {"restaurants": [], "total": 0}
+        events = self.chat("asdf qwer")
+        self.assertIn("couldn’t find “asdf qwer”", events[-2]["delta"])
+        self.results["search_restaurants"] = {"restaurants": [
+            {"id": "R005", "name": "Tadka", "rating": 4.8, "delivery_mins": 25, "price_band": 2},
+        ], "total": 1}
+        self.chat("yes", "find biryani")
+        self.assertEqual(self.calls[-1], ("get_menu", {"restaurant_id": "R005"}))
+        events = self.chat("track my order")
+        self.assertIn("Orders below", events[-2]["delta"])
 
     def test_tool_error(self):
         self.results["view_cart"] = "Valid Bearer token required"

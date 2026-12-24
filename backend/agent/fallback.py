@@ -1,34 +1,80 @@
+import difflib
 import re
 
 CITIES = r"bengaluru|mumbai|delhi|hyderabad|chennai|pune"
+# Order matters: a specific dish/cuisine beats a modifier (spicy biryani =
+# Biryani, spicy chinese = Chinese, spicy alone = North Indian).
 CRAVINGS = {
-    "Biryani": "biryanis",
-    "South Indian": "breakfast|dosa|idli",
-    "Chinese": "noodles|momos",
-    "Seafood": "fish|prawn|prawns",
-    "Street Food": "snack|snacks|chaat",
-    "North Indian": "paneer|butter chicken|spicy|masaledar|teekha",
-    "Healthy": "light|diet|salad|protein",
-    "Desserts": ("sweet|sweets|dessert|mithaas|meetha|meethi|ice cream|cake|brownie|"
-                 "gulab jamun|rasmalai|kulfi|chocolate"),
+    "Biryani": "biryani|biryanis|pulao",
+    "Chinese": "chinese|noodles|momos|hakka|schezwan|manchurian|ramen",
+    "Desserts": ("sweet|sweets|dessert|desserts|mithaas|meetha|meethi|ice cream|cake|"
+                 "brownie|gulab jamun|rasmalai|kulfi|chocolate|halwa|kheer"),
+    "South Indian": "south indian|breakfast|dosa|idli|uttapam|sambar",
+    "Street Food": "street food|snack|snacks|chaat|samosa|pav bhaji|vada pav",
+    "Seafood": "seafood|fish|prawn|prawns|crab",
+    "Healthy": "healthy|light|diet|salad|protein|quinoa",
+    "North Indian": ("north indian|paneer|butter chicken|spicy|masaledar|teekha|"
+                     "curry|tikka|kebab|dal makhani|thali"),
 }
 CHECKOUT = "place order to my first address"
-ADDRESS_CHECKOUT = re.compile(r"(?:confirm(?: high-value)? )?place order to address (a\d+)")
-HELP = "Try: something sweet, spicy biryani, healthy lunch, or show my cart."
-FILLER = (r"\b(find|search for|search|show me|i want|something|please|give me|order|food|"
-          r"restaurants?|i'd like|can you|can i get|i am craving|i'm craving|i feel like)\b")
+ADDRESS_CHECKOUT = re.compile(r"(?:confirm(?: high[ -]value)? )?place order to address (a\d+)")
+HELP = ("I can find food by craving, cuisine or budget — try “something sweet”, "
+        "“biryani under ₹300”, “veg dinner for 2”, or “show my cart”.")
+FILLER = (r"\b(find|search for|search|show me|show|i want|i need|something|anything|"
+          r"please|pls|give me|get me|order|food|eat|hungry|restaurants?|places?|"
+          r"i'd like|i would like|can you|could you|can i get|for me|near me|"
+          r"i am craving|i'm craving|i feel like|looking for|want|need|get)\b")
+# Words worth splitting out of glued typing ("orderbiryani") and fuzzy-fixing.
+VOCAB = ("order biryani veg vegetarian sweet spicy healthy chinese dessert dinner "
+         "lunch breakfast chaat pizza burger track cart menu apply coupon "
+         "biryani paneer dosa noodles momos salad thali kebab").split()
+NUMBER_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6}
+
+
+def normalize(message):
+    text = message.strip().casefold().replace("₹", " rs ").replace("'", "")
+    text = re.sub(r"(\d)\.(\d)", r"\1dot\2", text)
+    text = re.sub(r"[^a-z0-9\s]", " ", text)
+    words = []
+    for token in text.split():
+        # Split glued words: orderbiryani -> order biryani.
+        while len(token) > 4:
+            hit = next((w for w in VOCAB if w in token and w != token), None)
+            if not hit:
+                break
+            head, _, tail = token.partition(hit)
+            words.extend(part for part in (head, hit) if part)
+            token = tail
+        if token:
+            words.append(token)
+    fixed = []
+    for token in words:
+        if len(token) >= 5 and token not in VOCAB:
+            close = difflib.get_close_matches(token, VOCAB, n=1, cutoff=0.78)
+            token = close[0] if close else token
+        fixed.append(token)
+    return " ".join(fixed).replace("dot", ".")
 
 
 def intent(message):
     if card := re.fullmatch(r"show menu of (.+) \((r\d+)\)", message.strip(), re.I | re.S):
         return "get_menu", {"restaurant_id": card[2].upper(), "name": card[1]}
-    text = message.strip().casefold().rstrip(".!?")
-    if text == "confirm" or re.search(r"\bplace (?:my |an )?order\b", text):
+    text = normalize(message)
+    if text in {"confirm", "yes confirm"} or re.search(r"\bplace (?:my |an )?order\b", text):
+        return "checkout", {"command": text}
+    if ADDRESS_CHECKOUT.fullmatch(text) or text.startswith("confirm"):
         return "checkout", {"command": text}
     if order := re.search(r"\bord(?:[a-z0-9]*\d[a-z0-9]*|[a-f]{12})\b", text):
         return "track_order", {"order_id": order[0].upper()}
+    if text in {"hi", "hello", "hey", "help"} or "what can you do" in text:
+        return "help", {"text": f"Hi! {HELP}"}
     if re.search(r"\btrack\b", text):
-        return "help", {"text": "Send your order ID or choose Track my last order in Genie."}
+        return "help", {"text": "Tap Orders below for your latest tracking, "
+                                "or send me the order ID and I’ll check it here."}
+    if text in {"yes", "yeah", "yep", "ok", "okay", "open it", "open", "show it"}:
+        return "followup", {"kind": "menu"}
+    if text in {"add that", "add it", "add this", "add the first one"}:
+        return "add", {"dish": "first dish"}
     if add := re.fullmatch(r"add\s+(.+)", text):
         return "add", {"dish": add[1].removeprefix("dish ")}
     if coupon := re.search(r"\b(twiggy50|freedel|firstorder)\b", text):
@@ -48,6 +94,11 @@ def intent(message):
 
 def food_search(text):
     args = {}
+    if budget := re.search(r"\b(?:under|below|max|upto|up to|within|less than)\s*(?:rs\s*)?(\d{2,5})\b", text):
+        args["budget"] = int(budget[1])
+        args["sort"] = "price_low"
+    if people := re.search(r"\bfor\s+(\d+|one|two|three|four|five|six)\b", text):
+        args["people"] = NUMBER_WORDS.get(people[1], None) or int(people[1])
     if city := re.search(rf"\b({CITIES})\b", text):
         args["q"] = city[0]
     if missing := re.search(r"\b(pizza|burger|sandwich|pasta|coffee)\b", text):
@@ -58,55 +109,112 @@ def food_search(text):
             if re.search(rf"\b({cuisine.lower()}|{words})\b", text):
                 args["cuisine"] = cuisine
                 break
-    if re.search(r"\bveg(?:etarian)?\b", text) and not re.search(r"\bnon[- ]?veg(?:etarian)?\b", text):
+    meal = re.search(r"\b(dinner|lunch)\b", text)
+    if meal and "cuisine" not in args:
+        args["meal"] = meal[0]
+        args["cuisine"] = "North Indian"
+    if re.search(r"\bveg(?:etarian)?\b", text) and not re.search(r"\bnon veg(?:etarian)?\b", text):
         args["veg"] = True
-    rating = re.search(r"\b([0-5](?:\.\d+)?)\s*(?:\+|stars?\b)", text)
-    rating = rating or re.search(r"\brating (?:above |over |at least )?([0-5](?:\.\d+)?)\b", text)
+    rating = re.search(r"\b([0-5](?:\.\d+)?)\s*(?:\+|stars?)\b", text)
+    rating = rating or re.search(r"\brat(?:ing|ed) (?:above |over |at least )?([0-5](?:\.\d+)?)\b", text)
     if rating:
         args["rating"] = min(5, float(rating[1]))
-    if re.search(r"\b(cheap|budget|pocket[- ]friendly|under\s*₹?\s*\d+)\b", text):
+    if re.search(r"\b(cheap|budget|pocket friendly)\b", text):
         args["sort"] = "price_low"
-    elif re.search(r"\b(fast|quick)\b", text):
+    elif re.search(r"\b(fast|quick|quickly)\b", text):
         args["sort"] = "delivery_time"
-    if not args:
-        name = " ".join(re.sub(FILLER, "", text).split()).strip(", ")
-        if name and name == text:
-            return "name", {"name": name}
+        args["max_delivery_mins"] = 35
+    if "cuisine" not in args and "q" not in args:
+        name = " ".join(re.sub(FILLER, "", text).split())
+        name = re.sub(r"\b(under|below|rs|for|dinner|lunch|veg|vegetarian|cheap|fast|quick|"
+                      r"pure|delivery|non|rated|rating|stars?)\b", "", name)
+        name = " ".join(word for word in name.split() if not word.replace(".", "").isdigit())
         if name:
-            args["q"] = name
+            return "name", {"name": name, **{k: args[k] for k in ("budget", "people", "veg") if k in args}}
+        if not args:
+            return "help", {"text": HELP}
     return "search_restaurants", args
 
 
-async def search(call, missing=None, **filters):
-    note = f"No {missing} in the Twiggy catalog yet. " if missing else ""
-    dropped = []
-    while True:
-        rows = (await call("search_restaurants", **filters))["restaurants"]
-        if rows or not filters:
-            break
-        if "q" in filters:
-            dropped.append(filters.pop("q").title())
-        elif "cuisine" in filters:
-            dropped.append(filters.pop("cuisine"))
-        else:
-            dropped.extend(key for key in filters if key != "sort")
-            filters.clear()
-    if dropped:
-        note += f"I found matches after dropping {', '.join(dropped)} from the search. "
-    if filters.get("sort") == "price_low":
-        note += "I can rank by price band but can’t enforce a rupee limit. "
-    elif filters.get("sort") == "delivery_time":
-        note += "Fastest delivery first. "
-    label = "Top-rated" if dropped and not filters else filters.get("cuisine", "Restaurant")
-    return rows, f"{note}{label.removesuffix('s')} picks"
+async def _rows(call, filters):
+    return (await call("search_restaurants", **filters))["restaurants"]
 
 
-def recommendations(rows, lead):
-    picks = " and ".join(
-        f"{row['name']} ({row['rating']}★, {row['delivery_mins']} min, {'₹' * row['price_band']})"
-        for row in rows[:2]
-    )
-    return f"{lead}: {picks}. Want me to open {rows[0]['name']}’s menu?"
+async def search(call, missing=None, budget=None, people=None, meal=None, **filters):
+    """Search with honest broadening. Returns (rows, lead, note)."""
+    note = f"No {missing} in the Twiggy catalog yet — closest good options below. " if missing else ""
+    rows = await _rows(call, filters)
+    if not rows and "q" in filters and "cuisine" in filters:
+        city = filters.pop("q").title()
+        rows = await _rows(call, filters)
+        if rows:
+            note += f"Nothing matching in {city}, so here are the best options overall. "
+    if not rows and "rating" in filters:
+        filters.pop("rating")
+        rows = await _rows(call, filters)
+        if rows:
+            note += "None at that rating — here are the highest-rated instead. "
+    if not rows and "max_delivery_mins" in filters:
+        filters.pop("max_delivery_mins")
+        rows = await _rows(call, filters)
+        if rows:
+            note += "Nothing that fast right now — fastest available below. "
+    if not rows and "cuisine" in filters:
+        cuisine = filters.pop("cuisine")
+        rows = await _rows(call, filters)
+        if rows:
+            note = f"No {cuisine} places match right now — closest good options: "
+            return await _budget(call, rows, budget, filters), "Closest picks", note
+    if not rows:
+        return [], "", note
+    label = filters.get("cuisine", "Restaurant")
+    if meal:
+        label = f"{'Veg ' if filters.get('veg') else ''}{meal}"
+    elif filters.get("veg") and "cuisine" not in filters:
+        label = "Veg"
+    lead = f"{label.removesuffix('s')} picks"
+    return await _budget(call, rows, budget, filters), lead, note
+
+
+async def _budget(call, rows, budget, filters):
+    """Enforce a rupee budget against real menu prices, not price bands."""
+    if not budget or not rows:
+        return rows
+    dish_word = {"Biryani": "biryani", "Desserts": "jamun"}.get(filters.get("cuisine"), "")
+    checked = []
+    for row in rows[:6]:
+        menu_args = {"restaurant_id": row["id"], "limit": 30}
+        if dish_word:
+            menu_args["q"] = dish_word
+        if filters.get("veg"):
+            menu_args["veg"] = True
+        dishes = (await call("get_menu", **menu_args))["dishes"]
+        if not dishes and dish_word:
+            dishes = (await call("get_menu", restaurant_id=row["id"], limit=30))["dishes"]
+        if dishes:
+            cheapest = min(dishes, key=lambda dish: dish["price"])
+            checked.append({**row, "_dish": cheapest})
+    within = [row for row in checked if row["_dish"]["price"] <= budget]
+    if within:
+        return sorted(within, key=lambda row: -row["rating"])
+    return sorted(checked, key=lambda row: row["_dish"]["price"]) or rows
+
+
+def recommendations(rows, lead, note="", budget=None, people=None):
+    def describe(row):
+        text = f"{row['name']} ({row['rating']}★, {row['delivery_mins']} min, {'₹' * row['price_band']}"
+        if dish := row.get("_dish"):
+            text += f", {dish['name']} ₹{dish['price']:,.0f}"
+        return text + ")"
+
+    picks = " and ".join(describe(row) for row in rows[:2])
+    extra = ""
+    if budget and rows and rows[0].get("_dish") and rows[0]["_dish"]["price"] > budget:
+        extra = f" Nothing under ₹{budget} — cheapest I found is ₹{rows[0]['_dish']['price']:,.0f}."
+    if people and people >= 2:
+        extra += f" Good for {people} — add 2–3 dishes to share."
+    return (f"{note}{lead}: {picks}.{extra} "
+            f"Tap a place to open its menu, or say “open it”.")
 
 
 async def restaurant(call, action, args, history):
@@ -120,7 +228,7 @@ async def restaurant(call, action, args, history):
             if found := await restaurant(call, previous, filters, []):
                 return found
         if previous == "search_restaurants":
-            rows, _ = await search(call, **filters)
+            rows, _, _ = await search(call, **filters)
             return rows[0] if rows else None
     return None
 
@@ -139,7 +247,7 @@ async def checkout(call, command, previous):
     total = cart["totals"]["total"]
     summary = f"Your total is ₹{total:,.2f}, delivered to {address['label']} ({address['line']})."
     review = f"place order to address {selected[1]}" if selected else CHECKOUT
-    confirm, high = f"confirm {review}", f"confirm high-value {review}"
+    confirm, high = f"confirm {review}", f"confirm high value {review}"
     confirmed = command == confirm or (command == "confirm" and previous in {"place order", CHECKOUT})
     if total > 2000:
         if command != high or previous not in ({confirm} if selected else {confirm, "confirm"}):
@@ -157,13 +265,21 @@ async def reply(call, action, args, history):
         return await checkout(call, args["command"], previous)
     if action == "help":
         return args["text"]
+    if action == "followup":
+        action, args = "menu", {"name": ""}
     if action in {"search_restaurants", "name"}:
+        budget, people = args.get("budget"), args.get("people")
         filters = {"q": args["name"]} if action == "name" else args
-        rows, lead = await search(call, **filters)
+        if action == "name":
+            filters.update({k: args[k] for k in ("veg", "budget", "people") if k in args})
+        rows, lead, note = await search(call, **filters)
         if not rows:
+            if action == "name":
+                return (f"I couldn’t find “{args['name']}” in the catalog. "
+                        f"Try a craving instead — sweet, biryani, chaat, healthy?")
             return "The catalog returned no restaurants. Try again shortly."
         if action == "search_restaurants" or rows[0]["name"].casefold() != args["name"]:
-            return recommendations(rows, lead)
+            return recommendations(rows, lead, note, budget, people)
         action, args = "get_menu", {"restaurant_id": rows[0]["id"], "name": rows[0]["name"]}
     if action == "add" and re.fullmatch(r"d\d+", args["dish"]):
         action, args = "add_to_cart", {"dish_id": args["dish"].upper()}

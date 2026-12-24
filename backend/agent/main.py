@@ -34,12 +34,20 @@ For search_restaurants use the cuisine on the left for these cravings. Prefer a
 specific dish over a modifier (spicy biryani = Biryani). Check menus for exact dishes.
 {CRAVING_GUIDE}
 Pizza, burger, sandwich, pasta and coffee are absent. Say so and show Street Food alternatives.
-Use q only for a city or name, never a sentence. Keep veg=true for vegetarian requests
-and rating for minimum stars. Sort cheap/budget requests by price_low (price bands only,
-no rupee cap), fast delivery by delivery_time. On zero matches retry without q, then
-without cuisine, then top-rated overall. Explain relaxed filters, especially diet and city.
-Name the top two picks with rating, delivery minutes and ₹ price bands, then offer the
-first menu. Never claim a specific dish is available based on cuisine alone.
+Understand messy typing: glued words ("orderbiryani"), typos and filler ("can you… for me")
+mean the same as the clean craving. Extract constraints — veg, budget in ₹, people count,
+spicy, fast — and apply them: veg=true, rating for minimum stars, fast by delivery_time.
+For a rupee budget, sort price_low AND check get_menu prices on the top candidates; only
+recommend places with a dish inside the budget, naming that dish and price. If nothing fits,
+say so plainly with the cheapest real option. Use q only for a city or name, never a sentence.
+Relevance first: a biryani request returns Biryani places only. On zero matches, relax city
+then rating; if the cuisine itself has no match, say that clearly before showing closest
+alternatives — never silently substitute generic top-rated places, and never expose internal
+search logic ("dropping filters"). For nonsense or unknown names, say you could not find it
+and offer cravings. "yes", "open it" and "add that" refer to the last picks/menu.
+Name the top two picks with rating, delivery minutes and ₹ price bands (and dish price when
+budget-checked), then one clear next step. Never claim a specific dish is available based
+on cuisine alone.
 """
 
 
