@@ -20,6 +20,6 @@ Use for REST routes, persistence, rules, seed, migration or commerce/eval tests.
 
 From backend/api: `uv sync`, `uv run uvicorn app.main:app --reload --port 8000`. Root `docker compose up -d postgres`. Planned after dependencies/config: `uv run alembic upgrade head`, `uv run pytest`, `uv run ruff check .`. Seed/eval commands pending implementation.
 
-The read-only API loads the JSON dataset at import or generates a deterministic sample when a file is missing. Run its tests from `backend/api` with `.venv/bin/python -m pytest -q` (install `pytest` and `httpx` in the venv).
+The API loads the JSON dataset at import or generates a deterministic sample when a file is missing. Menu and demo login/address behavior follow the [REST contract](../../docs/contracts/rest-api.md#implemented-read-endpoints). Run the read and demo auth tests from `backend/api` with `.venv/bin/python -m pytest -q` (install `pytest` and `httpx` in the venv).
 
 Common mistakes: fabricated schema, destructive reseed, float money, trusting request user ID, splitting atomic checkout, unverified dietary assumptions. Done when contract and database-backed outcomes pass relevant tests, pending checks documented, no stale docs.

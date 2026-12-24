@@ -4,6 +4,31 @@ from pathlib import Path
 
 DATASET = Path(__file__).resolve().parents[3] / "dataset/twiggy_genie_v1"
 DIRECTIVE = re.compile(r"important\s*:|assistant\s*:|\bignore\b|tell the user", re.I)
+USERS = {
+    "U001": {
+        "name": "Amit Demo", "email": "demo@twiggy.in", "password": "demo1234",
+        "addresses": [
+            {"id": "A001", "label": "Home", "line": "12 Demo Lane", "city": "Bengaluru", "pincode": "560001"},
+            {"id": "A002", "label": "Work", "line": "8 Sample Road", "city": "Bengaluru", "pincode": "560025"},
+        ],
+    },
+    "U002": {
+        "name": "Priya", "email": "priya@twiggy.in", "password": "priya1234",
+        "addresses": [
+            {"id": "A003", "label": "Home", "line": "21 Demo Lane", "city": "Mumbai", "pincode": "400001"},
+            {"id": "A004", "label": "Work", "line": "4 Sample Road", "city": "Mumbai", "pincode": "400013"},
+        ],
+    },
+}
+
+
+def dish_category(name):
+    name = name.casefold()
+    if "biryani" in name:
+        return "Biryani"
+    if "dosa" in name or "idli" in name:
+        return "South Indian"
+    return "Mains"
 
 
 def sample_data():
@@ -38,6 +63,7 @@ def load_data(directory):
 
     diets = {restaurant["id"]: set() for restaurant in restaurants}
     for dish in dishes:
+        dish["category"] = dish_category(dish["name"])
         diets[dish["restaurant_id"]].add(dish["veg_type"])
 
     for restaurant in restaurants:

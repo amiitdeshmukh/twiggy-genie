@@ -7,7 +7,8 @@ Authority: official assignment at https://indiaaiopen.acciojob.com/aiopen/. The 
 | GET | /health | Health |
 | GET | /restaurants | q, cuisine, veg, rating, max_delivery_mins, sort, limit, offset |
 | GET | /restaurants/:id | Restaurant details |
-| GET | /restaurants/:id/menu | q, category, veg |
+| GET | /restaurants/:id/menu | q, category, veg, limit, offset |
+| POST | /auth/login | Seeded demo login per Amit's supplied interface |
 | POST | /cart/items | Add item |
 | GET | /cart | View cart |
 | PATCH | /cart/items/:id | Update item |
@@ -19,7 +20,7 @@ Authority: official assignment at https://indiaaiopen.acciojob.com/aiopen/. The 
 | GET | /orders/:id | Own order detail |
 | GET | /orders/:id/track | Track own order |
 
-User-scoped cart, coupon, address and order operations require authentication. The login endpoint is absent from the recorded list; resolve from official brief before adding an interface. Restaurant endpoint auth requirements also need verification. Commerce behavior is defined in [domain rules](../domain-rules.md).
+User-scoped cart, coupon, address and order operations require authentication. Official login and restaurant authentication requirements remain pending. Commerce behavior is defined in [domain rules](../domain-rules.md).
 
 ## Implemented read endpoints
 
@@ -27,6 +28,14 @@ User-scoped cart, coupon, address and order operations require authentication. T
 - `GET /restaurants` returns `{"restaurants":[...],"total":...}`, with the total counted before pagination. `q` matches a substring in the name, cuisine or city. `cuisine` matches the exact cuisine. Both ignore case. `veg=true` requires at least one dish marked `veg`. `veg=false` requires zero such dishes. Omit it for either. `rating` is an inclusive minimum and `max_delivery_mins` an inclusive maximum.
 - Sort options are `rating` (default, highest first), `delivery_time` (shortest first), `price_low` and `price_high` (by restaurant `price_band`). `limit` defaults to 20 and `offset` to 0.
 - `GET /restaurants/{id}` returns the same restaurant object as the list, including `cuisines`, `has_veg`, `veg_only` and the ID-derived `delivery_mins`. `veg_only` requires at least one dish and every dish marked `veg`. Unknown IDs return HTTP 404 with `{"error":{"code":"not_found","message":"Restaurant not found"}}`.
+- `GET /restaurants/{id}/menu` returns `{"restaurant_id":"...","dishes":[...],"total":...}` and uses the same 404 for unknown restaurants. `q` matches a dish-name substring and `category` matches an exact category, both case-insensitive. `veg=true` keeps only dishes marked `veg`. An omitted or false `veg` accepts any diet. `limit` defaults to 20 and `offset` to 0, with total counted before pagination. Each dish adds a category derived from its name. Biryani names map to Biryani, dosa and idli names to South Indian, and all others to Mains.
+
+## Implemented login and addresses
+
+- `POST /auth/login` accepts `{"email":"...","password":"..."}` and returns `{"token":"...","user":{"id":"...","name":"...","email":"..."}}`. Invalid credentials return HTTP 401 with `{"error":{"code":"unauthorized","message":"Invalid email or password"}}`.
+- `GET /addresses` accepts the login token in `Authorization: Bearer <token>` and returns `{"addresses":[...]}` for that user. Address fields are `id`, `label`, `line`, `city` and `pincode`. Missing or invalid authorization returns HTTP 401 with `{"error":{"code":"unauthorized","message":"Valid Bearer token required"}}`.
+
+See [security](../security.md#authentication-and-authorization) for the demo token lifecycle.
 
 ## Verification checklist
 

@@ -6,13 +6,15 @@ Target Saturday 26 Dec evening submission; Sunday 27 Dec contingency before 23:5
 
 The API loads 120 restaurants and 3,000 dishes locally, or 24 sample restaurants and 192 dishes if either dataset file is absent. The [read endpoints](contracts/rest-api.md#implemented-read-endpoints) and unknown-ID response passed a local Uvicorn HTTP smoke test. All five pytest tests passed with and without the dataset. The public assignment page did not expose a readable specification, so the read API follows Amit's supplied interface. Deployment verification is pending.
 
+The [menu](contracts/rest-api.md#implemented-read-endpoints), [demo login and owned addresses](contracts/rest-api.md#implemented-login-and-addresses) follow Amit's supplied interface. All 11 API tests passed locally, including menu filters and pagination, login errors and address isolation. Demo tokens live in one API process and reset on restart.
+
 | Item | State |
 |---|---|
 | Workspace | ~/VSCode/Twiggy; path change reported by Muse and current directory directly verified |
 | Dataset | ZIP/extracted files present; 120 restaurants, 3000 dishes, 40 intents; original hashes verified during scaffold |
 | Docs and skills | 17 initially empty files created, now filled with project knowledge |
 | Frontend | Cached official create-next-app 16.5.3 template (TypeScript, App Router, Tailwind, ESLint, src, pnpm); generator reported post-creation error |
-| API | Restaurant read API verified locally |
+| API | Restaurant reads, menu, demo login and owned addresses verified locally |
 | MCP | Minimal Python SDK Streamable HTTP entry point, zero registered tools/auth |
 | Local config | PostgreSQL-only Compose, .env.example, .gitignore |
 | Dependencies/runtime | API runtime verified in the existing venv; other services pending |
