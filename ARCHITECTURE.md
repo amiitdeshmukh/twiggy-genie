@@ -17,7 +17,7 @@ flowchart LR
 
 | Service | Responsibility |
 |---|---|
-| Genie | Demo sign-in, app shell and live cart. Streaming chat and structured results are planned. |
+| Genie | Demo sign-in, streaming chat, structured catalog and tool activity, and live cart. |
 | Agent | Chat SSE, bounded Gemini loop or deterministic fallback, request-scoped MCP client and checkout confirmation |
 | MCP | Exact ten-tool surface, authenticated request context, schema validation, REST forwarding and safe tool errors |
 | REST | Authorization, search/menu, pricing, cart, address, coupons, atomic orders, tracking |
@@ -25,7 +25,7 @@ flowchart LR
 
 The demo shell uses a narrow Next.js rewrite for REST sign-in and the requested direct cart controls. The browser stores the demo bearer and user in local storage. Move cart controls to MCP and update the session before production. The target Genie session retains an expiring bearer server-side through an HttpOnly session cookie. MCP receives it over HTTPS, verifies/handles identity according to the final auth design and forwards it per request. REST validates identity and ownership. External clients connect to the same MCP endpoint. OAuth compatibility is pending; [security](docs/security.md) owns details.
 
-The [agent chat contract](backend/agent/README.md#chat-and-suggestion-chips) accepts conversation history and streams text, tool calls, structured results, errors and completion. The agent sends MCP schemas to Gemini when configured. Fallback uses history to recover search and menu context. Future cards can render tool results directly and route commerce actions through the agent to MCP.
+The [agent chat contract](backend/agent/README.md#chat-and-suggestion-chips) accepts conversation history and streams text, tool calls, structured results, errors and completion. The agent sends MCP schemas to Gemini when configured. Fallback uses history to recover search and menu context. Genie consumes the stream through `/agent/chat`, renders catalog cards from structured tool results, and sends card actions as chat messages through the agent to MCP. Successful cart tool events trigger a fresh cart read.
 
 ## Planned data model
 

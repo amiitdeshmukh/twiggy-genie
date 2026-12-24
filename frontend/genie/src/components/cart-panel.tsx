@@ -4,14 +4,8 @@ import { ChevronUp, Minus, Plus, RefreshCw, ShoppingBag, Tag, Trash2, Truck, X }
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { api, ApiError, type Cart } from "@/lib/api";
+import { api, ApiError, rupees, type Cart } from "@/lib/api";
 
-const currency = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-  currency: "INR",
-  minimumFractionDigits: 0,
-});
-const rupees = (amount: number) => currency.format(amount);
 const freeDelivery = 499;
 const diets: Record<string, { label: string; color: string }> = {
   veg: { label: "Vegetarian", color: "text-green-700" },
@@ -21,24 +15,33 @@ const diets: Record<string, { label: string; color: string }> = {
 
 type CartState = { cart?: Cart; error?: string; notice?: string };
 
-export function CartPanel({ token, onExpired }: { token: string; onExpired: () => void }) {
+export function CartPanel({ token, onExpired, revision }: { token: string; onExpired: () => void; revision: number }) {
   const [state, setState] = useState<CartState>({});
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState("");
   const inFlight = useRef(false);
+  const loadedRevision = useRef<number | null>(null);
   const sheet = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
+    if (busy || loadedRevision.current === revision) return;
     const controller = new AbortController();
     api<Cart>("/cart", { signal: controller.signal }, token)
-      .then((cart) => setState({ cart }))
+      .then((cart) => {
+        if (controller.signal.aborted) return;
+        loadedRevision.current = revision;
+        setState({ cart });
+      })
       .catch((error: Error) => {
         if (controller.signal.aborted) return;
         if (error instanceof ApiError && error.status === 401) onExpired();
-        else setState({ error: error.message });
+        else {
+          loadedRevision.current = revision;
+          setState((previous) => ({ cart: previous.cart, error: error.message }));
+        }
       });
     return () => controller.abort();
-  }, [token, onExpired]);
+  }, [token, onExpired, revision, busy]);
 
   useEffect(() => {
     const desktop = window.matchMedia("(min-width: 64rem)");

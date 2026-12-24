@@ -1,14 +1,14 @@
 # Twiggy Genie web
 
-Run the [commerce API](../../README.md#local-setup) on port 8000, then start Genie from this directory.
+Start the [commerce API and MCP server](../../README.md#local-setup) on ports 8000 and 8001 and the [agent](../../backend/agent/README.md) on port 8002. Start Genie from this directory.
 
 ```sh
 npm install
 npm run dev
 ```
 
-Open http://localhost:3000. Login with either seeded demo account from the sign-in screen. The browser stores the demo session locally. The cart uses a same-origin rewrite to the API for reads, item updates, removals and coupons. Checkout and message sending are pending. Suggestion chips populate the draft.
+Open http://localhost:3000. Login with either seeded demo account from the sign-in screen. The browser stores the demo session locally. The cart uses a same-origin rewrite to the API for reads, item updates, removals and coupons. Type a message or send a suggestion chip directly. Use Enter to send and Shift+Enter for a new line. Restaurant and dish cards send menu and add requests through chat, and completed cart tools refresh the panel. Checkout and tracking UI are handled in a later slice.
 
-[.env.example](.env.example) lists the API and agent URLs. The agent URL is reserved for the chat slice. Restart or rebuild Next.js after changing the endpoints.
+[.env.example](.env.example) lists the API and agent URLs. Set `NEXT_PUBLIC_AGENT_URL` to the agent base URL for the same-origin `/agent/chat` rewrite. The browser sends the demo bearer and up to ten recent messages with each request. Restart or rebuild Next.js after changing the endpoints.
 
 Run `npm run lint` and `npm run build` from this directory before committing.

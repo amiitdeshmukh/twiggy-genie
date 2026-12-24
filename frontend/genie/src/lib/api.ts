@@ -1,3 +1,6 @@
+const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
+export const rupees = (amount: number) => currency.format(amount);
+
 export type Session = {
   token: string;
   user: { id: string; name: string; email: string };

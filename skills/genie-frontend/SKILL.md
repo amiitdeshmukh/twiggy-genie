@@ -15,6 +15,6 @@ Use for the FastAPI agent, Next.js routes, sessions, chat, SSE, cards, cart or t
 
 Agent commands from `backend/agent`: `uv pip install -r requirements.txt`, `.venv/bin/python main.py`, `.venv/bin/python -m unittest discover -s tests -v`.
 
-Commands from frontend/genie: `npm install`, `npm run dev`, `npm run lint`, `npm run build`. Add Playwright journey when implemented; run its documented command then.
+Commands from frontend/genie: `npm install`, `npm run dev`, `npm run lint`, `npm run build`. Use the [browser smoke flow](../../docs/testing-and-evals.md#commands) to check the chat stream, expandable tool activity and card-to-cart path against the fallback agent.
 
 Common mistakes: parsing assistant prose for totals, browser REST commerce calls, exposed keys, duplicated state, unbounded tools, claiming successful order without result. Done when supported normal path and recovery verified, mobile UI checked and docs current.

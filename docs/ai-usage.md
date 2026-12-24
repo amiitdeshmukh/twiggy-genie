@@ -19,6 +19,8 @@ Record assistance, Amit's decisions and actual verification continuously. This i
 
 | 24 Dec | Amit scoped the Genie slice to the design system, demo sign-in, responsive shell and REST-backed cart. Codex implemented the warm DM Sans theme, draft suggestions and cart controls. | Production build and lint passed. Chrome verified sign-in against Neon and cart mutations against an isolated database. See [STATUS](STATUS.md#genie-shell-verification). |
 
+| 24 Dec | Amit scoped the Genie chat slice to streaming text, tool activity and catalog cards, with checkout and tracking UI deferred. Codex added chat-backed card actions and cart refresh. | Chrome verified the live fallback path and connection retry at desktop and mobile sizes. Lint and the webpack production build passed. See [STATUS](STATUS.md#genie-chat-verification). |
+
 Amit must be able to explain service boundaries, auth, pricing, coupons, transactions, prompt injection and streaming, debug a real failure and make a small live change during the 20-minute walkthrough. Review generated changes before authorized commits; record human decisions and reproducible checks. Do not claim AI-assisted implementation or test completion that has not happened.
 
 The 22 December documentation check found 17 non-empty Markdown files, all relative link targets present and all seven original dataset file hashes unchanged.

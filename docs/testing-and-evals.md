@@ -32,4 +32,4 @@ Run the isolated API suite using the [backend API skill](../skills/backend-api/S
 
 Run the [agent tests](../backend/agent/README.md#chat-and-suggestion-chips) with mocked MCP tools. See [STATUS](STATUS.md#genie-agent-verification) for the live check.
 
-Run `npm run lint` and `npm run build` in `frontend/genie`. For the shell smoke, start the production frontend and API, check the login HTML, then verify demo login, draft suggestions and the cart controls at desktop and mobile widths. Use a disposable database for cart mutations. Results are in [STATUS](STATUS.md#genie-shell-verification).
+Run `npm run lint` and `npm run build` in `frontend/genie`. For the chat smoke, start the production frontend, API, MCP and fallback agent. Sign in, send “Find biryani restaurants”, open the tool details, choose View menu, add a dish and check the refreshed cart. Check desktop and mobile layouts, plus the inline connection failure and Retry. Use a disposable database or restore the test cart after mutations. Results are in [STATUS](STATUS.md#genie-chat-verification).
