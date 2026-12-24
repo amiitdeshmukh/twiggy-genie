@@ -1,0 +1,23 @@
+---
+name: backend-api
+description: Develop Twiggy commerce REST, database, dataset seeding and initial evaluation workflows.
+---
+
+# Backend API workflow
+
+Use for REST routes, persistence, rules, seed, migration or commerce/eval tests. Read [STATUS](../../docs/STATUS.md), [REST](../../docs/contracts/rest-api.md), [domain rules](../../docs/domain-rules.md), [edge cases](../../docs/edge-cases.md), [security](../../docs/security.md), [testing](../../docs/testing-and-evals.md).
+
+## Steps
+
+1. Verify official contract for relevant operation and resolve unknowns before implementing.
+2. Inspect actual service and existing patterns. Use routes for HTTP, schemas for interfaces, models for persistence, services for rules when needed. No generic repository layer.
+3. Preserve dataset IDs; validate counts/references, deterministic non-destructive seed. Use actual migrations and synchronous sessions once added.
+4. Enforce authenticated ownership and server totals; define transactional boundaries and safe retry behavior per domain rules.
+5. Exercise normal endpoint, failure and concurrent paths against PostgreSQL. Map relevant intents to actual outcomes.
+6. Update source-of-truth docs, STATUS, AI usage and this workflow if commands change.
+
+## Commands
+
+From backend/api: `uv sync`, `uv run uvicorn app.main:app --reload --port 8000`. Root `docker compose up -d postgres`. Planned after dependencies/config: `uv run alembic upgrade head`, `uv run pytest`, `uv run ruff check .`. Seed/eval commands pending implementation.
+
+Common mistakes: fabricated schema, destructive reseed, float money, trusting request user ID, splitting atomic checkout, unverified dietary assumptions. Done when contract and database-backed outcomes pass relevant tests, pending checks documented, no stale docs.
