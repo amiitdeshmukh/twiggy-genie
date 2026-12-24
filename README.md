@@ -1,83 +1,91 @@
 # Twiggy Genie
 
-Twiggy Genie is Amit Deshmukh's solo India AI Open Round 2 AI Engineer (Build) project. The goal is food ordering from any compatible AI assistant over remote MCP, with a dedicated streaming Genie web application.
+A food-ordering demo for India AI Open Round 2. Genie is a Next.js app with shadcn/ui for demo sign-in, streaming chat, expandable tool calls and results, restaurant and dish cards, a live cart, checkout and order tracking. External assistants use the same MCP tools as the Genie agent.
 
-**Current state (24 Dec 2026):** the commerce REST API includes checkout and tracking. See [STATUS](docs/STATUS.md) for verification and pending integrations.
+[GitHub repository](https://github.com/amiitdeshmukh/twiggy-genie) · [Assignment](https://indiaaiopen.acciojob.com/aiopen/) · [Architecture](ARCHITECTURE.md)
 
-## Competition
-
-- Build window: 21–27 December 2026, deadline 27 December at 23:59 IST.
-- Target submission: 26 December evening IST.
-- Public repository created after 21 December, meaningful commits across build days.
-- Live application available until 31 January 2027.
-- Scoring: 50% project, 50% 20-minute AI walkthrough. Broken mandatory functionality caps the score.
-- Submission requires repository and live links, a three-line description (maximum 600 characters) and the required declaration. Walkthrough invite/completion timing varies across supplied sources; verify current instructions.
-
-[Assignment](https://indiaaiopen.acciojob.com/aiopen/) · [Rules](https://acciojob.com/aiopen/rules)
-
-## Product and architecture
-
-Genie will connect to the same MCP server used by external assistants. MCP calls the Twiggy commerce REST API using the user's bearer token. REST owns business rules and PostgreSQL. See [architecture](ARCHITECTURE.md).
-
-Required journey: login → ask → search → menu → add → coupon → address → confirm order → track. Streaming chat, visible tool calls with arguments/results, structured restaurant/dish cards, live cart, tracking and mobile layout are mandatory. The ten required tools and their REST mappings are listed in the [MCP contract](docs/contracts/mcp-tools.md).
-
-## Repository
-
-| Location | Purpose |
-|---|---|
-| frontend/genie | Next.js App Router, TypeScript, Tailwind, npm |
-| backend/server.py | Single-port REST, MCP and agent entry point |
-| backend/api | FastAPI commerce service |
-| backend/mcp-server | Python MCP SDK remote server |
-| backend/agent | Genie streaming chat, MCP client and Gemini fallback |
-| dataset/twiggy_genie_v1 | Original assignment dataset |
-| docs | Project knowledge and contracts |
-| skills | Three agent workflow playbooks |
-| AGENTS.md | Agent onboarding and routing |
+**Deployment pending.** The ordering journey has been verified locally. Render and Vercel dashboard steps are in the [deployment runbook](docs/deployment.md). See [status](docs/STATUS.md) for verification and submission tasks.
 
 ## Local setup
 
-Requirements: Node.js and npm compatible with the generated package manifest, Python 3.12+, uv and a Neon PostgreSQL database.
+Use Python 3.12, uv, Node.js 20.9+ and npm. From the repository root, copy the environment template and set `DATABASE_URL` in the gitignored `.env` to your development Neon connection string. Leave `GEMINI_API_KEY` blank to use the deterministic agent. Defaults and optional overrides are in [.env.example](.env.example).
 
-Set `DATABASE_URL` to the development Neon connection string in the gitignored root `.env`. Use [.env.example](.env.example) as a template. To run all backend components on one port, follow the [deployment runbook](docs/deployment.md#local-and-environment).
+```sh
+cp .env.example .env
+cd backend
+uv venv --python 3.12
+uv pip install -r requirements.txt
+uv run --no-project --env-file ../.env -- .venv/bin/python server.py
+```
 
-For the standalone workflow, start these commands in separate terminals from the repository root:
+The default backend port is 8000. In a second terminal from the repository root, run:
 
 ```sh
 cd frontend/genie
 npm install
-npm run dev
+NEXT_PUBLIC_API_URL=http://127.0.0.1:8000/api \
+NEXT_PUBLIC_AGENT_URL=http://127.0.0.1:8000/agent npm run dev
 ```
+
+Open [Genie](http://localhost:3000) and sign in with either seeded test account.
+
+| Email | Password |
+|---|---|
+| `demo@twiggy.in` | `demo1234` |
+| `priya@twiggy.in` | `priya1234` |
+
+Try “Find biryani restaurants”, open a menu and add a dish. Apply a coupon, choose a saved address in Checkout, confirm the order and watch tracking advance. The assignment dataset is excluded from Git. See [catalog seeding](docs/deployment.md#seed-the-target-neon-database) for the full 120-restaurant, 3,000-dish catalog and the fallback source order.
+
+## REST and MCP interfaces
+
+The table lists the implemented REST routes, including the mandatory commerce flow, on the unified backend. See the [REST contract](docs/contracts/rest-api.md) for filters, payloads and status codes.
+
+| Operation | REST routes |
+|---|---|
+| Health and login | `GET /api/health`, `POST /api/auth/login` |
+| Catalog | `GET /api/restaurants`, `GET /api/restaurants/{id}`, `GET /api/restaurants/{id}/menu` |
+| Cart | `GET /api/cart`, `DELETE /api/cart`, `POST /api/cart/items`, `PATCH /api/cart/items/{item_id}`, `DELETE /api/cart/items/{item_id}` |
+| Coupon and saved addresses | `POST /api/cart/coupon`, `GET /api/addresses` |
+| Orders and tracking | `POST /api/orders`, `GET /api/orders`, `GET /api/orders/{id}`, `GET /api/orders/{id}/track` |
+
+Health, login and catalog routes are public. Cart, coupon, address and order routes require a Bearer token from demo login. MCP exposes exactly ten tools over Streamable HTTP at `/mcp`:
+
+`search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `update_cart_item`, `remove_from_cart`, `apply_coupon`, `list_addresses`, `place_order`, `track_order`.
+
+Discovery and catalog tools are public. The other tools forward the caller's Bearer token to REST. See the [MCP contract](docs/contracts/mcp-tools.md) for tool arguments and REST mappings.
+
+### Connect Claude Code, Cursor or MCP Inspector
+
+Once the backend is deployed, replace `<be>` with its hostname. For local use, replace `https://<be>` with `http://127.0.0.1:8000`. Use a test account to obtain the response's `token`:
 
 ```sh
-cd backend/api
-uv sync
-uv run --env-file ../../.env uvicorn app.main:app --reload --port 8000
+curl -fsS 'https://<be>/api/auth/login' \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"demo@twiggy.in","password":"demo1234"}'
 ```
 
-```sh
-cd backend/mcp-server
-uv sync
-uv run python -m app.main
+In private client settings, use the following Claude Code `.mcp.json` entry. For Cursor's `mcp.json`, use the same entry and omit `type`.
+
+```json
+{
+  "mcpServers": {
+    "twiggy": {
+      "type": "http",
+      "url": "https://<be>/mcp",
+      "headers": { "Authorization": "Bearer TOKEN_FROM_LOGIN" }
+    }
+  }
+}
 ```
 
-Start the standalone agent per the [agent README](backend/agent/README.md). See the [REST contract](docs/contracts/rest-api.md) for endpoints, the [MCP README](backend/mcp-server/README.md) for Bearer setup, and the [Genie frontend](frontend/genie/README.md) for sign-in, chat, cart and checkout.
+For MCP Inspector, run `npx @modelcontextprotocol/inspector`, select **Streamable HTTP**, enter `https://<be>/mcp` and set the custom header `Authorization: Bearer TOKEN_FROM_LOGIN`. List the tools, run `search_restaurants`, then run `view_cart` to check authentication. Keep issued tokens and token-bearing config out of Git.
 
-## Dataset
+[Claude Code setup](https://code.claude.com/docs/en/mcp) · [Cursor setup](https://cursor.com/guides/coding-agent-mcp) · [Inspector setup](https://github.com/modelcontextprotocol/inspector)
 
-The original v1 dataset contains 120 restaurants across six cities, 3,000 dishes and 40 sample intents. Original IDs must remain intact. Some descriptions contain deliberate prompt injections. Read the [dataset README](dataset/twiggy_genie_v1/README.md), [domain rules](docs/domain-rules.md) and [evaluation plan](docs/testing-and-evals.md). Confirm public redistribution permission before repository publication.
+## Commerce rules
 
-## Knowledge index
+A cart belongs to one user and one restaurant. REST computes prices in paise, with 5% GST on the discounted subtotal and ₹40 delivery unless the subtotal is at least ₹499 or FREEDEL applies. Use one coupon at a time: TWIGGY50 takes 50% off up to ₹100, FREEDEL waives delivery and FIRSTORDER takes ₹75 off a subtotal above ₹299. Each code can be redeemed once per user.
 
-- [Agent instructions](AGENTS.md)
-- [Status](docs/STATUS.md)
-- [REST contract](docs/contracts/rest-api.md)
-- [MCP contract](docs/contracts/mcp-tools.md)
-- [Domain rules](docs/domain-rules.md)
-- [Edge cases](docs/edge-cases.md)
-- [Security](docs/security.md)
-- [Feature flags](docs/feature-flags.md)
-- [Testing and evaluations](docs/testing-and-evals.md)
-- [Deployment](docs/deployment.md)
-- [Decisions](docs/decisions.md)
-- [AI usage](docs/ai-usage.md)
+Checkout requires a nonempty cart, an open restaurant and an owned address. It snapshots the purchase, redeems the coupon and clears the cart in one write. The tracking simulator derives Placed, Confirmed, Preparing, Out for Delivery and Delivered from elapsed time. See the [domain rules](docs/domain-rules.md) for timing and eligibility details.
+
+[Testing and evaluations](docs/testing-and-evals.md) · [Security](docs/security.md) · [AI usage](docs/ai-usage.md)
