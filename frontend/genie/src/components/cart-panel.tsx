@@ -193,12 +193,12 @@ export function CartPanel({ token, onExpired, revision, onCheckout }: {
 
   return (
     <>
-      <aside aria-label="Cart" className="hidden max-h-[calc(100dvh-5.25rem)] self-start overflow-y-auto rounded-2xl border border-border bg-card lg:sticky lg:top-4 lg:block">
+      <aside aria-label="Cart" className="hidden max-h-[calc(100dvh-5.5rem)] self-start overflow-y-auto rounded-xl border border-border bg-card lg:sticky lg:top-[4.5rem] lg:block">
         {panel(false)}
       </aside>
-      <div className="-mx-1 lg:hidden">
+      <div className="sticky bottom-0 bg-white px-4 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden">
         <Button variant={highlightBar ? "default" : "outline"} aria-haspopup="dialog" onClick={() => sheet.current?.showModal()}
-          className={`h-12 w-full justify-between rounded-2xl px-4 font-semibold shadow-none transition-none ${highlightBar ? "bg-[#241611] text-white hover:bg-foreground" : "border-input bg-card text-muted-foreground"}`}>
+          className={`h-12 w-full justify-between rounded-xl px-4 font-bold shadow-[0_4px_16px_rgba(28,25,23,0.25)] transition-none ${highlightBar ? "bg-[#1c1917] text-white hover:bg-black" : "border-input bg-card text-muted-foreground"}`}>
           <span className="tabular-nums">{cart && count ? `${count} ${count === 1 ? "item" : "items"} · ${rupees(cart.totals.total)}` : error ? "Check cart" : cart ? "Cart is empty" : "Loading cart…"}</span>
           <span className="flex items-center gap-1">View cart <ChevronUp /></span>
         </Button>

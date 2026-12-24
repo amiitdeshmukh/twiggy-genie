@@ -2,21 +2,21 @@
 
 @theme inline {
   --font-sans: "DM Sans Variable", Arial, sans-serif;
-  --color-background: #f8f7f4;
-  --color-foreground: #241f1b;
+  --color-background: #ffffff;
+  --color-foreground: #1c1917;
   --color-card: #fff;
-  --color-primary: #bc461c;
+  --color-primary: #c2410c;
   --color-primary-foreground: #fff;
-  --color-muted: #f5f3ef;
-  --color-muted-foreground: #6b635c;
-  --color-accent: #fceee6;
-  --color-accent-foreground: #8f3618;
-  --color-border: #e7e3dd;
-  --color-input: #d8d2ca;
-  --color-ring: #bc461c;
+  --color-muted: #f5f5f4;
+  --color-muted-foreground: #78716c;
+  --color-accent: #fff1e6;
+  --color-accent-foreground: #9a3412;
+  --color-border: #e7e5e4;
+  --color-input: #d6d3d1;
+  --color-ring: #c2410c;
   --color-destructive: #a13224;
-  --color-rating: #19743b;
-  --color-rating-soft: #eaf6ed;
+  --color-rating: #15803d;
+  --color-rating-soft: #dcfce7;
   --color-amber: #995c08;
   --radius-lg: 8px;
   --radius-xl: 10px;
@@ -40,3 +40,7 @@
 }
 
 .cart-sheet::backdrop { background: #251b1666; }
+
+/* Horizontal rails: hidden scrollbar + right fade = scroll affordance. */
+.rail { scrollbar-width: none; -webkit-mask-image: linear-gradient(to right, black calc(100% - 28px), transparent); mask-image: linear-gradient(to right, black calc(100% - 28px), transparent); }
+.rail::-webkit-scrollbar { display: none; }

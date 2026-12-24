@@ -1,14 +1,16 @@
 "use client";
 
 import {
-  ArrowUp, CakeSlice, Clock3, CookingPot, Fish, Flame, IceCreamBowl, IndianRupee, Leaf,
-  RotateCcw, Salad, Sandwich, Soup, Store, Tag, Timer, Utensils, Wheat,
+  ArrowUp, CakeSlice, Clock3, Flame, IndianRupee, Leaf, RotateCcw, Salad, Store, Tag, Timer,
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { RestaurantCard, type Restaurant } from "@/components/food-card";
 import { ToolActivity } from "@/components/tool-activity";
 import { Button } from "@/components/ui/button";
 import { ApiError, orderId, rupees } from "@/lib/api";
 import { cartTools, streamChat, type Message, type Tool } from "@/lib/chat";
+import { cuisinePhotos } from "@/lib/food-images";
+import { callTool } from "@/lib/mcp";
 
 const trackLast = "Track my last order";
 const cravings = [
@@ -21,16 +23,7 @@ const cravings = [
   { text: "Cheap eats", icon: IndianRupee },
 ];
 
-const cuisines = [
-  { name: "Biryani", icon: CookingPot },
-  { name: "North Indian", icon: Wheat },
-  { name: "South Indian", icon: Utensils },
-  { name: "Chinese", icon: Soup },
-  { name: "Street Food", icon: Sandwich },
-  { name: "Healthy", icon: Salad },
-  { name: "Desserts", icon: IceCreamBowl },
-  { name: "Seafood", icon: Fish },
-];
+const cuisines = Object.keys(cuisinePhotos);
 
 type Turn = { message: string; label: string; reply: string; tools: Tool[]; error?: string; retry?: boolean };
 
@@ -45,11 +38,19 @@ export function Chat({ firstName, token, onExpired, onCartChange, onTrack }: {
   const [draft, setDraft] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
   const [busy, setBusy] = useState(false);
+  const [popular, setPopular] = useState<Restaurant[]>([]);
   const request = useRef<AbortController | null>(null);
   const scroll = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
 
   useEffect(() => () => request.current?.abort(), []);
+  useEffect(() => {
+    const controller = new AbortController();
+    callTool<{ restaurants: Restaurant[] }>(token, "search_restaurants", {}, controller.signal)
+      .then((result) => setPopular(result.restaurants.slice(0, 8)))
+      .catch(() => {});
+    return () => controller.abort();
+  }, [token]);
   useLayoutEffect(() => {
     if (follow.current && scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight;
   }, [turns]);
@@ -124,7 +125,7 @@ export function Chat({ firstName, token, onExpired, onCartChange, onTrack }: {
   }
 
   return (
-    <section aria-label="Genie chat" className="flex h-[calc(100dvh-9rem-env(safe-area-inset-bottom))] min-h-80 min-w-0 flex-col rounded-2xl border border-border bg-card lg:h-[calc(100dvh-5.25rem)]">
+    <section aria-label="Genie chat" className="flex h-[calc(100dvh-8.5rem-env(safe-area-inset-bottom))] min-h-80 min-w-0 flex-col bg-background lg:h-[calc(100dvh-4.5rem)] lg:rounded-xl lg:border lg:border-border">
       {turns.length ? (
         <div ref={scroll} className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
           onScroll={(event) => {
@@ -162,46 +163,63 @@ export function Chat({ firstName, token, onExpired, onCartChange, onTrack }: {
           </div>
         </div>
       ) : (
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3 sm:p-4">
-          <div>
-            <h1 className="text-[22px] leading-tight font-bold tracking-tight [overflow-wrap:anywhere]">
-              What are you craving, {firstName}?
-            </h1>
-            <p className="mt-1 text-[13px] text-muted-foreground">Search by dish, cuisine or neighbourhood.</p>
-          </div>
-          <div className="flex items-center gap-2 overflow-x-auto rounded-lg border border-border bg-background px-3 py-2 text-xs whitespace-nowrap text-muted-foreground">
-            <Tag size={14} className="shrink-0 text-primary" aria-hidden />
-            <p className="[&_strong]:text-foreground">
-              <strong>TWIGGY50</strong> 50% off up to ₹100 · <strong>FREEDEL</strong> free delivery · <strong>FIRSTORDER</strong> ₹75 off over ₹299
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <div className="bg-[#1c1917] px-4 py-2.5 text-white">
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12.5px] leading-snug">
+              <Tag size={14} className="shrink-0 text-[#fdba74]" aria-hidden />
+              <span><strong className="font-extrabold">TWIGGY50</strong> 50% off up to ₹100</span>
+              <span aria-hidden className="text-white/40">·</span>
+              <span><strong className="font-extrabold">FREEDEL</strong> free delivery</span>
+              <span aria-hidden className="text-white/40">·</span>
+              <span><strong className="font-extrabold">FIRSTORDER</strong> ₹75 off over ₹299</span>
             </p>
           </div>
-          <section>
-            <h2 className="mb-2 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">Popular cravings</h2>
-            <div className="flex gap-2 overflow-x-auto sm:flex-wrap">
-              {cravings.map(({ text, icon: Icon }) => (
-                <Button key={text} variant="outline" size="sm" className="h-8 rounded-lg bg-card text-[13px] shadow-none has-[>svg]:px-2.5"
-                  onClick={() => void send(text)}>
-                  <Icon className="size-3.5" />{text}
-                </Button>
-              ))}
-            </div>
-          </section>
-          <section>
-            <h2 className="mb-2 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">Browse by cuisine</h2>
-            <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
-              {cuisines.map(({ name, icon: Icon }) => (
-                <Button key={name} variant="outline"
-                  className="h-auto min-h-16 min-w-0 flex-col gap-1 bg-background text-xs whitespace-normal shadow-none has-[>svg]:px-1 sm:flex-row sm:gap-2 sm:text-[13px]"
-                  onClick={() => void send(`Find ${name} restaurants`)}>
-                  <Icon className="size-4 text-muted-foreground" />{name}
-                </Button>
-              ))}
-            </div>
-          </section>
+          <div className="space-y-5 px-4 py-4">
+            <p className="text-[13px] text-muted-foreground">
+              Hi {firstName} — ask Genie, or start with a craving.
+            </p>
+            <section aria-label="Browse by cuisine">
+              <h2 className="mb-2.5 text-[17px] font-bold tracking-tight">What&apos;s on your mind?</h2>
+              <div className="rail -mx-4 flex gap-4 overflow-x-auto px-4 pb-1">
+                {cuisines.map((name) => (
+                  <button key={name} type="button" disabled={busy}
+                    className="flex w-16 shrink-0 flex-col items-center gap-1.5 disabled:opacity-60"
+                    onClick={() => void send(`Find ${name} restaurants`)}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={cuisinePhotos[name]} alt="" loading="lazy"
+                      className="size-16 rounded-full object-cover ring-1 ring-border" />
+                    <span className="min-h-7 text-center text-[12px] leading-tight font-semibold">{name}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+            <section aria-label="Popular cravings">
+              <div className="rail -mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+                {cravings.map(({ text, icon: Icon }) => (
+                  <Button key={text} variant="outline" size="sm"
+                    className="h-8 shrink-0 rounded-full border-border bg-white text-[13px] font-semibold shadow-none has-[>svg]:px-3"
+                    onClick={() => void send(text)}>
+                    <Icon className="size-3.5 text-primary" />{text}
+                  </Button>
+                ))}
+              </div>
+            </section>
+            {popular.length > 0 && (
+              <section aria-label="Popular near you">
+                <h2 className="mb-2.5 text-[17px] font-bold tracking-tight">Popular near you</h2>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  {popular.map((row) => (
+                    <RestaurantCard key={row.id} row={row} busy={busy}
+                      onSend={(message, label) => void send(message, label)} />
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
         </div>
       )}
 
-      <form className="shrink-0 border-t border-border px-3 pt-1 pb-3 sm:px-4" onSubmit={(event) => {
+      <form className="shrink-0 border-t border-border bg-background px-4 pt-2 pb-3" onSubmit={(event) => {
         event.preventDefault();
         const message = draft.trim();
         if (!message || request.current) return;
@@ -210,7 +228,7 @@ export function Chat({ firstName, token, onExpired, onCartChange, onTrack }: {
       }}>
         <Button type="button" size="sm" variant="ghost" className="mb-1 h-7 rounded-lg px-1 text-muted-foreground"
           disabled={busy} onClick={() => onTrack()}><Clock3 className="size-3.5" />{trackLast}</Button>
-        <div className="flex items-end gap-2 rounded-xl border border-input p-1 focus-within:border-ring">
+        <div className="flex items-end gap-2 rounded-full border border-input bg-white py-1 pr-1 pl-3 shadow-[0_2px_12px_rgba(28,25,23,0.08)] focus-within:border-primary">
           <textarea rows={1} maxLength={4000} value={draft} onChange={(event) => setDraft(event.target.value)} aria-label="Message Genie"
             onKeyDown={(event) => {
               if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -218,9 +236,9 @@ export function Chat({ firstName, token, onExpired, onCartChange, onTrack }: {
                 event.currentTarget.form?.requestSubmit();
               }
             }}
-            placeholder="Ask for a craving, cuisine or dish…"
-            className="field-sizing-content max-h-32 min-h-9 min-w-0 flex-1 resize-none px-2 py-2 text-base leading-5 outline-none placeholder:text-muted-foreground sm:text-sm" />
-          <Button type="submit" size="icon" className="rounded-lg" aria-label="Send message" disabled={busy || !draft.trim()}><ArrowUp /></Button>
+            placeholder="Ask Genie anything…"
+            className="field-sizing-content max-h-32 min-h-9 min-w-0 flex-1 resize-none px-2 py-2 text-[15px] leading-5 outline-none placeholder:text-muted-foreground" />
+          <Button type="submit" size="icon" className="size-9 shrink-0 rounded-full bg-primary text-white hover:bg-[#9a3412] disabled:bg-[#c2410c] disabled:opacity-100" aria-label="Send message" disabled={busy || !draft.trim()}><ArrowUp className="size-4.5" /></Button>
         </div>
       </form>
     </section>

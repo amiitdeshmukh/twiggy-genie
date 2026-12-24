@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { LogOut, Plug } from "lucide-react";
+import { ChevronDown, LogOut, MapPin, Plug } from "lucide-react";
 import { useState } from "react";
 import { CartPanel } from "@/components/cart-panel";
 import { Checkout } from "@/components/checkout";
@@ -26,9 +26,17 @@ function Shell({ session, onExpired }: { session: Session; onExpired: () => void
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="h-13 border-b border-border bg-card">
-        <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-2 px-3 sm:px-4">
-          <Wordmark />
+      <header className="sticky top-0 z-20 border-b border-border bg-white">
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <Wordmark />
+            <span className="hidden min-w-0 items-center gap-1 text-[12.5px] min-[560px]:flex">
+              <MapPin size={14} className="shrink-0 text-primary" aria-hidden />
+              <span className="truncate"><strong className="font-bold">Aundh, Pune</strong>
+              <span className="text-muted-foreground"> · Deliver here</span></span>
+              <ChevronDown size={13} className="shrink-0 text-muted-foreground" aria-hidden />
+            </span>
+          </div>
           <div className="flex min-w-0 items-center gap-1 text-[13px] font-medium sm:gap-2">
             <Link href="/connect" className="flex h-8 shrink-0 items-center gap-1 rounded-lg px-1.5 hover:bg-muted">
               <Plug size={14} aria-hidden />Connect
@@ -44,7 +52,7 @@ function Shell({ session, onExpired }: { session: Session; onExpired: () => void
         </div>
       </header>
 
-      <main className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 gap-4 p-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:grid-cols-[minmax(0,1fr)_22rem] lg:pb-4">
+      <main className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-4 lg:p-4">
         <Chat firstName={firstName} token={session.token} onExpired={onExpired}
           onCartChange={refreshCart} onTrack={(id, placed) => {
             if (!checkout) openTracking(id, placed);

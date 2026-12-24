@@ -1,8 +1,7 @@
-import { AlertCircle, Check, ChevronDown, ChevronRight, Clock3, Flame, Leaf, LoaderCircle, MapPin, Plus, Search, ShoppingBag, Star, Tag, Utensils } from "lucide-react";
+import { AlertCircle, Check, ChevronDown, Clock3, LoaderCircle, MapPin, Plus, Search, ShoppingBag, Tag, Utensils } from "lucide-react";
 import { useState } from "react";
-import { DietMark } from "@/components/diet-mark";
+import { DishCard, RestaurantCard, type Dish, type Restaurant } from "@/components/food-card";
 import { Button } from "@/components/ui/button";
-import { rupees } from "@/lib/api";
 import type { Tool } from "@/lib/chat";
 
 const jsonBlock = "mt-1 max-h-48 overflow-auto rounded-lg bg-background p-2 text-[11.5px] whitespace-pre-wrap [overflow-wrap:anywhere]";
@@ -20,21 +19,7 @@ const activities = {
   track_order: ["Tracking order", Clock3],
 } as const;
 
-type Restaurant = {
-  id: string; name: string; city: string; cuisines: string[]; rating: number;
-  delivery_mins: number; price_band: number; has_veg: boolean; veg_only: boolean;
-};
-type Dish = {
-  id: string; name: string; category: string; price: number; rating?: number;
-  veg_type: string; spice_level?: number;
-};
 type Send = (message: string, label: string) => void;
-
-function Rating({ rating }: { rating: number }) {
-  return <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-rating-soft px-1.5 py-0.5 text-xs font-bold text-rating tabular-nums">
-    <Star size={11} className="fill-current" aria-hidden />{rating.toFixed(1)}
-  </span>;
-}
 
 function Catalog({ tool, onSend, busy }: { tool: Tool; onSend: Send; busy: boolean }) {
   const [expanded, setExpanded] = useState(false);
@@ -45,47 +30,12 @@ function Catalog({ tool, onSend, busy }: { tool: Tool; onSend: Send; busy: boole
 
   return (
     <div className="space-y-2">
-      <div className="grid grid-cols-1 gap-2 @min-[36rem]:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 @min-[36rem]:grid-cols-2">
         {restaurants?.slice(0, expanded ? count : 4).map((row) => (
-          <article key={row.id} className="flex flex-col rounded-2xl border border-border bg-card p-3">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="truncate text-[15px] font-bold tracking-tight" title={row.name}>{row.name}</h3>
-              <Rating rating={row.rating} />
-            </div>
-            <p className="mt-0.5 text-[12.5px] text-muted-foreground">{row.cuisines.join(", ")} · {row.city}</p>
-            <div className="my-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-              <span className="inline-flex items-center gap-1 font-semibold"><Clock3 size={13} aria-hidden />{row.delivery_mins} min</span>
-              <span aria-label={`Price band ${row.price_band} of 4`}>{"₹".repeat(row.price_band)}</span>
-              {row.has_veg && <span className="inline-flex items-center gap-1 font-medium text-rating">
-                <Leaf size={12} aria-hidden />{row.veg_only ? "Pure veg" : "Veg options"}
-              </span>}
-            </div>
-            <div className="mt-auto flex items-center justify-between gap-2 border-t border-dashed border-border pt-2">
-              <span className="text-xs font-medium text-primary">TWIGGY50 · 50% off up to ₹100</span>
-              <Button size="sm" variant="ghost" className="h-8 gap-0.5 rounded-lg px-1" disabled={busy}
-                onClick={() => onSend(`Show menu of ${row.name} (${row.id})`, `Show menu of ${row.name}`)}>View menu<ChevronRight className="size-3.5" /></Button>
-            </div>
-          </article>
+          <RestaurantCard key={row.id} row={row} busy={busy} onSend={onSend} />
         ))}
-        {dishes?.slice(0, expanded ? count : 4).map((row) => (
-          <article key={row.id} className="flex flex-col rounded-2xl border border-border bg-card p-3">
-            <div className="flex items-start gap-2">
-              <DietMark type={row.veg_type} />
-              <h3 className="text-[14.5px] font-[650] tracking-tight [overflow-wrap:anywhere]">{row.name}</h3>
-            </div>
-            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-              <span>{row.category}</span>
-              {typeof row.rating === "number" && <Rating rating={row.rating} />}
-              {!!row.spice_level && <span className="inline-flex text-primary" role="img" aria-label={`Spice level ${row.spice_level}`}>
-                {Array.from({ length: row.spice_level }, (_, index) => <Flame size={13} key={index} aria-hidden />)}
-              </span>}
-            </div>
-            <div className="mt-auto flex items-center justify-between gap-2 pt-2">
-              <span className="text-[15px] font-bold tabular-nums">{rupees(row.price)}</span>
-              <Button size="sm" variant="outline" className="h-8 gap-1 rounded-lg bg-card font-bold text-primary shadow-none" disabled={busy}
-                aria-label={`Add ${row.name}`} onClick={() => onSend(`Add dish ${row.id}`, `Add ${row.name}`)}><Plus className="size-3.5" /> ADD</Button>
-            </div>
-          </article>
+        {dishes?.slice(0, expanded ? count : 6).map((row) => (
+          <DishCard key={row.id} row={row} busy={busy} onSend={onSend} />
         ))}
       </div>
       {count > 4 && <Button size="sm" variant="ghost" className="h-8 rounded-lg px-1 text-primary" aria-expanded={expanded}
@@ -107,8 +57,8 @@ export function ToolActivity({ tool, busy, running, onSend }: { tool: Tool; busy
 
   return (
     <div className="space-y-2">
-      <details className="group rounded-xl border border-border bg-muted text-[13px]">
-        <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl px-3 py-2 [&::-webkit-details-marker]:hidden">
+      <details className="group rounded-lg border border-border bg-[#fafaf9] text-[12.5px]">
+        <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg px-2.5 py-1.5 [&::-webkit-details-marker]:hidden">
           <Icon size={14} className="shrink-0 text-muted-foreground" aria-hidden />
           <span className="flex min-w-0 flex-1 items-center gap-2">
             <span className="shrink-0 font-medium">{label}</span>

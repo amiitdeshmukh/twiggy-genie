@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api, type Session } from "@/lib/api";
+import { loginPhoto } from "@/lib/food-images";
 
 export const accounts = [
   { name: "Demo", email: "demo@twiggy.in", password: "demo1234" },
@@ -48,13 +49,21 @@ export function Login({ onLogin }: { onLogin: (session: Session) => void }) {
   }
 
   return (
-    <main className="grid min-h-dvh place-items-center p-4">
-      <div className="grid w-full max-w-sm overflow-hidden rounded-2xl border border-border bg-card md:max-w-3xl md:grid-cols-[1fr_24rem]">
-        <header className="flex flex-col justify-center bg-[#241611] px-5 py-3 text-white md:p-8">
+    <main className="grid min-h-dvh place-items-center bg-white p-4">
+      <div className="grid w-full max-w-sm overflow-hidden rounded-xl border border-border bg-card md:max-w-3xl md:grid-cols-[1fr_24rem]">
+        <header className="relative flex min-h-36 flex-col justify-end overflow-hidden px-5 py-4 text-white md:min-h-0 md:p-8">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={loginPhoto} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-black/10" aria-hidden />
+          <div className="relative">
           <Wordmark />
-          <ul className="mt-6 hidden divide-y divide-white/15 border-y border-white/15 text-[13px] md:block [&>li]:py-3">
-            <li>120 restaurants · 3,000 dishes</li>
-            <li>Order by chat, powered by MCP tools</li>
+          <p className="mt-2 max-w-60 text-[13px] leading-snug font-medium text-white/90">
+            120 restaurants, 3,000 dishes. Order by chat, powered by MCP.
+          </p>
+          </div>
+          <ul className="relative mt-6 hidden divide-y divide-white/15 border-y border-white/15 text-[13px] md:block [&>li]:py-3">
+            <li>Flat offers, no coupon hunting</li>
+            <li>Live cart and order tracking</li>
             <li className="flex flex-wrap gap-x-2 text-xs font-semibold">
               TWIGGY50 · FREEDEL · FIRSTORDER
             </li>
