@@ -65,3 +65,8 @@ Gemini prompt tightened (short replies, search comfort picks for vague or
 emotional asks instead of listing cuisines); fallback does the same
 deterministically. Screenshot-verified local against the live backend, then
 live after deploy.
+
+## Speed, motion, bottom composer (24 Dec late)
+
+- Agent: one `search_restaurants` (limit 5) for picks, `get_menu` only on explicit menu/dish/budget ask, max two tool rounds; MCP tool schemas cached per token (10 min); instant SSE `status` event; history trimmed. Warm first text ~1.7–2.4s typical (was ~3–7.5s with menu rounds); free-tier Gemini variance/503s remain, fallback covers invisibly, including when Gemini dies after tool cards but before text. Note: `thinking_budget`/temperature/max-token params are rejected by gemini-3.5-flash-lite (400) — do not re-add.
+- Genie UI: Ask Genie composer docked at bottom (stack: content / cart bar / composer / bottom nav; desktop bottom of main column, cart rail unchanged), visualViewport height so it rides above the iOS keyboard. Working phrases tied to real tool state rotate ~1.2s until first text. Motion package: sliding nav/filter indicators, home↔thread slide, row/chip stagger, ADD→Added morph, cart bar slide-up + count bump, sheet/dialog entrances, tracking progress + pulsing stage, login entrance, press scale; `prefers-reduced-motion` respected.

@@ -361,7 +361,7 @@ export function Chat({ token, onExpired, onCartChange, onTrack }: {
             }}
             placeholder={examples[example]}
             className="field-sizing-content max-h-24 min-h-8 min-w-0 flex-1 resize-none px-1.5 py-1.5 text-[14.5px] leading-5 outline-none placeholder:text-muted-foreground" />
-          <Button type="submit" size="icon" aria-label="Ask Genie" disabled={busy || !draft.trim()}
+          <Button type="submit" size="icon" aria-label="Send message" disabled={busy || !draft.trim()}
             className="size-8 shrink-0 rounded-lg bg-primary text-white hover:bg-[#9a3412] disabled:bg-primary disabled:opacity-100">
             {busy ? <LoaderCircle className="size-4 motion-safe:animate-spin" /> : <ArrowUp className="size-4" />}
           </Button>
