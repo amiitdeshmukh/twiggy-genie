@@ -1,12 +1,14 @@
 # Project status — 24 December 2026 IST
 
-Target Saturday 26 Dec evening submission; Sunday 27 Dec contingency before 23:59 IST deadline. Mandatory commerce features remain pending.
+Target Saturday 26 Dec evening submission; Sunday 27 Dec contingency before 23:59 IST deadline. Authenticated MCP, Genie and application deployment remain pending.
 
 ## Restaurant read API
 
 The API loads 120 restaurants and 3,000 dishes locally, or 24 sample restaurants and 192 dishes if either dataset file is absent. The [read endpoints](contracts/rest-api.md#implemented-read-endpoints) and unknown-ID response passed a local Uvicorn HTTP smoke test. All five pytest tests passed with and without the dataset. The public assignment page did not expose a readable specification, so the read API follows Amit's supplied interface. Deployment verification is pending.
 
-The [menu](contracts/rest-api.md#implemented-read-endpoints), [demo login and owned addresses](contracts/rest-api.md#implemented-login-and-addresses), and [cart and coupons](contracts/rest-api.md#implemented-cart-and-coupons) follow Amit's supplied interfaces. All 23 API tests passed locally, including cart mutations, coupon rules, user isolation, concurrent adds and SQLite reload with the same cart and token. PostgreSQL and deployed restart verification are pending.
+The [orders and tracking endpoints](contracts/rest-api.md#implemented-orders-and-tracking) follow Amit's supplied interface. All 29 API tests passed with isolated SQLite. A Neon smoke passed login, add, TWIGGY50, checkout, list and tracking. A fresh store load from Neon confirmed the order, an empty cart and a 409 for coupon reuse. Demo order `ORD3A6861014964` was retained. Application deployment and deployed restart verification are pending.
+
+Hosted Neon PostgreSQL is the only runtime database. SQLite is for tests. The planned Genie stack is Gemini Flash via server-side `GEMINI_API_KEY` in a Next.js route handler that calls the same MCP server as external clients. A deterministic fallback agent uses the identical MCP tools. The implementation will use direct calls without LangChain or LangGraph. See [decisions](decisions.md).
 
 | Item | State |
 |---|---|
@@ -14,19 +16,19 @@ The [menu](contracts/rest-api.md#implemented-read-endpoints), [demo login and ow
 | Dataset | ZIP/extracted files present; 120 restaurants, 3000 dishes, 40 intents; original hashes verified during scaffold |
 | Docs and skills | 17 initially empty files created, now filled with project knowledge |
 | Frontend | Cached official create-next-app 16.5.3 template (TypeScript, App Router, Tailwind, ESLint, src, pnpm); generator reported post-creation error |
-| API | Restaurant reads, menu, demo login, owned addresses, cart, coupons and SQLite persistence verified locally |
+| API | Restaurant reads, menu, demo login, owned addresses, cart, coupons, orders and tracking covered by the API suite |
 | MCP | Minimal Python SDK Streamable HTTP entry point, zero registered tools/auth |
-| Local config | PostgreSQL-only Compose, .env.example, .gitignore |
+| Database | Neon checkout and store reload verified using gitignored `.env` |
 | Dependencies/runtime | API runtime verified in the existing venv; other services pending |
 | Git | Local repository and scaffold commits present |
 | Deployment | Pending, no live URLs or evaluator credentials |
-| Features/evals | Cart and coupons implemented. Orders, Genie flow, authenticated MCP and intent evals pending |
+| Features/evals | Genie flow, authenticated MCP and intent evals pending |
 
 ## Blockers and next steps
 
 1. Verify official REST/MCP contracts and auth, pricing, category/description, ETA and tracking unknowns from brief. Confirm dataset redistribution rights.
-2. Formally lock stack with Amit, choose LLM model/provider/budget, confirm GitHub access/name and deployment accounts, evaluator accounts/addresses.
-3. When authorized, create a compliant public repository. Make meaningful daily commits with Amit's authorization.
+2. Confirm model budget, deployment accounts and evaluator accounts/addresses.
+3. Confirm submission repository visibility and dataset redistribution rights with Amit.
 4. Validate deployed health and authenticated MCP connectivity with external client early; OAuth if required.
 5. Implement in vertical slices, then complete evaluation, security, production smoke and walkthrough rehearsal.
 

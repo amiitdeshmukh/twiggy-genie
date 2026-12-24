@@ -18,8 +18,8 @@ Use for REST routes, persistence, rules, seed, migration or commerce/eval tests.
 
 ## Commands
 
-From backend/api: `uv sync`, `uv run uvicorn app.main:app --reload --port 8000`. Root `docker compose up -d postgres`. Planned after dependencies/config: `uv run alembic upgrade head`, `uv run pytest`, `uv run ruff check .`. Seed/eval commands pending implementation.
+From `backend/api`, run `uv sync` and `uv run --env-file ../../.env uvicorn app.main:app --reload --port 8000`. Configure the development Neon `DATABASE_URL` in the root `.env` and keep its value private. See the [deployment runbook](../../docs/deployment.md#local-and-environment) for runtime settings.
 
-The API loads the JSON dataset at import or generates a deterministic sample when a file is missing. See the [REST contract](../../docs/contracts/rest-api.md) for implemented behavior and the [deployment runbook](../../docs/deployment.md#local-and-environment) for SQLite and PostgreSQL settings. Run the API tests from `backend/api` with `.venv/bin/python -m pytest -q` (install `pytest` and `httpx` in the venv). Tests use temporary SQLite files.
+The API loads the JSON dataset at import or generates a deterministic sample when a file is missing. See the [REST contract](../../docs/contracts/rest-api.md) for implemented behavior. Run `.venv/bin/python -m pytest -q` from `backend/api` with `pytest` and `httpx` in the venv. Tests use temporary SQLite files. For a Neon checkout smoke, use a demo account with an empty cart, then reload the store and verify the order through its owned detail route.
 
 Common mistakes: fabricated schema, destructive reseed, float money, trusting request user ID, splitting atomic checkout, unverified dietary assumptions. Done when contract and database-backed outcomes pass relevant tests, pending checks documented, no stale docs.

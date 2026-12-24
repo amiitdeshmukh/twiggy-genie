@@ -46,6 +46,14 @@ All cart endpoints use the same Bearer authentication as addresses. Successful r
 - `GET /cart` reads the cart. `PATCH /cart/items/{item_id}` sets an integer `qty` of at least 0, with 0 removing the line. `DELETE /cart/items/{item_id}` removes a line. Both item mutations return 404 for a missing line. `DELETE /cart` clears the cart.
 - `POST /cart/coupon` accepts `code` and replaces the active coupon. Whitespace and case are normalized. Unknown or ineligible codes and empty carts return 422. Previously redeemed codes return 409. See [pricing and eligibility](../domain-rules.md#cart-and-pricing).
 
+## Implemented orders and tracking
+
+All four endpoints require the same Bearer token as cart and addresses. These shapes follow Amit's supplied checkout contract.
+
+- `POST /orders` accepts `{"address_id":"A001"}` and returns the order with HTTP 201. An order has `id` (an `ORD` prefix followed by a short random ID), `user_id`, `restaurant_id`, `restaurant_name`, `items`, `totals`, `coupon`, `address`, `status`, `placed_at` (Unix epoch seconds) and `eta_mins`. It snapshots cart pricing and the owned address. A missing or foreign address returns 404. An empty cart or closed restaurant returns 422.
+- `GET /orders` returns `{"orders":[...]}` scoped to the caller, newest first. `GET /orders/{id}` returns the caller's order snapshot. Unknown and foreign orders return 404.
+- `GET /orders/{id}/track` returns `order_id`, `status`, `eta_mins`, `placed_at` and `timeline` with reached `{status, at}` entries (epoch seconds). It uses the same ownership check. See [domain rules](../domain-rules.md#addresses-ordering-and-tracking) for tracking and ETA.
+
 ## Verification checklist
 
 For each endpoint transcribe exact required method/path, authentication, parameters/defaults, field names and types, examples, units, pagination if required, success and failure status codes, JSON error shape, and relevant business-rule mapping. Record official source and verification date. Cover these specifics:

@@ -5,11 +5,11 @@ This describes the target architecture; implementation status is tracked in [STA
 ```mermaid
 flowchart LR
     Browser --> Genie[Next.js server]
-    Genie <--> LLM[Model provider]
+    Genie <--> LLM[Gemini Flash]
     Genie --> MCP[Remote Streamable HTTP MCP]
     External[External MCP client] --> MCP
     MCP --> API[FastAPI REST]
-    API --> DB[(PostgreSQL)]
+    API --> DB[(Neon PostgreSQL)]
 ```
 
 ## Boundaries and flows
@@ -19,7 +19,7 @@ flowchart LR
 | Genie | Login/session UI, streaming chat, bounded LLM loop, MCP client, structured cards and live state |
 | MCP | Exact ten-tool surface, authenticated request context, schema validation, REST forwarding and safe tool errors |
 | REST | Authorization, search/menu, pricing, cart, address, coupons, atomic orders, tracking |
-| PostgreSQL | Durable data, constraints and transaction integrity |
+| Neon PostgreSQL | Durable commerce state and atomic checkout writes |
 
 Login through Next server to the API's eventual verified auth endpoint. Genie retains the expiring bearer server-side through an HttpOnly session cookie. MCP receives it over HTTPS, verifies/handles identity according to the final auth design and forwards it per request. REST validates identity and ownership. External clients connect to the same MCP endpoint. Login path and OAuth compatibility are pending; [security](docs/security.md) owns details.
 
@@ -36,11 +36,11 @@ Chat sends conversation context and MCP schemas to the LLM; each tool call is ex
 | coupons, coupon_redemptions | Unique user/coupon pair |
 | orders, order_items | Purchase snapshots, address and final totals, placed_at, retry identifier if supported |
 
-Integer paise; UTC timestamps; synchronous SQLAlchemy and Alembic proposed. Atomic checkout and elapsed-time tracking follow [domain rules](docs/domain-rules.md). No tables/migrations implemented yet.
+The current API uses integer paise, UTC epoch seconds and one persisted JSON state row. Atomic checkout and elapsed-time tracking follow [domain rules](docs/domain-rules.md). SQLAlchemy and Alembic remain proposals for the relational model above.
 
 ## Deployment and trade-offs
 
-Target Vercel Genie, Railway API and MCP, Railway PostgreSQL. Native local processes with Compose database. See [deployment](docs/deployment.md). Three services demonstrate independent MCP integration and enforce a single commerce source; synchronous sessions and direct model loop reduce walkthrough complexity.
+Target Vercel Genie and separate Railway API and MCP services, with hosted Neon PostgreSQL. See [deployment](docs/deployment.md) for the current single-worker API requirement and [decisions](docs/decisions.md) for the planned model and fallback.
 
 | Failure | Target recovery |
 |---|---|

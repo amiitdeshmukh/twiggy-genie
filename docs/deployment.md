@@ -1,16 +1,16 @@
 # Deployment runbook
 
-Target: Vercel Genie, Railway API and MCP as separate services, Railway PostgreSQL (preferred over Neon for fewer accounts). Accounts, service names, URLs, budgets and availability unverified. No deployment authorized/performed. Keep live link operational until 31 Jan 2027.
+Target Vercel Genie, separate Railway API and MCP services, and hosted Neon PostgreSQL. Application deployment is pending. Keep the live link operational until 31 Jan 2027.
 
 ## Local and environment
 
-Root Compose starts PostgreSQL 16 on localhost with volume and healthcheck. Start application processes per [README](../README.md). Dockerfiles for backend deployment are pending. Separate development and production DB. The API uses SQLite at `TWIGGY_DB` (default `twiggy.db` in its working directory), or PostgreSQL when `DATABASE_URL` is set. On deploy, set `DATABASE_URL` to the persistent database and run one API instance with one worker. The API initializes the `kv` table on startup and keeps its state in memory between writes. Remaining environment names below are proposals.
+Start application processes per [README](../README.md). Set `DATABASE_URL` to the appropriate Neon PostgreSQL connection string and use separate development and deployed databases. Run one API instance with one worker because it initializes `kv` on startup and keeps state in memory between writes. SQLite via `TWIGGY_DB` is reserved for isolated API tests. Dockerfiles for backend deployment are pending.
 
 | Service | Planned environment |
 |---|---|
-| API | DATABASE_URL, JWT_SECRET/verification configuration |
+| API | `DATABASE_URL` required, JWT verification settings planned |
 | MCP | COMMERCE_API_URL, auth verification configuration, host/port |
-| Genie | MCP_URL, commerce auth URL, server-side LLM API key/model |
+| Genie | MCP_URL, commerce auth URL, server-side `GEMINI_API_KEY` for Gemini Flash (planned) |
 
 Use actual deployment-assigned ports, managed secrets, HTTPS, explicit origins as needed. Do not use development passwords in production. Pin dependency versions and commit actual lockfiles after installation.
 

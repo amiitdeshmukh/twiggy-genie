@@ -27,7 +27,7 @@ Source-of-truth responsibilities: contracts own interfaces; domain rules own com
 
 ## Commands
 
-Use the service working directories and [README setup](README.md#local-boilerplate-setup). Current boilerplate commands: `pnpm install`, `pnpm dev`, `pnpm lint`, `pnpm build` in Genie; `uv sync` in each Python service; `uv run uvicorn app.main:app --port 8000` in API; `uv run python -m app.main` in MCP. Compose from root starts PostgreSQL only. Future test and migration commands are in the relevant skills; verify tooling exists before running.
+Use the service working directories and [README setup](README.md#local-setup). Run `pnpm install`, `pnpm dev`, `pnpm lint` or `pnpm build` in Genie. Run `uv sync` in each Python service, `uv run --env-file ../../.env uvicorn app.main:app --port 8000` in API, and `uv run python -m app.main` in MCP. Test commands are in the relevant skills.
 
 ## Definition of done and maintenance
 

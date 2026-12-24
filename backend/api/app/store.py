@@ -5,7 +5,7 @@ from contextlib import closing
 from threading import Lock
 
 DATABASE_URL = os.getenv("DATABASE_URL")
-DB_PATH = os.getenv("TWIGGY_DB", "twiggy.db")
+DB_PATH = os.getenv("TWIGGY_DB")
 LOCK = Lock()
 
 
@@ -14,7 +14,9 @@ def connect():
         import psycopg
 
         return psycopg.connect(DATABASE_URL)
-    return sqlite3.connect(DB_PATH)
+    if DB_PATH:
+        return sqlite3.connect(DB_PATH)
+    raise RuntimeError("Set DATABASE_URL for Neon PostgreSQL")
 
 
 def load():
@@ -27,14 +29,17 @@ def load():
 STATE = load()
 
 
-def save(section, key, value):
-    entries = STATE[section].copy()
-    if value is None:
-        entries.pop(key, None)
-    else:
-        entries[key] = value
-    payload = json.dumps({**STATE, section: entries})
+def save(section, key, value, *changes):
+    global STATE
+    state = STATE.copy()
+    for section, key, value in ((section, key, value), *changes):
+        entries = state[section].copy()
+        if value is None:
+            entries.pop(key, None)
+        else:
+            entries[key] = value
+        state[section] = entries
     param = "%s" if DATABASE_URL else "?"
     with closing(connect()) as db, db:
-        db.execute(f"INSERT INTO kv VALUES ('state', {param}) ON CONFLICT (k) DO UPDATE SET v = excluded.v", (payload,))
-    STATE[section] = entries
+        db.execute(f"INSERT INTO kv VALUES ('state', {param}) ON CONFLICT (k) DO UPDATE SET v = excluded.v", (json.dumps(state),))
+    STATE = state

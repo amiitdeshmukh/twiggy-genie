@@ -2,7 +2,7 @@
 
 Twiggy Genie is Amit Deshmukh's solo India AI Open Round 2 AI Engineer (Build) project. The goal is food ordering from any compatible AI assistant over remote MCP, with a dedicated streaming Genie web application.
 
-**Current state (22 Dec 2026):** framework boilerplates and project knowledge only. Commerce, authenticated MCP, Genie UI, evaluator credentials and live URLs are pending. See [STATUS](docs/STATUS.md).
+**Current state (24 Dec 2026):** the commerce REST API includes checkout and tracking. See [STATUS](docs/STATUS.md) for verification and pending integrations.
 
 ## Competition
 
@@ -33,11 +33,11 @@ Required journey: login → ask → search → menu → add → coupon → addre
 | skills | Three agent workflow playbooks |
 | AGENTS.md | Agent onboarding and routing |
 
-## Local boilerplate setup
+## Local setup
 
-Requirements: Node.js and pnpm compatible with the generated package manifest, Python 3.12+ and uv, Docker with Compose for PostgreSQL. Dependencies, lockfiles and runtime are not yet verified.
+Requirements: Node.js and pnpm compatible with the generated package manifest, Python 3.12+, uv and a Neon PostgreSQL database.
 
-From the root, run `docker compose up -d postgres` when Docker is available. Root [.env.example](.env.example) contains development-only PostgreSQL defaults.
+Set `DATABASE_URL` to the development Neon connection string in the gitignored root `.env`. Use [.env.example](.env.example) as a template. See the [deployment runbook](docs/deployment.md#local-and-environment) for database settings.
 
 In separate terminals starting at repository root:
 
@@ -50,7 +50,7 @@ pnpm dev
 ```sh
 cd backend/api
 uv sync
-uv run uvicorn app.main:app --reload --port 8000
+uv run --env-file ../../.env uvicorn app.main:app --reload --port 8000
 ```
 
 ```sh
@@ -59,7 +59,7 @@ uv sync
 uv run python -m app.main
 ```
 
-The current frontend is a generated demo; API declares GET /health with provisional response; the MCP entry point declares Streamable HTTP with zero tools and no authentication. Run MCP locally only. MCP URL/port and authenticated external-client connection instructions will be documented after verification. Test logins are pending seeded account decisions. Deployment is pending authorization and account verification.
+The [REST contract](docs/contracts/rest-api.md) documents implemented endpoints. The current frontend is a generated demo, and the local MCP entry point has zero tools and no authentication. Deployment is pending authorization and account verification.
 
 ## Dataset
 

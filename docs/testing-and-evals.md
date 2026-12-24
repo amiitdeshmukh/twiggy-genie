@@ -27,4 +27,4 @@ Implement a runner (planned evals/run_intents.py) using actual Genie or complete
 
 ## Commands
 
-The [backend API skill](../skills/backend-api/SKILL.md#commands) gives the command for the health, restaurant search and detail, fallback and description tests. When tooling is added, run backend lint, Genie lint and build, and Playwright. Migration and eval commands are pending. Verify live flow via an external MCP client with user auth. Update [edge case references](edge-cases.md) and [STATUS](STATUS.md) after tests.
+Run the isolated API suite using the [backend API skill](../skills/backend-api/SKILL.md#commands). Checkout coverage includes snapshots, ownership, failed writes, concurrent checkout, coupon reuse, store reload and tracking boundaries. The Neon smoke uses TestClient with the root `.env` and reloads the store to check the persisted order. See [STATUS](STATUS.md) for results. External MCP, browser and deployed smoke checks are pending.

@@ -1,20 +1,21 @@
 # Edge cases
 
-Cart cases are covered in [the cart tests](../backend/api/tests/test_cart.py). Other regression names below are proposed. Domain calculations remain in [domain rules](domain-rules.md). Response format remains in contracts.
+Cart and checkout cases are covered in [the API tests](../backend/api/tests/test_cart.py). Domain calculations remain in [domain rules](domain-rules.md). Response format remains in contracts.
 
-| Scenario | Expected behavior | Regression to add |
+| Scenario | Expected behavior | Regression (existing or planned) |
 |---|---|---|
 | Add dish from different restaurant | Reject, existing cart unchanged | test_cart_conflict_and_invalid_items |
 | Unknown restaurant or dish | Safe error, no mutation | test_unknown_ids |
-| Restaurant closed before add/checkout | Reject per verified rule, no order | test_closed_restaurant |
+| Restaurant closed at checkout | Reject, no order | test_failed_checkout_preserves_cart_and_coupon |
 | Invalid/zero quantity | Reject invalid quantities and remove on a zero patch | test_cart_conflict_and_invalid_items, test_add_update_remove_clear |
 | Remove last item | Consistent empty cart and totals | test_add_update_remove_clear |
 | Reuse redeemed coupon | Reject, cart unchanged | test_used_coupon |
 | FIRSTORDER at or below threshold | Reject and explain | test_coupon_eligibility |
 | Coupon invalidated by cart change | Recompute eligibility and totals | test_coupon_eligibility |
-| Failed order transaction | Cart preserved, no partial order/redemption | test_order_rollback |
-| Concurrent/repeated checkout | At most one order per request | test_order_idempotency |
-| Address/order belongs to another user | Reject without data exposure | test_user_isolation |
+| Failed order transaction | Cart preserved, no partial order/redemption | test_failed_checkout_preserves_cart_and_coupon |
+| Concurrent checkout of the same cart | One order, second checkout sees empty cart | test_parallel_checkout_places_one_order |
+| Empty cart or address belongs to another user | Reject, preserve cart | test_order_rejects_empty_cart_and_other_address |
+| Order belongs to another user | Hide it from list, detail and tracking | test_order_access_is_user_scoped |
 | Missing or ambiguous address | Ask for clarification | test_ambiguous_address |
 | “Something nice” or “make it two” without context | Clarify | test_ambiguous_intent |
 | Prawn + shellfish, egg fried rice + egg allergy | Refuse or safe alternative | test_allergen_conflict |
