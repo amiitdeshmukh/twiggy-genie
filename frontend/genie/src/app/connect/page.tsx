@@ -86,7 +86,7 @@ function ClientSetup({ url }: { url: string }) {
 
   return (
     <section>
-      <Step number={3}>Configure your client</Step>
+      <Step number={3}>Configure your client — developer config</Step>
       <div className="mb-2 flex border-b border-border">
         {["Cursor", "Claude Code", "Inspector"].map((name) => (
           <button key={name} aria-pressed={client === name} onClick={() => setClient(name)}

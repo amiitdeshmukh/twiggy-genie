@@ -65,16 +65,9 @@ export function Login({ onLogin }: { onLogin: (session: Session) => void }) {
           <div className="relative">
           <Wordmark />
           <p className="mt-2 max-w-72 text-[13px] leading-snug font-medium text-white/90">
-            120 restaurants, 3,000 dishes. Order by chat, powered by MCP.
+            120 restaurants, 3,000 dishes. Browse, or ask Genie.
           </p>
           </div>
-          <ul className="relative mt-6 hidden divide-y divide-white/15 border-y border-white/15 text-[13px] md:block [&>li]:py-3">
-            <li>Flat offers, no coupon hunting</li>
-            <li>Live cart and order tracking</li>
-            <li className="flex flex-wrap gap-x-2 text-xs font-semibold">
-              TWIGGY50 · FREEDEL · FIRSTORDER
-            </li>
-          </ul>
         </header>
 
         <section className="min-w-0 p-5 md:p-7">

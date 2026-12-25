@@ -16,8 +16,9 @@ export type Session = {
 };
 
 export type Cart = {
+  restaurant_id?: string | null;
   restaurant_name: string | null;
-  items: { id: string; name: string; qty: number; line_total: number; veg_type: string }[];
+  items: { id: string; name: string; price?: number; qty: number; line_total: number; veg_type: string }[];
   coupon: string | null;
   totals: { subtotal: number; discount: number; delivery_fee: number; gst: number; total: number };
 };
@@ -66,4 +67,18 @@ export async function api<T>(path: string, options: ApiOptions = {}, token?: str
     return data;
   };
   return retry ? retrying(once, signal ?? undefined) : once(signal ?? new AbortController().signal);
+}
+
+/* MCP tool errors arrive as "Error executing tool apply_coupon: …" — never
+   show that plumbing to a hungry human. */
+export function humanError(error: unknown, fallback = "Something went wrong. Try again.") {
+  const message = error instanceof Error ? error.message : "";
+  const clean = message.replace(/^Error executing tool \w+: /, "").trim();
+  if (/already used|already redeemed/i.test(clean)) {
+    return "That coupon is already used on this account. Try another code.";
+  }
+  if (/different restaurant|another restaurant/i.test(clean)) {
+    return "Your cart has dishes from another restaurant. Clear it first, then add this.";
+  }
+  return clean || fallback;
 }

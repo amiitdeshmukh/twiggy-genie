@@ -1,0 +1,257 @@
+"use client";
+
+/* Genie is its own screen: chat only. Typing talks to the agent;
+   every tap (ADD, menu, coupon, cart) is a direct MCP call, never a prompt. */
+import { ArrowUp, LoaderCircle, RotateCcw, Sparkles } from "lucide-react";
+import { motion } from "motion/react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { DishActions, Restaurant } from "@/components/food-card";
+import { Reply } from "@/components/reply";
+import { TurnTools } from "@/components/tool-activity";
+import { WorkingPhrases } from "@/components/working-phrases";
+import { Button } from "@/components/ui/button";
+import { ApiError, orderId } from "@/lib/api";
+import { cartTools, streamChat, type Message, type Tool } from "@/lib/chat";
+import { warmBackend } from "@/lib/retry";
+
+type Turn = { message: string; label: string; reply: string; tools: Tool[]; error?: string; retry?: boolean; waking?: boolean };
+type Suggestion = { label: string; run: () => void };
+
+const starters = ["Something sweet", "Spicy biryani", "Veg dinner for 2", "Healthy under ₹250"];
+
+export function Genie({ token, actions, onExpired, onCartChange, onTrack, onOpen, onViewCart, onApplyCoupon }: {
+  token: string; actions: DishActions;
+  onExpired: () => void; onCartChange: () => void;
+  onTrack: (id?: string, placed?: boolean) => void;
+  onOpen: (row: Restaurant) => void;
+  onViewCart: () => void; onApplyCoupon: (code: string) => void;
+}) {
+  const [draft, setDraft] = useState("");
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [busy, setBusy] = useState(false);
+  const request = useRef<AbortController | null>(null);
+  const scroll = useRef<HTMLDivElement>(null);
+  const follow = useRef(true);
+  const turnCount = useRef(0);
+
+  useEffect(() => () => request.current?.abort(), []);
+  useEffect(() => { warmBackend(); }, []);
+  useLayoutEffect(() => {
+    const box = scroll.current;
+    if (!box) return;
+    if (turns.length > turnCount.current) {
+      turnCount.current = turns.length;
+      follow.current = false;
+      box.querySelector(`[data-turn="${turns.length - 1}"]`)?.scrollIntoView({ block: "start" });
+    } else if (follow.current) {
+      box.scrollTop = box.scrollHeight;
+    }
+  }, [turns]);
+
+  function suggestions(turn: Turn): Suggestion[] {
+    const tools = new Set(turn.tools.map((tool) => tool.name));
+    const say = (message: string, label = message): Suggestion =>
+      ({ label, run: () => void send(message, label) });
+    if (tools.has("place_order") || tools.has("track_order")) {
+      return [{ label: "Track my order", run: () => onTrack() }, say("Something sweet")];
+    }
+    if (tools.has("add_to_cart") || tools.has("apply_coupon") || tools.has("view_cart")) {
+      return [
+        { label: "View cart", run: onViewCart },
+        { label: "Apply FREEDEL", run: () => onApplyCoupon("FREEDEL") },
+        say("Something sweet"),
+      ];
+    }
+    if (tools.has("get_menu")) {
+      return [{ label: "View cart", run: onViewCart }, say("Something sweet", "Add something sweet")];
+    }
+    if (tools.has("search_restaurants")) {
+      return [say("Biryani under ₹300"), say("Something sweet"), say("Surprise me")];
+    }
+    return [say("Show comfort picks", "Comfort picks"), say("Something sweet"), say("Spicy biryani")];
+  }
+
+  async function send(message: string, label = message, retry = false) {
+    if (!message || request.current) return;
+    if (/\btrack\b.*\border\b|\border status\b/i.test(message) && !/\bord\w*\d/i.test(message)) {
+      onTrack();
+      return;
+    }
+    const controller = new AbortController();
+    request.current = controller;
+    follow.current = true;
+    setBusy(true);
+    const previous = retry ? turns.slice(0, -1) : turns;
+    const history = previous.filter((turn) => !turn.error).slice(-3).flatMap<Message>((turn) => [
+      { role: "user", content: turn.message },
+      ...(turn.reply ? [{ role: "assistant" as const, content: turn.reply.slice(0, 600) }] : []),
+    ]);
+    let turn: Turn = { message, label, reply: "", tools: [] };
+    const publish = () => setTurns([...previous, turn]);
+    publish();
+    try {
+      for (let attempt = 0; ; attempt++) {
+        try {
+          const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(75_000)]);
+          for await (const event of streamChat(message, history, token, signal)) {
+            switch (event.type) {
+              case "status": break;
+              case "text":
+                turn = { ...turn, reply: turn.reply + event.delta };
+                break;
+              case "tool_call":
+                turn = { ...turn, tools: [...turn.tools, { name: event.name, args: event.args }] };
+                break;
+              case "tool_result": {
+                const index = turn.tools.findIndex((tool) => tool.name === event.name && tool.result === undefined);
+                const tools = [...turn.tools];
+                tools[index < 0 ? tools.length : index] =
+                  { name: event.name, args: tools[index]?.args ?? {}, result: event.result };
+                turn = { ...turn, tools };
+                if (!event.result.error) {
+                  if (cartTools.has(event.name)) onCartChange();
+                  if (event.name === "track_order" || event.name === "place_order") {
+                    const placed = event.name === "place_order";
+                    const id = orderId(placed ? event.result.id : event.result.order_id);
+                    if (id) onTrack(id, placed);
+                  }
+                }
+                break;
+              }
+              case "error":
+                turn = { ...turn, error: event.message };
+                break;
+            }
+            publish();
+          }
+          break;
+        } catch (error) {
+          const unreachable = error instanceof ApiError || error instanceof TypeError;
+          if (attempt === 0 && unreachable && !turn.tools.length && !turn.reply
+            && !controller.signal.aborted
+            && !(error instanceof ApiError && error.status === 401)) {
+            turn = { ...turn, waking: true };
+            publish();
+            warmBackend(true);
+            await new Promise((resolve) => setTimeout(resolve, 1500));
+            continue;
+          }
+          throw error;
+        }
+      }
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      if (error instanceof ApiError && error.status === 401) { onExpired(); return; }
+      const unreachable = error instanceof ApiError || error instanceof TypeError;
+      const canRetry = unreachable && !turn.tools.length && !turn.reply;
+      turn = { ...turn, retry: canRetry, error: canRetry
+        ? "Couldn't connect to Genie. Please try again."
+        : "Genie's reply was interrupted. Check your cart before repeating an action." };
+      if (turn.tools.some((tool) => cartTools.has(tool.name))) onCartChange();
+      publish();
+    } finally {
+      request.current = null;
+      if (!controller.signal.aborted) setBusy(false);
+    }
+  }
+
+  return (
+    <section aria-label="Genie" className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col">
+      <div ref={scroll} className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        onScroll={(event) => {
+          const { scrollTop, scrollHeight, clientHeight } = event.currentTarget;
+          follow.current = scrollHeight - scrollTop - clientHeight < 64;
+        }}>
+        {turns.length === 0 ? (
+          <div className="px-4 pt-14 pb-6 text-center">
+            <span className="mx-auto grid size-12 place-items-center rounded-full bg-accent text-primary">
+              <Sparkles size={22} aria-hidden />
+            </span>
+            <h1 className="mt-4 text-[26px] font-bold tracking-tight">What are you craving?</h1>
+            <p className="mx-auto mt-1.5 max-w-sm text-[14px] text-muted-foreground">
+              Ask in your own words. Genie searches, builds your cart and tracks your order over MCP.
+            </p>
+            <div className="mt-6 flex flex-wrap justify-center gap-2" aria-label="Try asking">
+              {starters.map((text, index) => (
+                <motion.span key={text} initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: index * 0.05, type: "spring", stiffness: 500, damping: 28 }}>
+                  <Button type="button" variant="outline" size="sm" disabled={busy}
+                    className="h-9 rounded-full border-border bg-white px-4 text-[13px] font-semibold shadow-none"
+                    onClick={() => void send(text)}>{text}</Button>
+                </motion.span>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-6 px-4 pt-5 pb-6">
+            {turns.map((turn, index) => {
+              const running = busy && index === turns.length - 1;
+              return (
+                <motion.div key={index} data-turn={index} className="scroll-mt-4 space-y-2"
+                  initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.2, ease: "easeOut" }}>
+                  <p aria-label="You" className="ml-auto w-fit max-w-[88%] rounded-2xl rounded-br-md bg-accent px-3.5 py-2 text-sm whitespace-pre-wrap text-accent-foreground [overflow-wrap:anywhere]">
+                    {turn.label}
+                  </p>
+                  <div className="@container min-w-0 space-y-1">
+                    {running && !turn.reply && !turn.error &&
+                      <WorkingPhrases message={turn.message} tools={turn.tools} waking={turn.waking} />}
+                    {turn.reply && <Reply text={turn.reply} />}
+                    <TurnTools tools={turn.tools} running={running} actions={actions} onOpen={onOpen} />
+                    {turn.error && (
+                      <div className="w-fit rounded-xl bg-accent px-3.5 py-2.5 text-sm text-destructive">
+                        <p role="alert">{turn.error}</p>
+                        {turn.retry && index === turns.length - 1 && (
+                          <Button size="sm" variant="outline" className="mt-2 rounded-full" disabled={busy}
+                            onClick={() => void send(turn.message, turn.label, true)}>
+                            <RotateCcw /> Retry
+                          </Button>
+                        )}
+                      </div>
+                    )}
+                    {index === turns.length - 1 && !busy && !turn.error && (
+                      <div className="flex flex-wrap gap-2 pt-2" aria-label="Suggestions">
+                        {suggestions(turn).map((chip, chipIndex) => (
+                          <motion.span key={chip.label} initial={{ opacity: 0, scale: 0.92 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            transition={{ delay: chipIndex * 0.05, type: "spring", stiffness: 500, damping: 28 }}>
+                            <Button type="button" variant="outline" size="sm"
+                              className="h-9 rounded-full border-border bg-white px-4 text-[13px] font-semibold shadow-none"
+                              onClick={chip.run}>{chip.label}</Button>
+                          </motion.span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+      <form className="shrink-0 px-4 pt-2 pb-3" onSubmit={(event) => {
+        event.preventDefault();
+        const message = draft.trim();
+        if (!message || request.current) return;
+        setDraft("");
+        void send(message);
+      }}>
+        <div className="flex items-center gap-1 rounded-full border border-input bg-white py-1 pr-1 pl-4 shadow-[0_2px_12px_rgba(28,25,23,0.08)] transition-shadow focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
+          <textarea rows={1} maxLength={4000} value={draft} onChange={(event) => setDraft(event.target.value)}
+            aria-label="Ask Genie" placeholder="Ask Genie anything…"
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                event.currentTarget.form?.requestSubmit();
+              }
+            }}
+            className="field-sizing-content max-h-24 min-h-9 min-w-0 flex-1 resize-none py-2 text-[14.5px] leading-5 outline-none placeholder:text-muted-foreground" />
+          <Button type="submit" size="icon" aria-label="Send message" disabled={busy || !draft.trim()}
+            className="size-9 shrink-0 rounded-full bg-primary text-white hover:bg-[#9a3412] disabled:bg-primary disabled:opacity-100">
+            {busy ? <LoaderCircle className="size-4 motion-safe:animate-spin" /> : <ArrowUp className="size-4" />}
+          </Button>
+        </div>
+      </form>
+    </section>
+  );
+}

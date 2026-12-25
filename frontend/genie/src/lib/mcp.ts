@@ -71,7 +71,7 @@ async function callToolOnce<T>(
     if (result.isError) {
       const message = result.content?.[0]?.text ?? "Twiggy couldn’t complete this action.";
       if (message.endsWith("Valid Bearer token required")) throw new ApiError(message, 401);
-      throw new Error(message);
+      throw new Error(message.replace(/^Error executing tool \w+: /, ""));
     }
     if (!result.structuredContent) throw new Error(unavailable);
     return result.structuredContent;

@@ -85,3 +85,34 @@ only when cart known non-empty, agent ask retries once with waking phrases.
 Simulated cold start (502 proxy): waking phrase at 3s, feed self-healed at
 32s, cached reload instant, dead backend errored only at ~80s. Render free
 sleep remains — wake before evaluation still advised, app now self-heals.
+
+## Clean multi-screen restructure + direct MCP taps (25 Dec 10:14)
+
+Amit: ADD went as a chat prompt, tool activity showed raw JSON, UI "too
+clumsy and too filled up" — "Make different screens for different things /
+super clean / Think like steve jobs". Restructure: Home (browse only, one
+Ask-Genie pill, one category row), Menu (own screen), Genie (own chat
+screen/tab, composer + suggestions only there), Cart, Checkout and Orders
+as own screens; bottom nav Home/Genie/Orders/Cart with badge; cart bar only
+on Home/Menu when items exist; Connect quiet in header. Removed: offer
+strip, craving+filter chip duplication, dashed ticket clutter, cart sheet,
+checkout/tracking dialogs, composer-on-every-screen.
+Architecture point for walkthrough: **UI taps = direct MCP calls, agent only
+for chat.** ADD/stepper/remove, coupon, checkout `place_order`, menu
+`get_menu`, feed `search_restaurants`, cart `view_cart`, tracking
+`track_order` all call the same MCP server from the frontend — no REST
+bypass, no LLM prompt, no thread message or composer spinner for taps.
+Optimistic stepper + toast ("Added Prawn Curry") in ~20ms; cart mutations
+serialized so rapid +/- taps cannot race. Tool activity is one subtle line
+per turn ("Searched Biryani · 5 places · via MCP") expanding to human
+key-value rows with the tool name as a small mono label; DOM checked free of
+`"restaurant_id"`, `Arguments`, `{}`, snake_case field names. ADD/stepper:
+solid white pill, green bold, shadow, fully opaque over seafood photos.
+Verified 390x844 + 1440 screenshots of every screen (login, home, menu,
+menu+added, cart, coupon error, checkout, Genie empty/thread/tool details,
+orders, desktop home/genie/cart), live-backend e2e browse -> menu -> add ->
+qty +/- -> cart -> coupon tap (already-used human error) -> checkout ->
+Genie "orderbiryani" -> orders. Coupon state after verification: demo only
+FIRSTORDER left (TWIGGY50 + FREEDEL consumed earlier); Priya TWIGGY50 +
+FIRSTORDER left — reset redemptions or add a fresh evaluator login before
+submitting.

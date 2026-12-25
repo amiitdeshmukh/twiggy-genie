@@ -4,7 +4,6 @@ import { LoaderCircle, MapPin } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { OrderDialog } from "@/components/ui/order-dialog";
 import { api, ApiError, rupees, type Order, type Tracking } from "@/lib/api";
 import { callTool } from "@/lib/mcp";
 
@@ -17,8 +16,8 @@ const stages = [
 ] as const;
 const time = new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit" });
 
-export function OrderTracking({ id, placed, token, onExpired, onClose }: {
-  id?: string; placed?: boolean; token: string; onExpired: () => void; onClose: () => void;
+export function OrdersScreen({ id, placed, token, onExpired, onBrowse }: {
+  id?: string; placed?: boolean; token: string; onExpired: () => void; onBrowse: () => void;
 }) {
   const [order, setOrder] = useState<Order | null>();
   const [tracking, setTracking] = useState<Tracking>();
@@ -70,9 +69,12 @@ export function OrderTracking({ id, placed, token, onExpired, onClose }: {
   const eta = tracking?.eta_mins ?? order?.eta_mins ?? 0;
 
   return (
-    <OrderDialog title={order && tracking ? stages[current]?.[1] ?? "Track your order" : placed ? "Order placed" : "Track your order"}
-      description={order ? `Order #${order.id}` : id ? `Order #${id}` : "Your most recent order"} onClose={onClose}>
-      <div className="min-h-0 space-y-3 overflow-y-auto overscroll-contain p-4 text-[13px] [overflow-wrap:anywhere]">
+    <div className="mx-auto w-full max-w-2xl px-4 pt-5 pb-6">
+      <h1 className="text-[26px] font-bold tracking-tight">Orders</h1>
+      <p className="mt-1 text-[13.5px] text-muted-foreground">
+        {placed ? "Order placed — here's your live status." : "Your most recent order, live."}
+      </p>
+      <div className="mt-5 space-y-4 text-[14px] [overflow-wrap:anywhere]">
         {loadError ? (
           <div className="space-y-2">
             <p role="alert" className="text-destructive">{loadError}</p>
@@ -87,7 +89,8 @@ export function OrderTracking({ id, placed, token, onExpired, onClose }: {
         ) : (
           <>
             <div role="status">
-              <p className="font-semibold">{order.restaurant_name}</p>
+              <p className="text-[16px] font-bold">{order.restaurant_name}</p>
+              <p className="text-[12.5px] text-muted-foreground">Order #{order.id}</p>
               <p className="text-muted-foreground">
                 {!tracking ? "Checking delivery status…" : delivered ? "Delivery complete" : eta > 0 ? `Arriving in ~${eta} min` : "Awaiting delivery update"}
               </p>
@@ -139,9 +142,11 @@ export function OrderTracking({ id, placed, token, onExpired, onClose }: {
           </>
         )}
       </div>
-      <footer className="shrink-0 border-t border-border bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <Button className="h-10 w-full font-semibold" onClick={onClose}>Back to Genie</Button>
-      </footer>
-    </OrderDialog>
+      {order === null && !loadError && (
+        <Button className="mt-5 h-11 rounded-full px-6 font-semibold" onClick={onBrowse}>
+          Browse restaurants
+        </Button>
+      )}
+    </div>
   );
 }

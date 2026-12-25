@@ -12,7 +12,9 @@ function clean(text: string) {
   if ((out.match(/\*\*/g) ?? []).length % 2 === 1) {
     out = out.replace(/\*\*(?=[^*]*$)/, "");
   }
-  return out.replace(/\n\*\s*$/, "\n").trim();
+  // No emoji in Genie replies, even if the model adds a star.
+  out = out.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\uFE0F]/gu, "");
+  return out.replace(/\s{2,}/g, " ").replace(/\n\*\s*$/, "\n").trim();
 }
 
 export function Reply({ text }: { text: string }) {
