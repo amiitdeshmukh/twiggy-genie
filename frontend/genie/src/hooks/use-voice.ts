@@ -38,14 +38,19 @@ export function useVoice(onTranscript: (text: string) => void) {
     };
   }, []);
 
+  const stopListening = useCallback(() => {
+    recRef.current?.stop();
+    setListening(false);
+  }, []);
+
   const toggleListening = useCallback(() => {
     if (listening) {
-      recRef.current?.stop();
-      setListening(false);
+      stopListening();
       return;
     }
     const Ctor = getRecognitionCtor();
     if (!Ctor) return;
+    if (typeof window !== "undefined") window.speechSynthesis?.cancel();
     const rec = new Ctor();
     rec.lang = "en-IN";
     rec.continuous = true;
@@ -68,18 +73,20 @@ export function useVoice(onTranscript: (text: string) => void) {
 
   const speak = useCallback((text: string) => {
     if (!speakReplies || typeof window === "undefined" || !window.speechSynthesis) return;
+    stopListening();
     const clean = text.replace(/[*_`#]/g, "").trim();
     if (!clean) return;
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(clean);
     utterance.lang = "en-IN";
     window.speechSynthesis.speak(utterance);
-  }, [speakReplies]);
+  }, [speakReplies, stopListening]);
 
   return {
     supported,
     listening,
     speakReplies,
+    stopListening,
     toggleListening,
     toggleSpeak: () => setSpeakReplies((on) => {
       if (on && typeof window !== "undefined") window.speechSynthesis?.cancel();

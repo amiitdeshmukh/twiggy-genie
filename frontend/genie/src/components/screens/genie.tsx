@@ -268,6 +268,7 @@ export function Genie({ ref, token, city, prompts, actions, onExpired, onCartCha
       </div>
       <form className="shrink-0 px-4 pt-2 pb-3" onSubmit={(event) => {
         event.preventDefault();
+        voice.stopListening();
         const message = draft.trim();
         if (!message || request.current) return;
         setDraft("");
