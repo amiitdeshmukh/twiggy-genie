@@ -21,6 +21,10 @@ The implementation follows Amit's supplied tool list and the checked-in [REST co
 
 Checkout confirmation is described in the tool instructions. Official confirmation transport, idempotency and OAuth discovery requirements remain pending. See [local client setup](../../backend/mcp-server/README.md).
 
+## Tool annotations
+
+Every tool declares a title, `openWorldHint: false` (the catalog and accounts are a closed system) and explicit read/write hints. Read-only: `search_restaurants`, `get_menu`, `view_cart`, `list_addresses`, `track_order`. Destructive (clients should confirm): `update_cart_item`, `remove_from_cart`, `place_order`. `add_to_cart` and `apply_coupon` are additive writes.
+
 ## Verification checklist
 
 - Read official brief and transcribe exact tool names, argument names/types/required fields, examples, output structures and error expectations.

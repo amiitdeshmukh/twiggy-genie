@@ -6,6 +6,7 @@ from typing import Annotated, Any, Literal
 import httpx
 from mcp.server.fastmcp import Context, FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
+from mcp.types import ToolAnnotations
 from pydantic import Field
 
 API_URL = os.getenv("TWIGGY_API_URL", "http://127.0.0.1:8000")
@@ -25,6 +26,12 @@ mcp = FastMCP(
     "Twiggy Genie", port=int(os.getenv("PORT", "8001")),
     streamable_http_path="/mcp", stateless_http=True, json_response=True,
 )
+
+
+def hints(title, *, read_only=False, destructive=False):
+    """Client hints: read-only tools run freely; destructive ones deserve a confirmation."""
+    return ToolAnnotations(title=title, readOnlyHint=read_only, destructiveHint=destructive,
+                           openWorldHint=False)  # Twiggy's catalog and accounts are a closed system.
 
 
 async def api(method, path, ctx: Context, *, auth_required=True, params=None, body=None):
@@ -66,7 +73,7 @@ def project_results(data, key, fields):
     return {**data, key: [{field: row[field] for field in fields if field in row} for row in data[key]]}
 
 
-@mcp.tool()
+@mcp.tool(annotations=hints("Search restaurants", read_only=True))
 async def search_restaurants(
     ctx: Context, q: str = "", cuisine: str = "", veg: bool | None = None,
     rating: Annotated[float, Field(ge=0, le=5)] = 0,
@@ -97,7 +104,7 @@ async def search_restaurants(
     return project_results(data, "restaurants", RESTAURANT_FIELDS)
 
 
-@mcp.tool()
+@mcp.tool(annotations=hints("View menu", read_only=True))
 async def get_menu(ctx: Context, restaurant_id: PathId, q: str = "", category: str = "",
                    veg: bool = False, limit: Limit = 20) -> dict[str, Any]:
     """Find dishes at a restaurant before adding to the cart. No login required.
@@ -114,7 +121,7 @@ async def get_menu(ctx: Context, restaurant_id: PathId, q: str = "", category: s
     return project_results(data, "dishes", DISH_FIELDS)
 
 
-@mcp.tool()
+@mcp.tool(annotations=hints("Add to cart"))
 async def add_to_cart(
     ctx: Context, dish_id: str, qty: Annotated[int, Field(ge=1)] = 1,
     idempotency_key: Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{1,64}$")] | None = None,
@@ -134,7 +141,7 @@ async def add_to_cart(
     return await api("POST", "/cart/items", ctx, body=body)
 
 
-@mcp.tool()
+@mcp.tool(annotations=hints("View cart", read_only=True))
 async def view_cart(ctx: Context) -> dict[str, Any]:
     """Read the signed-in user's cart before changing it or quoting a total.
 
@@ -145,7 +152,7 @@ async def view_cart(ctx: Context) -> dict[str, Any]:
     return await api("GET", "/cart", ctx)
 
 
-@mcp.tool()
+@mcp.tool(annotations=hints("Change quantity", destructive=True))
 async def update_cart_item(ctx: Context, item_id: PathId, qty: Annotated[int, Field(ge=0)]) -> dict[str, Any]:
     """Set the quantity of an existing line in the signed-in user's cart.
 
@@ -156,7 +163,7 @@ async def update_cart_item(ctx: Context, item_id: PathId, qty: Annotated[int, Fi
     return await api("PATCH", f"/cart/items/{item_id}", ctx, body={"qty": qty})
 
 
-@mcp.tool()
+@mcp.tool(annotations=hints("Remove from cart", destructive=True))
 async def remove_from_cart(ctx: Context, item_id: PathId) -> dict[str, Any]:
     """Remove one entire line from the signed-in user's cart.
 
@@ -166,7 +173,7 @@ async def remove_from_cart(ctx: Context, item_id: PathId) -> dict[str, Any]:
     return await api("DELETE", f"/cart/items/{item_id}", ctx)
 
 
-@mcp.tool()
+@mcp.tool(annotations=hints("Apply coupon"))
 async def apply_coupon(ctx: Context, code: str) -> dict[str, Any]:
     """Apply code to a nonempty cart for the signed-in user.
 
@@ -178,7 +185,7 @@ async def apply_coupon(ctx: Context, code: str) -> dict[str, Any]:
     return await api("POST", "/cart/coupon", ctx, body={"code": code})
 
 
-@mcp.tool()
+@mcp.tool(annotations=hints("Saved addresses", read_only=True))
 async def list_addresses(ctx: Context) -> dict[str, Any]:
     """List the signed-in user's saved delivery addresses before checkout.
 
@@ -188,7 +195,7 @@ async def list_addresses(ctx: Context) -> dict[str, Any]:
     return await api("GET", "/addresses", ctx)
 
 
-@mcp.tool()
+@mcp.tool(annotations=hints("Place order", destructive=True))
 async def place_order(ctx: Context, address_id: str) -> dict[str, Any]:
     """Place an order after the user confirms the current cart and delivery address.
 
@@ -199,7 +206,7 @@ async def place_order(ctx: Context, address_id: str) -> dict[str, Any]:
     return await api("POST", "/orders", ctx, body={"address_id": address_id})
 
 
-@mcp.tool()
+@mcp.tool(annotations=hints("Track order", read_only=True))
 async def track_order(ctx: Context, order_id: PathId) -> dict[str, Any]:
     """Check progress after checkout or when the user asks for an update.
 

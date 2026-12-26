@@ -50,6 +50,14 @@ async def test_registry():
             "q", "cuisine", "veg", "rating", "max_delivery_mins", "sort", "limit",
         }
         assert all(tool.outputSchema["type"] == "object" for tool in tools)
+        hints = {tool.name: tool.annotations for tool in tools}
+        assert all(h.title and h.openWorldHint is False for h in hints.values())
+        assert {name for name, h in hints.items() if h.readOnlyHint} == {
+            "search_restaurants", "get_menu", "view_cart", "list_addresses", "track_order",
+        }
+        assert {name for name, h in hints.items() if h.destructiveHint} == {
+            "update_cart_item", "remove_from_cart", "place_order",
+        }
 
 
 @pytest.mark.anyio
