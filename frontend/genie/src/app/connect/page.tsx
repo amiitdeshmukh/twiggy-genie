@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, Check, ChevronRight, Copy, ExternalLink } from "lucide-react";
+import { GenieGlyph } from "@/components/genie-glyph";
 import { Login, Wordmark } from "@/components/login";
 import { Button } from "@/components/ui/button";
 import { saveSession, useSession } from "@/lib/session";
@@ -49,13 +50,13 @@ const apps: App[] = [
   },
   {
     name: "Claude Code",
-    hint: "Paste one command",
+    hint: "Terminal command",
     command: (token) => `claude mcp add --transport http twiggy ${url} --header "Authorization: Bearer ${token}"`,
     steps: ["Copy the command.", "Paste it in your terminal and press Enter.", "Start Claude with: claude"],
   },
   {
     name: "Codex",
-    hint: "Paste two commands",
+    hint: "Terminal commands",
     command: (token) => `export TWIGGY_TOKEN=${token}\ncodex mcp add twiggy --url ${url} --bearer-token-env-var TWIGGY_TOKEN`,
     steps: ["Copy the commands.", "Paste them in your terminal and press Enter.",
       "Start Codex in the same window with: codex"],
@@ -182,8 +183,15 @@ export default function Connect() {
       {step === 0 && (
         <section className="mt-8">
           <h1 className="text-title font-extrabold tracking-tight">Order food from your AI app</h1>
-          <p className="mt-2 text-muted-foreground">Which app do you use?</p>
-          <ul className="mt-5 space-y-3">
+          <p className="mt-2 text-muted-foreground">
+            Claude and ChatGPT can&apos;t connect yet. Just want to order?
+          </p>
+          <Link href="/" className="mt-3 flex h-12 items-center justify-center gap-2 rounded-xl bg-primary font-extrabold text-primary-foreground">
+            <GenieGlyph size={20} />Ask Genie in the app
+          </Link>
+          <h2 className="mt-8 text-name font-bold">For developers</h2>
+          <p className="mt-1 text-meta text-muted-foreground">Connect a coding tool you already use.</p>
+          <ul className="mt-4 space-y-3">
             {apps.map((choice) => (
               <li key={choice.name}>
                 <button type="button" onClick={() => { setApp(choice); go(1); }}
@@ -200,7 +208,6 @@ export default function Connect() {
               </li>
             ))}
           </ul>
-          <p className="mt-4 text-meta text-muted-foreground">Claude and ChatGPT on the web can&apos;t connect yet.</p>
         </section>
       )}
 
