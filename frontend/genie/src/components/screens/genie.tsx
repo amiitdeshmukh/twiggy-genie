@@ -31,6 +31,7 @@ export function Genie({ ref, userId, token, city, prompts, actions, onExpired, o
 }) {
   const storageKey = `twiggy-chat:${userId}`;
   const [draft, setDraft] = useState("");
+  const [activeOrderId, setActiveOrderId] = useState<string | null>(null);
   const [turns, setTurns] = useState<Turn[]>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
@@ -48,6 +49,18 @@ export function Genie({ ref, userId, token, city, prompts, actions, onExpired, o
     setDraft(transcript);
   });
   const lastSpoken = useRef<number>(turns.length);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    api<{ orders: { id: string; status: string }[] }>("/orders", { signal: controller.signal }, token)
+      .then(({ orders }) => {
+        if (controller.signal.aborted) return;
+        const latest = orders[0];
+        setActiveOrderId(latest && latest.status !== "DELIVERED" && latest.status !== "CANCELLED" ? latest.id : null);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [token, turns.length]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -216,6 +229,11 @@ export function Genie({ ref, userId, token, city, prompts, actions, onExpired, o
 
   return (
     <section aria-label="Genie" className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col">
+      {activeOrderId && (
+        <div className="shrink-0 px-4 pt-2">
+          <LiveOrderCard orderId={activeOrderId} token={token} onOpen={() => onTrack(activeOrderId)} />
+        </div>
+      )}
       <div ref={scroll} className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
         onScroll={(event) => {
           const { scrollTop, scrollHeight, clientHeight } = event.currentTarget;
