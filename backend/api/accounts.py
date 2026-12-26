@@ -1,9 +1,10 @@
-"""Account routes: login, auth dependency and saved addresses."""
-from fastapi import APIRouter, Request
+"""Account routes: login, auth dependency, saved addresses and connected OAuth apps."""
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 
+from core.errors import NotFoundError
 from schemas.auth import LoginRequest, LoginResponse
-from services import auth_service
+from services import auth_service, oauth_service
 
 router = APIRouter()
 
@@ -21,3 +22,15 @@ def login(credentials: LoginRequest):
 def addresses(request: Request):
     user_id = current_user(request)
     return JSONResponse({"addresses": auth_service.list_addresses(user_id)}, headers={"X-Twiggy-User": user_id})
+
+
+@router.get("/auth/connections")
+def list_connections(user_id: str = Depends(current_user)):
+    return {"connections": oauth_service.list_connected_apps(user_id)}
+
+
+@router.delete("/auth/connections/{client_id}")
+def revoke_connection(client_id: str, user_id: str = Depends(current_user)):
+    if not oauth_service.revoke_connected_app(user_id, client_id):
+        raise NotFoundError("Connected app not found")
+    return {"revoked": True, "client_id": client_id}

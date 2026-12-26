@@ -4,15 +4,17 @@ from contextlib import AsyncExitStack
 from typing import Annotated, Any, Literal
 
 import httpx
+from mcp.server.auth.settings import AuthSettings, ClientRegistrationOptions, RevocationOptions
 from mcp.server.fastmcp import Context, FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
 from mcp.types import ToolAnnotations
-from pydantic import Field
+from pydantic import AnyHttpUrl, Field
 
-from core.config import MCP_API_TIMEOUT_SECONDS
+from core.config import MCP_API_TIMEOUT_SECONDS, OAUTH_SCOPES, public_base_url
+from services.oauth_service import oauth_provider
 
 API_URL = os.getenv("TWIGGY_API_URL", "http://127.0.0.1:8000")
-AUTH_HELP = "Connect with Authorization: Bearer <token from POST /auth/login>"
+AUTH_HELP = "Connect with OAuth 2.1 or Authorization: Bearer <token from POST /auth/login>"
 RESTAURANT_FIELDS = (
     "id", "name", "city", "cuisines", "rating", "delivery_mins",
     "price_band", "is_open", "has_veg", "veg_only",
@@ -24,9 +26,31 @@ DISH_FIELDS = (
 PathId = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]+$")]
 Limit = Annotated[int, Field(ge=1, le=50)]
 
+
+def build_auth_settings(base_url: str | None = None) -> AuthSettings:
+    issuer = (base_url or public_base_url()).rstrip("/")
+    return AuthSettings(
+        issuer_url=AnyHttpUrl(issuer),
+        resource_server_url=AnyHttpUrl(f"{issuer}/mcp"),
+        validate_token_resource=False,  # Bearer login tokens remain valid alongside OAuth tokens.
+        required_scopes=list(OAUTH_SCOPES),
+        client_registration_options=ClientRegistrationOptions(
+            enabled=True,
+            valid_scopes=list(OAUTH_SCOPES),
+            default_scopes=list(OAUTH_SCOPES),
+        ),
+        revocation_options=RevocationOptions(enabled=True),
+    )
+
+
 mcp = FastMCP(
-    "Twiggy Genie", port=int(os.getenv("PORT", "8001")),
-    streamable_http_path="/mcp", stateless_http=True, json_response=True,
+    "Twiggy Genie",
+    port=int(os.getenv("PORT", "8001")),
+    streamable_http_path="/mcp",
+    stateless_http=True,
+    json_response=True,
+    auth=build_auth_settings(),
+    auth_server_provider=oauth_provider,
 )
 
 

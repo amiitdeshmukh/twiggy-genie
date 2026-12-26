@@ -1,18 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { ArrowLeft, ArrowRight, Check, ChevronRight, Copy, ExternalLink } from "lucide-react";
-import { GenieGlyph } from "@/components/food/genie-glyph";
-import { Login, Wordmark } from "@/components/screens/login";
+import { useCallback, useEffect, useState } from "react";
+import { ArrowLeft, ArrowRight, Check, ChevronRight, Copy, ExternalLink, Trash2 } from "lucide-react";
+import { Wordmark } from "@/components/screens/login";
 import { Button } from "@/components/ui/button";
-import { saveSession, useSession } from "@/lib/session";
+import { api } from "@/lib/api";
+import { useSession } from "@/lib/session";
 
-const url = process.env.NEXT_PUBLIC_MCP_URL || "http://127.0.0.1:8000/mcp";
-const tools = [
-  "search_restaurants", "get_menu", "add_to_cart", "view_cart", "update_cart_item",
-  "remove_from_cart", "apply_coupon", "list_addresses", "place_order", "track_order",
-];
+const serverUrl = process.env.NEXT_PUBLIC_MCP_URL || "http://127.0.0.1:8000/mcp";
 const prompts = [
   "Find a veg biryani under ₹400",
   "Add the best rated one to my cart",
@@ -20,48 +16,51 @@ const prompts = [
   "Order it to my home address, then track it",
 ];
 
-type App = {
+type ClientApp = {
   name: string;
   hint: string;
   steps: string[];
-  // One-click apps get a link; terminal apps get a command to paste.
-  link?: (token: string) => string;
-  command?: (token: string) => string;
+  installLink?: string;
 };
 
-const auth = (token: string) => ({ Authorization: `Bearer ${token}` });
-
-const apps: App[] = [
+const clients: ClientApp[] = [
+  {
+    name: "ChatGPT",
+    hint: "Paste link · sign in · Approve",
+    steps: [
+      "Open ChatGPT → Settings → Apps & Connectors → Add custom server.",
+      "Name it Twiggy Genie, paste the link below, and leave sign-in as OAuth.",
+      "Tick the confirmation box, tap Create, then sign in to Twiggy and tap Approve.",
+    ],
+  },
+  {
+    name: "Claude",
+    hint: "Paste link · sign in · Approve",
+    steps: [
+      "Open Claude → Settings → Connectors → Add custom connector.",
+      "Paste the link below and tap Continue.",
+      "Sign in to Twiggy when asked and tap Approve.",
+    ],
+  },
   {
     name: "Cursor",
-    hint: "One click",
-    link: (token) => "cursor://anysphere.cursor-deeplink/mcp/install?name=twiggy&config="
-      + encodeURIComponent(btoa(JSON.stringify({ url, headers: auth(token) }))),
-    steps: ["Press the button on the computer that has Cursor.", "Cursor asks to add Twiggy. Press Install.",
-      "Open a new chat in Cursor."],
-  },
-  {
-    name: "VS Code",
-    hint: "One click",
-    link: (token) => "vscode:mcp/install?"
-      + encodeURIComponent(JSON.stringify({ name: "twiggy", type: "http", url, headers: auth(token) })),
-    steps: ["Press the button on the computer that has VS Code.", "VS Code shows Twiggy. Press Install.",
-      "Open Copilot Chat and choose Agent."],
-  },
-  {
-    name: "Claude Code",
-    hint: "Terminal command",
-    command: (token) => `claude mcp add --transport http twiggy ${url} --header "Authorization: Bearer ${token}"`,
-    steps: ["Copy the command.", "Paste it in your terminal and press Enter.", "Start Claude with: claude"],
-  },
-  {
-    name: "Codex",
-    hint: "Terminal commands",
-    command: (token) => `export TWIGGY_TOKEN=${token}\ncodex mcp add twiggy --url ${url} --bearer-token-env-var TWIGGY_TOKEN`,
-    steps: ["Copy the commands.", "Paste them in your terminal and press Enter.",
-      "Start Codex in the same window with: codex"],
+    hint: "One click · sign in · Approve",
+    installLink: "cursor://anysphere.cursor-deeplink/mcp/install?name=twiggy&config="
+      + encodeURIComponent(btoa(JSON.stringify({ url: serverUrl }))),
+    steps: [
+      "Tap Add to Cursor below (or paste the link in Settings → Tools).",
+      "Tap Install when Cursor asks.",
+      "Sign in to Twiggy and tap Approve.",
+    ],
   },
 ];
+
+type Connection = {
+  client_id: string;
+  name: string;
+  connected_at: number;
+  expires_at: number;
+};
 
 function CopyButton({ value, label, className }: { value: string; label: string; className?: string }) {
   const [status, setStatus] = useState("");
@@ -99,80 +98,114 @@ function Progress({ step }: { step: number }) {
   );
 }
 
-function Advanced({ token }: { token: string }) {
+function ConnectedApps({ token }: { token: string }) {
+  const [items, setItems] = useState<Connection[]>([]);
+  const [busyId, setBusyId] = useState("");
+
+  const load = useCallback(() => {
+    api<{ connections: Connection[] }>("/auth/connections", {}, token)
+      .then((data) => setItems(data.connections))
+      .catch(() => {});
+  }, [token]);
+
+  useEffect(() => { load(); }, [load]);
+
+  async function revoke(clientId: string) {
+    setBusyId(clientId);
+    try {
+      await api(`/auth/connections/${encodeURIComponent(clientId)}`, { method: "DELETE" }, token);
+      setItems((prev) => prev.filter((item) => item.client_id !== clientId));
+    } finally {
+      setBusyId("");
+    }
+  }
+
+  if (!items.length) return null;
+
   return (
-    <details className="mt-6 rounded-2xl border border-border px-4 py-3">
-      <summary className="cursor-pointer text-meta font-bold text-muted-foreground">Advanced (developers)</summary>
-      <dl className="mt-3 space-y-3 text-meta">
-        <div>
-          <dt className="text-muted-foreground">MCP server (Streamable HTTP)</dt>
-          <dd className="mt-1 font-mono break-all">{url}</dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground">Header</dt>
-          <dd className="mt-1 font-mono break-all">Authorization: Bearer {token.slice(0, 4)}…</dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground">Ten tools</dt>
-          <dd className="mt-1 font-mono break-words">{tools.join(", ")}</dd>
-        </div>
-      </dl>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <CopyButton label="Copy address" value={url} />
-        <CopyButton label="Copy key" value={token} />
-      </div>
-    </details>
+    <section className="mt-8">
+      <h2 className="text-name font-bold">Connected apps</h2>
+      <ul className="mt-3 space-y-2">
+        {items.map((conn) => (
+          <li key={conn.client_id} className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3">
+            <div className="min-w-0">
+              <p className="truncate font-bold">{conn.name}</p>
+              <p className="text-meta text-muted-foreground">
+                Connected {new Date(conn.connected_at * 1000).toLocaleDateString()}
+              </p>
+            </div>
+            <Button type="button" variant="outline" size="sm" disabled={busyId === conn.client_id}
+              onClick={() => void revoke(conn.client_id)} className="h-9 rounded-xl px-3 font-bold text-destructive">
+              <Trash2 size={14} aria-hidden />Revoke
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
-function ConnectStep({ app, token }: { app: App; token: string }) {
-  const command = app.command?.(token);
+function AdvancedDeveloperSection({ token }: { token?: string }) {
+  const claudeCmd = token
+    ? `claude mcp add --transport http twiggy ${serverUrl} --header "Authorization: Bearer ${token}"`
+    : `claude mcp add --transport http twiggy ${serverUrl}`;
+  const jsonSnippet = JSON.stringify({
+    mcpServers: {
+      twiggy: {
+        type: "http",
+        url: serverUrl,
+        ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+      },
+    },
+  }, null, 2);
+
   return (
-    <>
-      <ol className="mt-5 space-y-3">
-        {app.steps.map((text, index) => (
-          <li key={text} className="flex gap-3">
-            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-meta font-bold text-accent-foreground">
-              {index + 1}
-            </span>
-            <span className="pt-0.5">{text}</span>
-          </li>
-        ))}
-      </ol>
-      {app.link && (
-        <a href={app.link(token)}
-          className="mt-6 flex h-12 items-center justify-center gap-2 rounded-xl bg-primary font-extrabold text-primary-foreground">
-          Add to {app.name}<ExternalLink size={18} aria-hidden />
-        </a>
-      )}
-      {command && (
-        <div className="mt-6 rounded-2xl bg-card p-4">
-          {/* Show only the start of the key so it is safe to share a screen. */}
-          <pre className="font-mono text-meta whitespace-pre-wrap [overflow-wrap:anywhere]">
-            {command.replaceAll(token, `${token.slice(0, 4)}…`)}
-          </pre>
-          <CopyButton label="Copy" value={command} className="mt-3 w-full" />
+    <details className="mt-6 rounded-2xl border border-border px-4 py-3">
+      <summary className="cursor-pointer text-meta font-bold text-muted-foreground">
+        Advanced (for developers)
+      </summary>
+      <div className="mt-3 space-y-3 text-meta">
+        <div>
+          <p className="text-muted-foreground">MCP Streamable HTTP endpoint</p>
+          <p className="mt-1 font-mono break-all">{serverUrl}</p>
         </div>
-      )}
-      <p className="mt-3 text-meta text-muted-foreground">
-        This includes your private key, so don&apos;t share it. It works for 24 hours.
-      </p>
-      <Advanced token={token} />
-    </>
+        {token && (
+          <div>
+            <p className="text-muted-foreground">Bearer token (24h fallback)</p>
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              <code className="font-mono">{token.slice(0, 6)}…</code>
+              <CopyButton label="Copy token" value={token} />
+            </div>
+          </div>
+        )}
+        <div>
+          <p className="text-muted-foreground">Claude Code CLI</p>
+          <pre className="mt-1 rounded-xl bg-muted p-3 font-mono text-[12px] whitespace-pre-wrap [overflow-wrap:anywhere]">
+            {token ? claudeCmd.replaceAll(token, `${token.slice(0, 4)}…`) : claudeCmd}
+          </pre>
+          <CopyButton label="Copy command" value={claudeCmd} className="mt-2" />
+        </div>
+        <div>
+          <p className="text-muted-foreground">JSON config</p>
+          <pre className="mt-1 rounded-xl bg-muted p-3 font-mono text-[12px] whitespace-pre-wrap [overflow-wrap:anywhere]">
+            {token ? jsonSnippet.replaceAll(token, "<token>") : jsonSnippet}
+          </pre>
+          <CopyButton label="Copy JSON" value={jsonSnippet} className="mt-2" />
+        </div>
+      </div>
+    </details>
   );
 }
 
 export default function Connect() {
   const { session } = useSession();
   const [step, setStep] = useState(0);
-  const [app, setApp] = useState(apps[0]);
+  const [selected, setSelected] = useState(clients[0]);
   const go = (next: number) => { setStep(next); window.scrollTo(0, 0); };
-
-  if (step === 1 && !session) return <Login onLogin={saveSession} />;
 
   return (
     <main className="mx-auto min-h-dvh w-full max-w-xl px-4 pb-10">
-      <header className="flex h-14 items-center justify-between">
+      <header className="flex h-16 items-center justify-between">
         <Wordmark />
         <Link href="/" className="flex items-center gap-1.5 text-meta font-bold text-muted-foreground">
           <ArrowLeft size={16} aria-hidden />Back to app
@@ -184,17 +217,12 @@ export default function Connect() {
         <section className="mt-8">
           <h1 className="text-title font-extrabold tracking-tight">Order food from your AI app</h1>
           <p className="mt-2 text-muted-foreground">
-            Claude and ChatGPT can&apos;t connect yet. Just want to order?
+            Pick your app — sign in once and tap Approve. No setup files needed.
           </p>
-          <Link href="/" className="mt-3 flex h-12 items-center justify-center gap-2 rounded-xl bg-primary font-extrabold text-primary-foreground">
-            <GenieGlyph size={20} />Ask Genie in the app
-          </Link>
-          <h2 className="mt-8 text-name font-bold">For developers</h2>
-          <p className="mt-1 text-meta text-muted-foreground">Connect a coding tool you already use.</p>
-          <ul className="mt-4 space-y-3">
-            {apps.map((choice) => (
+          <ul className="mt-5 space-y-3">
+            {clients.map((choice) => (
               <li key={choice.name}>
-                <button type="button" onClick={() => { setApp(choice); go(1); }}
+                <button type="button" onClick={() => { setSelected(choice); go(1); }}
                   className="flex w-full items-center gap-3 rounded-2xl border border-border bg-card px-4 py-4 text-left hover:border-primary">
                   <span className="grid size-10 place-items-center rounded-xl bg-accent font-extrabold text-accent-foreground">
                     {choice.name[0]}
@@ -208,14 +236,43 @@ export default function Connect() {
               </li>
             ))}
           </ul>
+          {session && <ConnectedApps token={session.token} />}
+          <AdvancedDeveloperSection token={session?.token} />
         </section>
       )}
 
-      {step === 1 && session && (
+      {step === 1 && (
         <section className="mt-8">
-          <h1 className="text-title font-extrabold tracking-tight">Connect {app.name}</h1>
-          <p className="mt-2 text-muted-foreground">Signed in as {session.user.name}.</p>
-          <ConnectStep app={app} token={session.token} />
+          <h1 className="text-title font-extrabold tracking-tight">Connect {selected.name}</h1>
+          <ol className="mt-5 space-y-3">
+            {selected.steps.map((text, index) => (
+              <li key={text} className="flex gap-3">
+                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-meta font-bold text-accent-foreground">
+                  {index + 1}
+                </span>
+                <span className="pt-0.5">{text}</span>
+              </li>
+            ))}
+          </ol>
+
+          <div className="mt-6 rounded-2xl border border-border bg-card p-4">
+            <p className="text-meta font-semibold text-muted-foreground">Twiggy server link</p>
+            <p className="mt-1 font-mono text-meta break-all">{serverUrl}</p>
+            <CopyButton label="Copy link" value={serverUrl} className="mt-3 w-full" />
+          </div>
+
+          {selected.installLink && (
+            <a href={selected.installLink}
+              className="mt-3 flex h-12 items-center justify-center gap-2 rounded-xl bg-primary font-extrabold text-primary-foreground">
+              Add to {selected.name}<ExternalLink size={18} aria-hidden />
+            </a>
+          )}
+
+          <p className="mt-3 text-meta text-muted-foreground">
+            You can disconnect any app whenever you like from the Connected apps list.
+          </p>
+          <AdvancedDeveloperSection token={session?.token} />
+
           <div className="mt-6 flex gap-3">
             <Button variant="outline" className="h-12 rounded-xl px-5 font-bold" onClick={() => go(0)}>Back</Button>
             <Button className="h-12 flex-1 rounded-xl font-extrabold" onClick={() => go(2)}>
@@ -229,7 +286,7 @@ export default function Connect() {
         <section className="mt-8">
           <h1 className="text-title font-extrabold tracking-tight">Now just ask</h1>
           <p className="mt-2 text-muted-foreground">
-            Paste one of these into {app.name}. Your cart and orders also show up here in Twiggy.
+            Try saying one of these in {selected.name}. Your cart and orders stay in sync here too.
           </p>
           <ul className="mt-5 space-y-3">
             {prompts.map((prompt) => (

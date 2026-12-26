@@ -22,8 +22,8 @@ def mock_api(monkeypatch):
 
 @asynccontextmanager
 async def http_session(api_client=None):
-    # The SDK session manager can only start once per lifespan.
-    with patch.object(mcp, "_session_manager", None):
+    # Standalone transport tests mock REST without a DB, so bypass HTTP-level OAuth middleware here.
+    with patch.object(mcp, "_session_manager", None), patch.object(mcp, "_token_verifier", None):
         app = mcp.streamable_http_app()
         async with app.router.lifespan_context(app):
             app.state.api_client = api_client

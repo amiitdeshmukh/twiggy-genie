@@ -1,10 +1,11 @@
 import os
 from contextlib import asynccontextmanager
 
-from core.config import KEEPALIVE_SECONDS
+from core.config import KEEPALIVE_SECONDS, OAUTH_SCOPES, public_base_url
 import httpx
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, Form, Query
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 
 def create_app():
@@ -15,9 +16,13 @@ def create_app():
     from agents.app import app as agent, chat_user
     from api.accounts import current_user
     from api.app import app as api
-    from mcp_server.server import mcp
+    from mcp_server.server import build_auth_settings, mcp
+    from services.oauth_service import oauth_provider
+    from services.oauth_ui import render_consent_page
 
     agent.dependency_overrides[chat_user] = current_user
+    issuer = public_base_url()
+    mcp.settings.auth = build_auth_settings(issuer)
 
     security = mcp.settings.transport_security
     host = os.getenv("RENDER_EXTERNAL_HOSTNAME")
@@ -43,9 +48,59 @@ def create_app():
     def index():
         return {"service": "twiggy-backend", "api": "/api/health", "mcp": "/mcp", "agent": "/agent/health"}
 
+    @app.get("/.well-known/oauth-protected-resource")
+    def protected_resource_root():
+        """Root alias of RFC 9728 metadata for clients that check the root well-known path."""
+        return JSONResponse({
+            "resource": f"{issuer}/mcp",
+            "authorization_servers": [issuer],
+            "scopes_supported": list(OAUTH_SCOPES),
+            "bearer_methods_supported": ["header"],
+        })
+
+    @app.get("/oauth/consent", response_class=HTMLResponse)
+    def consent_form(req: str = Query("")):
+        pending = oauth_provider.get_pending_consent(req)
+        if not pending:
+            return HTMLResponse(
+                render_consent_page(
+                    req_id="", csrf_token="", client_name="AI Assistant",
+                    error="This sign-in link expired. Please start connecting again from your AI app.",
+                ),
+                status_code=400,
+            )
+        return HTMLResponse(
+            render_consent_page(req_id=req, csrf_token=pending["csrf"], client_name=pending["client_name"])
+        )
+
+    @app.post("/oauth/consent", response_class=HTMLResponse)
+    def submit_consent(
+        req: str = Form(""),
+        csrf: str = Form(""),
+        decision: str = Form("deny"),
+        email: str = Form(""),
+        password: str = Form(""),
+    ):
+        redirect_url, error = oauth_provider.complete_consent(
+            req_id=req, csrf=csrf, decision=decision, email=email, password=password,
+        )
+        if redirect_url:
+            return RedirectResponse(url=redirect_url, status_code=302)
+        pending = oauth_provider.get_pending_consent(req)
+        return HTMLResponse(
+            render_consent_page(
+                req_id=req,
+                csrf_token=pending["csrf"] if pending else "",
+                client_name=pending["client_name"] if pending else "AI Assistant",
+                error=error,
+                email=email,
+            ),
+            status_code=400,
+        )
+
     app.mount("/api", api)
     app.mount("/agent", agent)
-    app.mount("/", mcp_app)  # The SDK already routes /mcp.
+    app.mount("/", mcp_app)  # Routes /mcp, /.well-known/*, /register, /authorize, /token, /revoke.
     return app
 
 

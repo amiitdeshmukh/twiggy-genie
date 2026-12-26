@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [
       { source: "/api/twiggy/auth/login", destination: `${apiUrl}/auth/login` },
+      { source: "/api/twiggy/auth/connections", destination: `${apiUrl}/auth/connections` },
+      { source: "/api/twiggy/auth/connections/:id", destination: `${apiUrl}/auth/connections/:id` },
       { source: "/agent/health", destination: `${agentUrl}/health` },
       { source: "/agent/chat", destination: `${agentUrl}/chat` },
     ];

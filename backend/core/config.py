@@ -66,3 +66,24 @@ GEMINI_TIMEOUT_SECONDS = 30
 AGENT_TURN_TIMEOUT_SECONDS = 60
 TOOLS_CACHE_TTL_SECONDS = 600
 TOOLS_CACHE_MAX_SIZE = 64
+
+# OAuth 2.1 (MCP custom connectors: ChatGPT, Claude, Cursor)
+OAUTH_SCOPES: tuple[str, ...] = ("twiggy:order",)
+OAUTH_CONSENT_TTL_SECONDS = 10 * 60
+OAUTH_CODE_TTL_SECONDS = 5 * 60
+OAUTH_ACCESS_TTL_SECONDS = SESSION_TTL_SECONDS
+OAUTH_REFRESH_TTL_SECONDS = 30 * 86_400
+
+
+def public_base_url() -> str:
+    """Resolve the public HTTPS issuer URL on Render, or localhost for local runs."""
+    import os
+
+    explicit = os.getenv("PUBLIC_BASE_URL") or os.getenv("RENDER_EXTERNAL_URL")
+    if explicit:
+        return explicit.rstrip("/")
+    host = os.getenv("RENDER_EXTERNAL_HOSTNAME")
+    if host:
+        return f"https://{host}".rstrip("/")
+    port = os.getenv("PORT", "8000")
+    return f"http://127.0.0.1:{port}"
