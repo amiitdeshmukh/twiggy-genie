@@ -83,7 +83,21 @@ the question, not under tool results; the Browse bar is solid, never
 overlapping content. Prices: whole rupees clean (₹286), paise two digits
 (₹300.30). Errors are human sentences, never raw tool plumbing.
 
-## V5 direction (26 December, current)
+## V6 Genie-first (26 December, current)
+
+Amit: "Genie is our USP and it's too hidden", text sizes must follow the
+screen. Replaces V5 Home layout and supersedes the earlier "AI lives in the
+Genie tab only" rule.
+
+- Home opens with the Genie box (input plus three suggestions from the city's
+  cuisines); typing or tapping there continues in the Genie chat.
+- Genie is a filled amber button in the phone tab bar and desktop header.
+- Then round cuisine photos, restaurant count, search and sort. Restaurants are
+  compact rows on phones and photo cards in two or three columns from 640px.
+- One fluid type scale in `globals.css` (`display`, `title`, `name`, `body`,
+  `meta`). Home content is up to 1152px wide.
+
+## V5 direction (26 December)
 
 Replaces the colours and photography above. Near-black `#100f0e`, text
 `#f6f1e9`, one amber accent `#ffb52e`, DM Sans. Home opens with a large count of

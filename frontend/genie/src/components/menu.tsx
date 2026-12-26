@@ -40,10 +40,10 @@ export function Menu({ token, restaurant, actions, onBack, onExpired }: {
     (!vegOnly || group.veg_type === "veg") && group.name.toLowerCase().includes(term));
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 pb-4 lg:max-w-5xl">
+    <div className="mx-auto w-full max-w-6xl px-4 pb-4">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={restaurantPhoto(restaurant.id, restaurant.cuisines, 800)} alt=""
-        className={`-mx-4 h-36 w-[calc(100%+2rem)] max-w-none object-cover ${closed ? "opacity-50 grayscale" : ""}`} />
+      <img src={restaurantPhoto(restaurant.id, restaurant.cuisines, 1200)} alt=""
+        className={`-mx-4 h-36 w-[calc(100%+2rem)] max-w-none object-cover sm:mx-0 sm:h-52 sm:w-full sm:rounded-2xl lg:h-64 ${closed ? "opacity-50 grayscale" : ""}`} />
       <div className="sticky top-0 z-10 -mx-4 bg-background px-4 pt-2 pb-2">
         <div className="flex items-center gap-2">
           <button type="button" onClick={onBack} aria-label="Back"
@@ -51,8 +51,8 @@ export function Menu({ token, restaurant, actions, onBack, onExpired }: {
             <ArrowLeft size={20} aria-hidden />
           </button>
           <div className="min-w-0">
-            <h1 className="truncate text-[24px] leading-tight font-extrabold tracking-tight">{restaurant.name}</h1>
-            <p className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+            <h1 className="truncate text-title leading-tight font-extrabold tracking-tight">{restaurant.name}</h1>
+            <p className="flex items-center gap-1.5 text-meta text-muted-foreground">
               <Rating value={restaurant.rating} />
               <span className="truncate">· {restaurant.delivery_mins} min · {restaurant.cuisines.join(", ")}</span>
             </p>

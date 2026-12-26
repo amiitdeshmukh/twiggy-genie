@@ -9,7 +9,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CartScreen } from "@/components/cart-panel";
 import { Checkout } from "@/components/checkout";
 import type { Dish, DishActions, Restaurant } from "@/components/food-card";
-import { Genie } from "@/components/genie";
+import { Genie, type GenieHandle } from "@/components/genie";
 import { GenieGlyph } from "@/components/genie-glyph";
 import { Home } from "@/components/home";
 import { Login, Wordmark } from "@/components/login";
@@ -19,6 +19,7 @@ import { ReplaceCart } from "@/components/replace-cart";
 import { Button } from "@/components/ui/button";
 import { ApiError, humanError, rupees, type Address, type Cart, type Session } from "@/lib/api";
 import { callTool } from "@/lib/mcp";
+import { cityPrompts } from "@/lib/prompts";
 import { warmBackend } from "@/lib/retry";
 import { logout, saveSession, useSession } from "@/lib/session";
 
@@ -65,6 +66,8 @@ function Shell({ session, onExpired }: { session: Session; onExpired: () => void
   const [qtyMap, setQtyMap] = useState<Record<string, number>>({});
   const [toast, setToast] = useState("");
   const [switchTo, setSwitchTo] = useState<Dish | null>(null);
+  const [prompts, setPrompts] = useState(() => cityPrompts([]));
+  const genie = useRef<GenieHandle>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cartQueue = useRef<Promise<unknown>>(Promise.resolve());
   const pendingCart = useRef(0);
@@ -186,31 +189,37 @@ function Shell({ session, onExpired }: { session: Session; onExpired: () => void
           <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4">
             <Wordmark compact />
             <p className="flex min-w-0 items-center gap-1.5 leading-tight">
-              <MapPin size={16} className="shrink-0 text-primary" aria-hidden />
+              <MapPin size={18} className="shrink-0 text-primary" aria-hidden />
               <span className="min-w-0">
-                <span className="block text-[13px] font-bold">{address ? address.label : "Delivery"}</span>
-                <span className="block truncate text-[11.5px] text-muted-foreground">
+                <span className="block text-meta font-bold">{address ? address.label : "Delivery"}</span>
+                <span className="block truncate text-[11.5px] text-muted-foreground lg:text-[13px]">
                   {address ? `${address.line}, ${address.city}` : address === null ? "No saved address" : "Loading…"}
                 </span>
               </span>
             </p>
             <nav aria-label="Main" className="ml-6 hidden items-center gap-1 lg:flex">
-              {nav.map(([key, , label]) => (
-                <button key={key} type="button" aria-current={tab === key && !menu && !checkout ? "page" : undefined}
-                  onClick={() => go(key)}
-                  className={`relative rounded-full px-4 py-2 text-[13.5px] font-semibold ${tab === key && !menu && !checkout ? "text-primary" : "text-muted-foreground"}`}>
-                  {tab === key && !menu && !checkout && (
-                    <motion.span layoutId="top-nav-pill" aria-hidden className="absolute inset-0 rounded-full bg-accent"
-                      transition={{ type: "spring", stiffness: 500, damping: 38 }} />
-                  )}
-                  <span className="relative">
-                    {label}{key === "cart" && cartCount > 0 ? ` (${cartCount})` : ""}
-                  </span>
-                </button>
-              ))}
+              {nav.map(([key, , label]) => {
+                const active = tab === key && !menu && !checkout;
+                return (
+                  <button key={key} type="button" aria-current={active ? "page" : undefined}
+                    onClick={() => go(key)}
+                    className={key === "genie"
+                      ? "mx-1 flex items-center gap-1.5 rounded-full bg-primary px-5 py-2 text-body font-bold text-primary-foreground"
+                      : `relative rounded-full px-4 py-2 text-body font-semibold ${active ? "text-primary" : "text-muted-foreground"}`}>
+                    {key === "genie" && <GenieGlyph size={18} />}
+                    {active && key !== "genie" && (
+                      <motion.span layoutId="top-nav-pill" aria-hidden className="absolute inset-0 rounded-full bg-accent"
+                        transition={{ type: "spring", stiffness: 500, damping: 38 }} />
+                    )}
+                    <span className="relative">
+                      {key === "genie" ? "Ask Genie" : label}{key === "cart" && cartCount > 0 ? ` (${cartCount})` : ""}
+                    </span>
+                  </button>
+                );
+              })}
             </nav>
             <div className="ml-auto flex shrink-0 items-center gap-1">
-              <Link href="/connect" className="rounded-full px-2.5 py-1.5 text-[12.5px] font-medium text-muted-foreground hover:bg-muted">
+              <Link href="/connect" className="rounded-full px-2.5 py-1.5 text-meta font-medium text-muted-foreground hover:bg-muted">
                 Connect
               </Link>
               <Button variant="ghost" size="icon-sm" className="rounded-full text-muted-foreground"
@@ -225,10 +234,11 @@ function Shell({ session, onExpired }: { session: Session; onExpired: () => void
             scroll position and the chat thread survive a visit elsewhere. */}
         <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <div className={screen === "home" ? "min-h-0 flex-1 overflow-y-auto overscroll-contain" : "hidden"}>
-            <Home key={city ?? "pending"} city={city} token={token} onExpired={onExpired} onOpen={setMenu} />
+            <Home key={city ?? "pending"} city={city} token={token} onExpired={onExpired} onOpen={setMenu}
+              onPrompts={setPrompts} onAsk={(text) => { go("genie"); genie.current?.ask(text); }} />
           </div>
           <div className={screen === "genie" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
-            <Genie token={token} actions={actions} onExpired={onExpired}
+            <Genie ref={genie} city={city} prompts={prompts} token={token} actions={actions} onExpired={onExpired}
               onCartChange={refreshCart} onTrack={openTracking} onOpen={setMenu}
               onViewCart={() => go("cart")} />
           </div>
@@ -260,7 +270,7 @@ function Shell({ session, onExpired }: { session: Session; onExpired: () => void
             <motion.div key="cart-bar" className="shrink-0 overflow-hidden bg-background px-4"
               initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }}
               exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.24, ease: [0.32, 0.72, 0, 1] }}>
-              <div className="mx-auto max-w-3xl py-2 lg:max-w-5xl">
+              <div className="mx-auto max-w-6xl py-2">
                 <Button onClick={() => go("cart")}
                   className="h-12 w-full justify-between rounded-md px-5 text-[14.5px] font-bold">
                   <motion.span key={cartCount} className="tabular-nums" initial={{ scale: 1.12 }}
@@ -278,6 +288,15 @@ function Shell({ session, onExpired }: { session: Session; onExpired: () => void
         <nav aria-label="Main" className="relative flex shrink-0 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] lg:hidden">
           {nav.map(([key, Icon, label]) => {
             const active = tab === key && !menu && !checkout;
+            if (key === "genie") {
+              return (
+                <button key={key} type="button" aria-current={active ? "page" : undefined} onClick={() => go(key)}
+                  className="m-1.5 flex flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl bg-primary text-[11.5px] font-extrabold text-primary-foreground">
+                  <Icon size={25} aria-hidden />
+                  Ask Genie
+                </button>
+              );
+            }
             return (
               <button key={key} type="button" aria-current={active ? "page" : undefined}
                 aria-label={key === "cart" ? `Cart, ${cartCount} ${cartCount === 1 ? "item" : "items"}` : label}

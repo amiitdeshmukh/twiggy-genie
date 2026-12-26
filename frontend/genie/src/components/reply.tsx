@@ -19,7 +19,7 @@ function clean(text: string) {
 
 export function Reply({ text }: { text: string }) {
   return (
-    <div aria-live="polite" className="min-w-0 text-sm leading-[1.5] [overflow-wrap:anywhere]">
+    <div aria-live="polite" className="min-w-0 text-body leading-[1.5] [overflow-wrap:anywhere]">
       <ReactMarkdown
         components={{
           p: ({ children }) => <p className="mb-1.5 last:mb-0">{children}</p>,

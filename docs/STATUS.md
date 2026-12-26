@@ -46,6 +46,10 @@ Lint (one existing warning) and the production build passed; screens were checke
 
 A new logo (a wisp rising from a bowl), favicon, home-screen icon and tab icons were published afterwards the same way; the live page serves both icon files. The logo was drawn as SVG, not in Figma: the connected Figma account is a college account, which the personal-accounts rule excludes.
 
+Home shows only the cuisine tabs the delivery city has (Bengaluru has no Biryani, Seafood or Healthy places), and the headline counts all open places rather than the filtered list. Published and checked live with simulated private calls: every visible tab returned places. Genie chat and its starter suggestions are still not limited to the city.
+
+Genie-first redesign published: Genie box on Home, highlighted Genie button, city-based suggestions and a fluid type scale. Cravings from the Home box and suggestions are sent with "in <city>" appended; text typed inside the chat is sent unchanged, so chat search is city-limited only for the former. Checked at 390px and a 1280px frame with simulated private calls; live Genie replies were simulated.
+
 ## Remaining before submission
 
 1. Confirm the target Neon database is seeded, then deploy the Render Blueprint and verify backend health and catalog counts. Follow the [exact dashboard steps](deployment.md#render-backend).

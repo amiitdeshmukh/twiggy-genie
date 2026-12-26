@@ -47,11 +47,11 @@ export function DishGroupRow({ group, actions }: { group: DishGroup; actions: Di
       <button type="button" className="min-w-0 flex-1 text-left" onClick={() => sheet.current?.showModal()}>
         <span className="flex items-start gap-1.5">
           <DietMark type={group.veg_type} />
-          <span className="text-[16px] leading-snug font-bold tracking-tight">{group.name}</span>
+          <span className="text-body leading-snug font-bold tracking-tight">{group.name}</span>
         </span>
-        <span className="mt-1.5 flex items-center gap-2 text-[12.5px] text-muted-foreground">
-          <span className="text-[15px] font-extrabold text-foreground tabular-nums">
-            <span className="text-[12px] font-medium text-muted-foreground">from </span>{rupees(first.price)}
+        <span className="mt-1.5 flex items-center gap-2 text-meta text-muted-foreground">
+          <span className="text-body font-extrabold text-foreground tabular-nums">
+            <span className="text-meta font-medium text-muted-foreground">from </span>{rupees(first.price)}
           </span>
           <Rating value={group.rating} />
           <span>· {group.options.length} options</span>

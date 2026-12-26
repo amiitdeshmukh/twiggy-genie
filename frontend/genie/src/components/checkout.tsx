@@ -68,7 +68,7 @@ export function Checkout({ cart, token, onExpired, onClose, onPlaced, onCheckOrd
   return (
     <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col px-4 pt-1">
       <button type="button" onClick={onClose} disabled={busy}
-        className="flex w-fit items-center gap-2 py-2 text-[20px] font-bold tracking-tight">
+        className="flex w-fit items-center gap-2 py-2 text-title font-bold tracking-tight">
         <ArrowLeft size={20} aria-hidden /> Checkout
       </button>
 

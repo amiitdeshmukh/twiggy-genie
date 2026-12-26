@@ -75,7 +75,7 @@ export function OrdersScreen({ id, placed, token, onExpired, onBrowse }: {
 
   return (
     <div className="mx-auto w-full max-w-2xl px-4 pt-2 pb-6">
-      <h1 className="text-[20px] font-bold tracking-tight">{placed ? "Order placed" : "Latest order"}</h1>
+      <h1 className="text-title font-bold tracking-tight">{placed ? "Order placed" : "Latest order"}</h1>
       <div className="mt-3 space-y-4 text-[14px] [overflow-wrap:anywhere]">
         {loadError ? (
           <div className="space-y-2">

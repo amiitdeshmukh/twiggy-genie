@@ -4,8 +4,9 @@
    every tap (ADD, menu, coupon, cart) is a direct MCP call, never a prompt. */
 import { ArrowUp, ArrowUpRight, LoaderCircle, RotateCcw } from "lucide-react";
 import { motion } from "motion/react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from "react";
 import type { DishActions, Restaurant } from "@/components/food-card";
+import { GenieGlyph } from "@/components/genie-glyph";
 import { Reply } from "@/components/reply";
 import { TurnTools } from "@/components/tool-activity";
 import { WorkingPhrases } from "@/components/working-phrases";
@@ -17,10 +18,10 @@ import { warmBackend } from "@/lib/retry";
 type Turn = { message: string; label: string; reply: string; tools: Tool[]; error?: string; retry?: boolean; waking?: boolean };
 type Suggestion = { label: string; run: () => void };
 
-const starters = ["Spicy biryani", "Something sweet", "Veg dinner for 2", "Healthy under ₹250"];
+export type GenieHandle = { ask: (text: string) => void };
 
-export function Genie({ token, actions, onExpired, onCartChange, onTrack, onOpen, onViewCart }: {
-  token: string; actions: DishActions;
+export function Genie({ ref, token, city, prompts, actions, onExpired, onCartChange, onTrack, onOpen, onViewCart }: {
+  ref: Ref<GenieHandle>; token: string; city?: string; prompts: string[]; actions: DishActions;
   onExpired: () => void; onCartChange: () => void;
   onTrack: (id?: string, placed?: boolean) => void;
   onOpen: (row: Restaurant) => void;
@@ -48,10 +49,17 @@ export function Genie({ token, actions, onExpired, onCartChange, onTrack, onOpen
     }
   }, [turns]);
 
+  // Cravings carry the delivery city; the agent says so when it has to look elsewhere.
+  const discover = (text: string, label = text) => void send(city ? `${text} in ${city}` : text, label);
+  // Home's Genie box hands its text over here.
+  useImperativeHandle(ref, () => ({
+    ask: (text: string) => { if (request.current) setDraft(text); else discover(text); },
+  }));
+
   function suggestions(turn: Turn): Suggestion[] {
     const tools = new Set(turn.tools.map((tool) => tool.name));
     const say = (message: string, label = message): Suggestion =>
-      ({ label, run: () => void send(message, label) });
+      ({ label, run: () => discover(message, label) });
     if (tools.has("place_order") || tools.has("track_order")) {
       return [{ label: "Track my order", run: () => onTrack() }, say("Something sweet")];
     }
@@ -64,10 +72,7 @@ export function Genie({ token, actions, onExpired, onCartChange, onTrack, onOpen
     if (tools.has("get_menu")) {
       return [{ label: "View cart", run: onViewCart }, say("Something sweet", "Add something sweet")];
     }
-    if (tools.has("search_restaurants")) {
-      return [say("Biryani under ₹300"), say("Something sweet"), say("Surprise me")];
-    }
-    return [say("Show comfort picks", "Comfort picks"), say("Something sweet"), say("Spicy biryani")];
+    return [say(prompts[0]), say(prompts[1]), say("Surprise me")];
   }
 
   async function send(message: string, label = message, retry = false) {
@@ -163,18 +168,21 @@ export function Genie({ token, actions, onExpired, onCartChange, onTrack, onOpen
           follow.current = scrollHeight - scrollTop - clientHeight < 64;
         }}>
         {turns.length === 0 ? (
-          <div className="flex min-h-full flex-col justify-end px-4 pt-6">
-            <h1 className="text-[22px] font-bold tracking-tight">What are you craving?</h1>
-            <p className="mt-1 text-[13.5px] text-muted-foreground">
+          <div className="flex min-h-full flex-col justify-center px-4 py-6">
+            <span className="grid size-14 place-items-center rounded-2xl bg-primary text-primary-foreground">
+              <GenieGlyph size={34} />
+            </span>
+            <h1 className="mt-4 text-display font-extrabold tracking-tight">What are you craving?</h1>
+            <p className="mt-1 text-body text-muted-foreground">
               Say a dish, a budget or a mood. Genie finds it and fills your cart.
             </p>
-            <ul className="mt-4 divide-y divide-border border-t border-border" aria-label="Try asking">
-              {starters.map((text) => (
+            <ul className="mt-5 divide-y divide-border border-y border-border" aria-label="Try asking">
+              {[...prompts, "Surprise me"].map((text) => (
                 <li key={text}>
-                  <button type="button" disabled={busy} onClick={() => void send(text)}
-                    className="flex w-full items-center justify-between py-3 text-left text-[14.5px] font-semibold">
+                  <button type="button" disabled={busy} onClick={() => discover(text)}
+                    className="flex w-full items-center justify-between py-3.5 text-left text-body font-semibold">
                     {text}
-                    <ArrowUpRight size={16} className="shrink-0 text-muted-foreground" aria-hidden />
+                    <ArrowUpRight size={18} className="shrink-0 text-primary" aria-hidden />
                   </button>
                 </li>
               ))}
@@ -188,7 +196,7 @@ export function Genie({ token, actions, onExpired, onCartChange, onTrack, onOpen
                 <motion.div key={index} data-turn={index} className="scroll-mt-4 space-y-2"
                   initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.2, ease: "easeOut" }}>
-                  <p aria-label="You" className="ml-auto w-fit max-w-[88%] rounded-2xl rounded-br-md bg-accent px-3.5 py-2 text-sm whitespace-pre-wrap text-accent-foreground [overflow-wrap:anywhere]">
+                  <p aria-label="You" className="ml-auto w-fit max-w-[88%] rounded-2xl rounded-br-md bg-accent px-3.5 py-2 text-body whitespace-pre-wrap text-accent-foreground [overflow-wrap:anywhere]">
                     {turn.label}
                   </p>
                   <div className="@container min-w-0 space-y-1">

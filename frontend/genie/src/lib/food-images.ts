@@ -27,4 +27,7 @@ export function restaurantPhoto(id: string, cuisines: string[], width = 800) {
   return photo(pool[hash(id) % pool.length], width);
 }
 
+export const cuisinePhoto = (cuisine: string) =>
+  photo((cuisinePhotos[cuisine] ?? cuisinePhotos["North Indian"])[0], 240);
+
 export const loginPhoto = photo("1589302168068-964664d93dc0", 1200);

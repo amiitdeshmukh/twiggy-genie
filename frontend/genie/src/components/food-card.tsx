@@ -1,6 +1,6 @@
 "use client";
 
-/* Big photo for the top place, compact rows after it. Menu rows are text only. */
+/* One card per restaurant. Menu rows are text only. */
 import { Minus, Plus, Star } from "lucide-react";
 import { DietMark } from "@/components/diet-mark";
 import { rupees } from "@/lib/api";
@@ -29,30 +29,33 @@ export function Rating({ value }: { value: number }) {
   );
 }
 
-export function RestaurantCard({ row, onOpen, hideCity, hero }: {
-  row: Restaurant; onOpen: (row: Restaurant) => void; hideCity?: boolean; hero?: boolean;
+export function RestaurantCard({ row, onOpen, hideCity }: {
+  row: Restaurant; onOpen: (row: Restaurant) => void; hideCity?: boolean;
 }) {
   const closed = row.is_open === false;
   return (
-    <article className={hero ? "lg:col-span-2" : undefined}>
+    <article>
+      {/* Compact row on phones, photo card from tablet up. */}
       <button type="button" aria-label={`View menu of ${row.name}${closed ? ", closed" : ""}`}
-        className={hero ? "block w-full pt-3 pb-3 text-left" : "flex w-full items-center gap-4 py-2.5 text-left"}
+        className="group flex w-full items-center gap-4 py-2.5 text-left sm:block sm:py-0"
         onClick={() => onOpen(row)}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={restaurantPhoto(row.id, row.cuisines, hero ? 800 : 320)} alt="" loading="lazy"
-          className={`rounded-md object-cover ${hero ? "h-52 w-full" : "size-24 shrink-0"} ${closed ? "opacity-50 grayscale" : ""}`} />
-        <span className={`block min-w-0 flex-1 ${hero ? "mt-2.5" : ""}`}>
-          <span className="flex items-baseline justify-between gap-3">
-            <span className={`truncate font-extrabold tracking-tight ${hero ? "text-[22px]" : "text-[17px]"}`} title={row.name}>{row.name}</span>
-            {hero && <span className="text-[15px]"><Rating value={row.rating} /></span>}
+        <span className="block shrink-0 overflow-hidden rounded-xl">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={restaurantPhoto(row.id, row.cuisines, 800)} alt="" loading="lazy"
+            className={`size-24 object-cover transition-transform duration-300 group-hover:scale-105 sm:aspect-[16/10] sm:size-auto sm:w-full ${closed ? "opacity-50 grayscale" : ""}`} />
+        </span>
+        <span className="block min-w-0 flex-1 sm:mt-2.5">
+          <span className="flex items-center justify-between gap-3">
+            <span className="truncate text-name font-bold tracking-tight" title={row.name}>{row.name}</span>
+            <span className="hidden text-meta sm:block"><Rating value={row.rating} /></span>
           </span>
-          <span className="mt-0.5 block truncate text-[13px] text-muted-foreground tabular-nums">
+          <span className="mt-0.5 block truncate text-meta text-muted-foreground tabular-nums">
             {row.cuisines.join(", ")}{hideCity ? "" : ` · ${row.city}`}
             {closed
               ? <span className="font-bold text-destructive"> · Closed right now</span>
               : ` · ${row.delivery_mins} min · ${"₹".repeat(row.price_band)}`}
           </span>
-          {!hero && <span className="mt-1.5 block text-[13px]"><Rating value={row.rating} /></span>}
+          <span className="mt-1.5 block text-meta sm:hidden"><Rating value={row.rating} /></span>
         </span>
       </button>
     </article>
@@ -93,10 +96,10 @@ export function DishCard({ row, actions }: { row: Dish; actions: DishActions }) 
       <div className="min-w-0 flex-1">
         <div className="flex items-start gap-1.5">
           <DietMark type={row.veg_type} />
-          <h3 className="text-[16px] leading-snug font-bold tracking-tight [overflow-wrap:anywhere]">{row.name}</h3>
+          <h3 className="text-body leading-snug font-bold tracking-tight [overflow-wrap:anywhere]">{row.name}</h3>
         </div>
-        <p className="mt-1.5 flex items-center gap-2 text-[12.5px] text-muted-foreground">
-          <span className="text-[15px] font-extrabold text-foreground tabular-nums">{rupees(row.price)}</span>
+        <p className="mt-1.5 flex items-center gap-2 text-meta text-muted-foreground">
+          <span className="text-body font-extrabold text-foreground tabular-nums">{rupees(row.price)}</span>
           {typeof row.rating === "number" && <Rating value={row.rating} />}
           {!!row.spice_level && row.spice_level >= 3 && <span>· Spicy</span>}
         </p>

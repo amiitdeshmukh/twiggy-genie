@@ -51,7 +51,7 @@ export function CartScreen({ token, cart, address, loading, onExpired, onCart, o
 
   return (
     <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col px-4 pt-2">
-      <h1 className="text-[20px] font-bold tracking-tight">Cart</h1>
+      <h1 className="text-title font-bold tracking-tight">Cart</h1>
       {cart?.restaurant_name && count > 0 && (
         <p className="text-[13px] text-muted-foreground">{cart.restaurant_name}</p>
       )}
@@ -81,7 +81,7 @@ export function CartScreen({ token, cart, address, loading, onExpired, onCart, o
               <li key={item.id} className="flex items-center gap-2.5 py-3">
                 <DietMark type={item.veg_type} />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[14.5px] leading-snug font-semibold [overflow-wrap:anywhere]">{item.name}</p>
+                  <p className="text-body leading-snug font-semibold [overflow-wrap:anywhere]">{item.name}</p>
                   <p className="text-[13px] font-bold tabular-nums">{rupees(item.line_total)}</p>
                 </div>
                 <div className="flex h-8 shrink-0 items-center rounded-md border border-primary/50 text-primary">

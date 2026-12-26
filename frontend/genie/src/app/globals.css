@@ -16,6 +16,12 @@
   --color-ring: #ffb52e;
   --color-destructive: #ff8f7a;
   --color-rating: #4ade80;
+  /* One type scale: phone size at the low end, desktop size at the high end. */
+  --text-display: clamp(1.625rem, 1.15rem + 2vw, 2.75rem);
+  --text-title: clamp(1.25rem, 1.05rem + 0.75vw, 1.75rem);
+  --text-name: clamp(1.0625rem, 0.98rem + 0.3vw, 1.3125rem);
+  --text-body: clamp(0.9375rem, 0.89rem + 0.2vw, 1.0625rem);
+  --text-meta: clamp(0.8125rem, 0.76rem + 0.22vw, 0.9688rem);
   --radius-lg: 8px;
   --radius-xl: 10px;
   --radius-2xl: 12px;
