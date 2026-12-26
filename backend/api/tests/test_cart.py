@@ -152,6 +152,25 @@ def test_parallel_add_retries_survive_restart_and_checkout(cart):
     assert add(cart, idempotency_key=key).json()["items"] == []
 
 
+def test_add_key_window_across_upgrade_and_restart(cart, monkeypatch):
+    from app import main, store
+
+    start = main.time()
+    old = store.STATE.copy()
+    old.pop("add_key_ttl")
+    old["add_keys"] = {"U001": {"prior": start + 86400, "older": start - 301 + 86400}}
+    store.persist(old)
+    reload(store)
+    assert add(cart, idempotency_key="prior").json()["items"] == []
+    assert add(cart, idempotency_key="older").json()["items"][0]["qty"] == 1
+    assert add(cart, idempotency_key="new").json()["items"][0]["qty"] == 2
+    reload(store)
+    monkeypatch.setattr(main, "time", lambda: start + 299)
+    assert add(cart, idempotency_key="new").json()["items"][0]["qty"] == 2
+    monkeypatch.setattr(main, "time", lambda: start + 301)
+    assert add(cart, idempotency_key="new").json()["items"][0]["qty"] == 3
+
+
 def test_add_keys_are_user_scoped(cart):
     assert add(cart, idempotency_key="shared").status_code == 200
     login = cart.post("/auth/login", json={"email": "priya@twiggy.in", "password": "priya1234"})

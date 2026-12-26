@@ -153,7 +153,7 @@ Each ADD tap sends MCP `tools/call` `add_to_cart` with `arguments.idempotency_ke
 
 The frontend re-sends once with the same key after a timeout, dropped connection, 5xx or "Twiggy API is unavailable", **only when `tools/list` shows `idempotency_key` on `add_to_cart`**. Until then nothing is re-sent, so deploy order does not matter.
 
-The REST API and MCP tool now accept the same optional key. Each successful keyed ADD saves the key and cart together. A repeat by that user within 24 hours returns the current cart even after checkout or restart. Unkeyed calls remain additive. See the [REST contract](contracts/rest-api.md#implemented-cart-and-coupons).
+The REST API and MCP tool now accept the same optional key. Each successful keyed ADD saves the key and cart together. A repeat by that user within five minutes returns the current cart even after checkout or restart. Unkeyed calls remain additive. See the [REST contract](contracts/rest-api.md#implemented-cart-and-coupons).
 
 Local verification used temporary SQLite and the combined server. The 35 API, 6 MCP and 22 agent tests passed. Eight simultaneous same-key requests produced quantity one. In a loopback HTTP smoke, the first REST response was discarded after commit. Retrying through Streamable HTTP MCP returned quantity one. The SDK listed ten tools. Checkout succeeded and a late retry left the cart empty. Two tracking polls 5.2 seconds apart reused one REST TCP connection. An invalid Bearer failed on the same pool. Hosted Neon and browser checks remain pending.
 
@@ -164,3 +164,7 @@ Deferred before submission. No isolated PostgreSQL target or local PostgreSQL se
 ## Account and user rate limits · local verification
 
 Removed the peer IP buckets from login and chat. A second account can log in and use chat through the same proxy while the first is limited. Changing forwarding headers cannot restore a depleted account. 35 API, 22 agent and 6 MCP tests passed locally.
+
+## Agent-owned ADD keys and five-minute retries · local verification
+
+36 API, 23 agent and 6 MCP tests passed locally. The installed MCP adapter sent distinct UUIDv4 values for three simultaneous adds with repeated and omitted model keys. SQLite tests checked legacy key conversion, restart and expiry. The sign-in lifetime stays at 24 hours. Hosted rollout is pending.

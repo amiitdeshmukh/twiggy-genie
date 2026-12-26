@@ -31,3 +31,5 @@ Checkout confirmation is described in the tool instructions. Official confirmati
 - Use same endpoint in Genie and external client; no direct DB access or REST commerce bypass.
 
 See [security](../security.md), [domain rules](../domain-rules.md), [testing](../testing-and-evals.md).
+
+Genie chat assigns a fresh UUIDv4 for every ADD at the agent’s MCP boundary. Direct callers retain control of their own keys under the [five-minute replay rule](rest-api.md#implemented-cart-and-coupons).

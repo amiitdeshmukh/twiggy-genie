@@ -212,7 +212,7 @@ def add_cart_item(
             if keys.get(idempotency_key, 0) > now:
                 return cart_view(cart)
             active = {key: expiry for key, expiry in keys.items() if expiry > now}
-            active[idempotency_key] = now + 24 * 60 * 60
+            active[idempotency_key] = now + store.ADD_KEY_TTL
             changes.append(("add_keys", user_id, active))
 
         dish = DISH_BY_ID.get(dish_id)

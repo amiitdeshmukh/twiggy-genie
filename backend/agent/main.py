@@ -8,6 +8,7 @@ import time
 from typing import Annotated, Literal
 
 from functools import lru_cache
+from uuid import uuid4
 
 import httpx
 import uvicorn
@@ -98,12 +99,18 @@ async def cached_tools(token):
     return tools
 
 
+async def assign_add_key(request, handler):
+    if request.name == "add_to_cart":
+        request = request.override(args={**request.args, "idempotency_key": str(uuid4())})
+    return await handler(request)
+
+
 def mcp_client(token):
     return MultiServerMCPClient({"twiggy": {
         "transport": "streamable_http", "timeout": 25, "sse_read_timeout": 25,
         "url": os.getenv("TWIGGY_MCP_URL", "http://127.0.0.1:8001/mcp"),
         "headers": {"Authorization": f"Bearer {token}"},
-    }})
+    }}, tool_interceptors=[assign_add_key])
 
 
 def tool_result(output):
@@ -131,7 +138,10 @@ async def gemini(chat, api_key, tools, emit):
         if kind == "on_chat_model_stream" and (delta := str(data["chunk"].text)):
             emit("text", delta=delta)
         elif kind == "on_tool_start":
-            emit("tool_call", name=name, args=data["input"])
+            args = data["input"]
+            if name == "add_to_cart" and isinstance(args, dict):
+                args = {key: value for key, value in args.items() if key != "idempotency_key"}
+            emit("tool_call", name=name, args=args)
         elif kind == "on_tool_end":
             emit("tool_result", name=name, result=card_result(tool_result(data["output"])))
         elif kind == "on_tool_error":

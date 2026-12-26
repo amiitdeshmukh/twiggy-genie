@@ -123,7 +123,7 @@ async def add_to_cart(
 
     Use dish_id from get_menu. qty defaults to 1 and adds to any existing quantity.
     Use a fresh idempotency_key per add and reuse it only for retries of that add.
-    For 24 hours a repeated key returns this user's current cart without adding again.
+    For five minutes a repeated key returns this user's current cart without adding again.
     Returns the updated cart with item IDs, coupon and totals in rupees.
     An unknown dish fails. On different_restaurant, ask before clearing the cart,
     then use view_cart and remove_from_cart on each existing item before retrying.

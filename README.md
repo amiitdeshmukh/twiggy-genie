@@ -97,4 +97,4 @@ Checkout requires a nonempty cart, an open restaurant and an owned address. It s
 
 The Render Blueprint selects Singapore for new services. Check the [deployment runbook](docs/deployment.md#render-backend) before syncing an existing service. The backend reuses one PostgreSQL connection for state writes.
 
-For safe ADD retries, pass a fresh `idempotency_key` to `add_to_cart` and reuse it if the response is lost. The server returns the current cart for a repeat by the same user within 24 hours. See the [cart contract](docs/contracts/rest-api.md#implemented-cart-and-coupons).
+For safe ADD retries, pass a fresh `idempotency_key` to `add_to_cart` and reuse it if the response is lost. The server returns the current cart for a repeat by the same user within five minutes. See the [cart contract](docs/contracts/rest-api.md#implemented-cart-and-coupons).

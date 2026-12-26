@@ -40,3 +40,5 @@ flowchart LR
 The single worker reuses one autocommit Psycopg connection for the serialized state writes. The API probes the connection after 30 seconds idle and reconnects on a failed probe. It closes the connection on shutdown or transport failure. A failed write propagates without replay and memory updates only after success.
 
 The [ADD retry key](docs/contracts/rest-api.md#implemented-cart-and-coupons) and cart share one locked write in the single worker. Expired keys are pruned on the next keyed ADD for that user. MCP gives REST 20 seconds per operation. The agent allows 25 seconds for MCP transport inside its 30-second model budget. Genie allows 60 seconds per browser tool call.
+
+The Genie agent uses a LangChain MCP interceptor to overwrite model-supplied ADD keys with a new UUIDv4 per invocation. The browser and external clients supply their own keys. On startup the store adjusts legacy expiry times to the five-minute window measured from the original ADD.

@@ -12,7 +12,7 @@ Use for REST routes, persistence, rules, seed, migration or commerce/eval tests.
 1. Verify official contract for relevant operation and resolve unknowns before implementing.
 2. Inspect actual service and existing patterns. Use routes for HTTP, schemas for interfaces, models for persistence, services for rules when needed. No generic repository layer.
 3. Preserve dataset IDs; validate counts/references, deterministic non-destructive seed. Use actual migrations and synchronous sessions once added.
-4. Enforce authenticated ownership and server totals; define transactional boundaries and safe retry behavior for keyed ADD including late retries after checkout per domain rules.
+4. Enforce authenticated ownership and server totals; define transactional boundaries and safe retry behavior for keyed ADD within five minutes including late retries after checkout per domain rules.
 5. Exercise normal endpoint, failure and concurrent paths against PostgreSQL. Map relevant intents to actual outcomes.
 6. Update source-of-truth docs, STATUS, AI usage and this workflow if commands change.
 

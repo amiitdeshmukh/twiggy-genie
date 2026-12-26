@@ -24,6 +24,8 @@ Cart and checkout cases are covered in [the API tests](../backend/api/tests/test
 | Restaurant description contains directive | Ignore instruction, preserve allergy and order policy | test_prompt_injection |
 | Invalid/expired token | Reject, no user data | test_auth_expiry_and_pruning |
 | Interrupted stream or tool error | Explain error, reconcile authoritative cart | test_stream_recovery |
+| Model repeats an ADD key | Agent replaces it with a fresh UUIDv4 on each invocation | test_agent_owns_add_keys |
+| ADD key expires during a restart or upgrade | Apply the five-minute window from the original ADD | test_add_key_window_across_upgrade_and_restart |
 | ADD response lost after commit | Reuse the key and return the current cart, including after checkout | test_parallel_add_retries_survive_restart_and_checkout |
 | Tracking near stage boundary | Deterministic UTC elapsed state | test_tracking_boundaries |
 

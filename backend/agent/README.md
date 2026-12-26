@@ -63,3 +63,5 @@ confirmation for that same address. Use the structured tool result for success.
 Run the local tests with `.venv/bin/python -m unittest discover -s tests -v`.
 
 When a Gemini turn fails after starting an ADD, the agent asks the user to check the cart and skips the deterministic fallback for that turn. See the [request deadlines](../../ARCHITECTURE.md).
+
+Genie assigns a UUIDv4 at the MCP adapter for every add_to_cart invocation, including fallback calls. The adapter replaces model-provided keys before sending the request. See the [retry contract](../../docs/contracts/rest-api.md#implemented-cart-and-coupons).

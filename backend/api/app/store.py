@@ -10,6 +10,7 @@ import psycopg
 DATABASE_URL = os.getenv("DATABASE_URL")
 DB_PATH = os.getenv("TWIGGY_DB")
 LOCK = Lock()
+ADD_KEY_TTL = 5 * 60
 
 
 _connection = None
@@ -61,7 +62,15 @@ def load():
     with connection() as db:
         db.execute("CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL)")
         row = db.execute("SELECT v FROM kv WHERE k = 'state'").fetchone()
-    return json.loads(row[0]) if row else {"carts": {}, "orders": {}, "used_coupons": {}, "tokens": {}}
+    state = json.loads(row[0]) if row else {"carts": {}, "orders": {}, "used_coupons": {}, "tokens": {}}
+    # Older rows stored a 24-hour expiry. Keep the original ADD time across upgrades.
+    previous_ttl = state.get("add_key_ttl", 86400)
+    if previous_ttl != ADD_KEY_TTL:
+        for keys in state.get("add_keys", {}).values():
+            for key in keys:
+                keys[key] += ADD_KEY_TTL - previous_ttl
+    state["add_key_ttl"] = ADD_KEY_TTL
+    return state
 
 
 STATE = load()
