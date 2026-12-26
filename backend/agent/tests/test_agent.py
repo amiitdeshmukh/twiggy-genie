@@ -60,13 +60,13 @@ class AgentTests(unittest.TestCase):
             self.mcp.assert_not_called()
 
     def test_chat_limits_before_tools(self):
-        for scope, key in [("user", "U001"), ("ip", "testclient")]:
-            main.chat_limit.cache_clear()
-            main.chat_limit(scope, key).available_tokens = 0
-            response = self.client.post("/chat", headers={"Authorization": "Bearer test-token"},
-                                        json={"message": "show menu"})
-            self.assertEqual(response.status_code, 429)
-            self.mcp.assert_not_called()
+        main.chat_limit("U001").available_tokens = 0
+        response = self.client.post("/chat", headers={"Authorization": "Bearer other-session",
+                                    "X-Forwarded-For": "192.0.2.7"}, json={"message": "show menu"})
+        self.assertEqual(response.status_code, 429)
+        self.mcp.assert_not_called()
+        app.dependency_overrides[main.chat_user] = lambda: "U002"
+        self.chat("show my cart")
 
     def chat(self, message, *history):
         response = self.client.post("/chat", headers={"Authorization": "Bearer test-token"},

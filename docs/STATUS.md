@@ -131,7 +131,7 @@ submitting.
 
 ## Session security and request limits · local only
 
-31 API, 21 agent and 4 MCP tests passed with the existing environments and temporary SQLite. The combined app rejected unknown and expired sessions before calling the mocked turn and accepted a valid login. API lock check passed. Existing sessions require sign-in on rollout. Hosted proxy IP attribution and Neon checks remain pending.
+31 API, 21 agent and 4 MCP tests passed with the existing environments and temporary SQLite. The combined app rejected unknown and expired sessions before calling the mocked turn and accepted a valid login. API lock check passed. Existing sessions require sign-in on rollout. Hosted Neon checks remain pending.
 
 ## Singapore configuration and connection reuse · local only
 
@@ -160,3 +160,7 @@ Local verification used temporary SQLite and the combined server. The 35 API, 6 
 ## Storage migration decision
 
 Deferred before submission. No isolated PostgreSQL target or local PostgreSQL server was identified for rollback rehearsal. Keep a single worker. Before cutover, rehearse a copy of both accounts including sessions, carts, orders, redeemed coupons and ADD keys. Prove parallel adds, competing checkout and unique coupon redemption across two processes, then verify rollback after post-migration writes. The old state row alone would miss new purchases after cutover.
+
+## Account and user rate limits · local verification
+
+Removed the peer IP buckets from login and chat. A second account can log in and use chat through the same proxy while the first is limited. Changing forwarding headers cannot restore a depleted account. 35 API, 22 agent and 6 MCP tests passed locally.

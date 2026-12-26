@@ -154,13 +154,11 @@ def test_login_limits(client):
     credentials = {"email": "DEMO@twiggy.in", "password": "wrong"}
     for _ in range(12):
         assert client.post("/auth/login", json=credentials).status_code == 401
-    assert client.post("/auth/login", json=credentials).status_code == 429
+    forwarded = {"X-Forwarded-For": "192.0.2.7", "X-Real-IP": "192.0.2.8"}
+    credentials["email"] = " demo@twiggy.in "
+    assert client.post("/auth/login", json=credentials, headers=forwarded).status_code == 429
     credentials["email"] = "priya@twiggy.in"
     assert client.post("/auth/login", json=credentials).status_code == 401
-    from app.main import login_limit
-
-    login_limit("ip", "testclient").available_tokens = 0
-    assert client.post("/auth/login", json=credentials, headers={"X-Forwarded-For": "other"}).status_code == 429
 
 
 def test_postgres_reuse_idle_disconnect_and_failed_write(client, monkeypatch):

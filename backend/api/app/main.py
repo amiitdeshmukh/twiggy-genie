@@ -103,11 +103,10 @@ def restaurant_menu(
     return {"restaurant_id": id, "dishes": matches[offset:offset + limit], "total": len(matches)}
 
 
-@lru_cache(maxsize=4096)
-def login_limit(scope, key):
-    burst = 30 if scope == "ip" else 12
-    bucket = InMemoryRateLimiter(requests_per_second=burst / 60, max_bucket_size=burst)
-    bucket.available_tokens = burst
+@lru_cache
+def login_limit(account):
+    bucket = InMemoryRateLimiter(requests_per_second=12 / 60, max_bucket_size=12)
+    bucket.available_tokens = 12
     return bucket
 
 
@@ -128,11 +127,10 @@ def issue_session(user_id):
 
 
 @app.post("/auth/login")
-def login(request: Request, credentials: dict[str, str]):
+def login(credentials: dict[str, str]):
     email = credentials.get("email", "").strip().casefold()
     account = email if any(user["email"] == email for user in USERS.values()) else "unknown"
-    if (not login_limit("ip", request.client.host).acquire(blocking=False)
-            or not login_limit("user", account).acquire(blocking=False)):
+    if not login_limit(account).acquire(blocking=False):
         raise HTTPException(429, {"code": "rate_limited", "message": "Too many login attempts. Try again shortly."})
     password = credentials.get("password", "").encode()
     for user_id, user in USERS.items():

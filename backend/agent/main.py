@@ -221,11 +221,10 @@ async def stream(chat, token):
         await asyncio.gather(task, return_exceptions=True)
 
 
-@lru_cache(maxsize=4096)
-def chat_limit(scope, key):
-    burst = 60 if scope == "ip" else 20
-    bucket = InMemoryRateLimiter(requests_per_second=burst / 60, max_bucket_size=burst)
-    bucket.available_tokens = burst
+@lru_cache
+def chat_limit(user_id):
+    bucket = InMemoryRateLimiter(requests_per_second=20 / 60, max_bucket_size=20)
+    bucket.available_tokens = 20
     return bucket
 
 
@@ -244,15 +243,10 @@ def chat_user(request: Request):
     return response.headers["X-Twiggy-User"]
 
 
-def check_chat_ip(request: Request):
-    if not chat_limit("ip", request.client.host).acquire(blocking=False):
-        raise HTTPException(429, "Too many messages. Try again shortly.")
-
-
-@app.post("/chat", dependencies=[Depends(check_chat_ip)])
+@app.post("/chat")
 def chat(body: Chat, auth: Annotated[HTTPAuthorizationCredentials, Depends(HTTPBearer())],
          user_id: str = Depends(chat_user)):
-    if not chat_limit("user", user_id).acquire(blocking=False):
+    if not chat_limit(user_id).acquire(blocking=False):
         raise HTTPException(429, "Too many messages. Try again shortly.")
     return StreamingResponse(stream(body, auth.credentials), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
