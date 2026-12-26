@@ -103,3 +103,23 @@ def test_preview_confirmation_id_expiry_tamper_high_value_and_cancel(guarded_dis
     placed_at = ok_hv.json()["placed_at"]
     monkeypatch.setattr(order_service, "time", lambda: placed_at + 250)
     assert client.post(f"/orders/{hv_id}/cancel", headers=headers).status_code == 409
+
+
+def test_profile_change_after_add_blocks_checkout_and_direct_rest_high_value(guarded_dishes):
+    client = guarded_dishes
+    headers = _eval_headers(client, diet="nonveg", allergens=[], city="Bengaluru", budget=5000)
+
+    # Add Prawn Curry while nonveg with no allergies
+    assert client.post("/cart/items", headers=headers, json={"dish_id": "D_NONVEG"}).status_code == 200
+
+    # Switch profile to veg + shellfish allergy -> preview AND direct place_order MUST block it
+    assert client.patch("/profile", headers=headers, json={"diet": "veg", "allergens": ["shellfish"]}).status_code == 200
+    assert client.post("/orders/preview", headers=headers, json={}).status_code == 422
+    assert client.post("/orders", headers=headers, json={}).status_code == 422
+
+    # Direct REST high-value (> ₹2,000) checkout without confirm_high_value MUST be rejected
+    assert client.delete("/cart", headers=headers).status_code == 200
+    assert client.post("/cart/items", headers=headers, json={"dish_id": "D_EXPENSIVE"}).status_code == 200
+    direct_hv = client.post("/orders", headers=headers, json={})
+    assert direct_hv.status_code == 422 and direct_hv.json()["error"]["code"] == "high_value_confirmation_required"
+    assert client.post("/orders", headers=headers, json={"confirm_high_value": True}).status_code == 201

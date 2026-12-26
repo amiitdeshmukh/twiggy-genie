@@ -8,10 +8,23 @@ from core.config import CONFIRMATION_TTL_SECONDS, HIGH_VALUE_THRESHOLD_RUPEES, O
 from core.errors import BusinessRuleError, ConflictError, NotFoundError
 from db import store
 from db.data import estimate_eta_mins
-from services import auth_service, catalog_service
+from services import auth_service, catalog_service, guardrails
 from services.cart_service import cart_view
 
 CANCELLABLE_STATUSES = {"PLACED", "ACCEPTED", "PREPARING"}
+
+
+def _enforce_cart_safety(user_id: str, cart_raw: dict) -> None:
+    """Re-verify every cart item against the user's current diet and allergens."""
+    profile = auth_service.get_profile(user_id)
+    for dish_id in cart_raw.get("items", {}):
+        dish = catalog_service.DISH_BY_ID.get(dish_id)
+        if dish is not None:
+            guardrails.enforce_dish_safety(profile, dish)
+
+
+def _public_address(address: dict) -> dict:
+    return {k: address[k] for k in ("id", "label", "line", "city", "pincode")}
 
 
 def _cart_fingerprint(cart_raw: dict) -> str:
@@ -23,7 +36,7 @@ def _cart_fingerprint(cart_raw: dict) -> str:
 
 
 def _resolve_address(user_id: str, address_id: str | None) -> dict:
-    addresses = auth_service.list_addresses(user_id)
+    addresses = auth_service.list_addresses_raw(user_id)
     if address_id:
         found = next((a for a in addresses if a["id"] == address_id), None)
         if found is None:
@@ -34,7 +47,7 @@ def _resolve_address(user_id: str, address_id: str | None) -> dict:
     return addresses[0]
 
 
-def _order_eta_mins(restaurant: dict, cart_raw: dict) -> int:
+def _order_eta_mins(restaurant: dict, cart_raw: dict, address: dict | None = None) -> int:
     preps = [
         catalog_service.DISH_BY_ID[did]["prep_minutes"]
         for did in cart_raw.get("items", {})
@@ -42,17 +55,20 @@ def _order_eta_mins(restaurant: dict, cart_raw: dict) -> int:
     ]
     if not preps:
         return restaurant["delivery_mins"]
-    return estimate_eta_mins(restaurant, max(preps))
+    dest_lat = address.get("lat") if address else None
+    dest_lng = address.get("lng") if address else None
+    return estimate_eta_mins(restaurant, max(preps), dest_lat=dest_lat, dest_lng=dest_lng)
 
 
 def preview_order(user_id: str, address_id: str | None = None) -> dict:
-    """Validate cart & restaurant, compute ETA/warnings, and mint a 5-min confirmation_id."""
+    """Validate cart, safety guardrails & restaurant, compute ETA/warnings, and mint a 5-min confirmation_id."""
     address = _resolve_address(user_id, address_id)
     with store.LOCK:
         cart_raw = store.STATE["carts"].get(user_id, {})
         cart = cart_view(cart_raw)
         if not cart["items"]:
             raise BusinessRuleError("empty_cart", "Add an item before previewing an order")
+        _enforce_cart_safety(user_id, cart_raw)
         restaurant = catalog_service.RESTAURANTS[cart["restaurant_id"]]
         if not restaurant["is_open"]:
             raise BusinessRuleError("restaurant_closed", "Restaurant is closed")
@@ -89,8 +105,8 @@ def preview_order(user_id: str, address_id: str | None = None) -> dict:
             **cart,
             "confirmation_id": confirmation_id,
             "expires_at": expires_at,
-            "address": address.copy(),
-            "eta_mins": _order_eta_mins(restaurant, cart_raw),
+            "address": _public_address(address),
+            "eta_mins": _order_eta_mins(restaurant, cart_raw, address),
             "requires_high_value_confirm": high_value,
             "budget": budget,
             "budget_exceeded": budget_exceeded,
@@ -141,6 +157,12 @@ def place_order(
         address = _resolve_address(user_id, resolved_address_id)
         if not cart["items"]:
             raise BusinessRuleError("empty_cart", "Add an item before placing an order")
+        _enforce_cart_safety(user_id, cart_raw)
+        if cart["totals"]["total"] > HIGH_VALUE_THRESHOLD_RUPEES and not confirm_high_value:
+            raise BusinessRuleError(
+                "high_value_confirmation_required",
+                f"Order exceeds ₹{HIGH_VALUE_THRESHOLD_RUPEES:,}. Ask the user to confirm again and pass confirm_high_value=true.",
+            )
         restaurant = catalog_service.RESTAURANTS[cart["restaurant_id"]]
         if not restaurant["is_open"]:
             raise BusinessRuleError("restaurant_closed", "Restaurant is closed")
@@ -152,10 +174,10 @@ def place_order(
             **cart,
             "id": order_id,
             "user_id": user_id,
-            "address": address.copy(),
+            "address": _public_address(address),
             "status": "PLACED",
             "placed_at": time(),
-            "eta_mins": _order_eta_mins(restaurant, cart_raw),
+            "eta_mins": _order_eta_mins(restaurant, cart_raw, address),
         }
         changes = [("carts", user_id, None)]
         if confirmation_id is not None:

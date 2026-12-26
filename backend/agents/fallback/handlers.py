@@ -41,7 +41,10 @@ async def handle_checkout(call, args: dict, history: list) -> str:
     summary = f"Your total is ₹{total:,.2f}, delivered to {address['label']} ({address['line']})."
     review = f"place order to address {selected[1]}" if selected else CHECKOUT
     confirm, high = f"confirm {review}", f"confirm high value {review}"
-    confirmed = command == confirm or (command == "confirm" and previous in {"place order", CHECKOUT})
+    confirmed = (
+        (command == confirm and previous in {"place order", review, CHECKOUT})
+        or (command == "confirm" and previous in {"place order", CHECKOUT})
+    )
     if total > 2000:
         if command != high or previous not in ({confirm} if selected else {confirm, "confirm"}):
             return f"{summary} Reply “{high if confirmed else confirm}”."
@@ -50,6 +53,36 @@ async def handle_checkout(call, args: dict, history: list) -> str:
     preview = await call("preview_order", address_id=address["id"])
     order = await call("place_order", confirmation_id=preview["confirmation_id"], confirm_high_value=total > 2000)
     return f"Order placed! Your total is ₹{order['totals']['total']:,.2f}."
+
+
+async def handle_set_qty(call, args: dict) -> str:
+    cart = await call("view_cart")
+    if not cart.get("items"):
+        return f"Which dish would you like {args['qty']} of? Your cart is empty right now."
+    target = cart["items"][-1]
+    updated = await call("update_cart_item", item_id=target["id"], qty=args["qty"])
+    return f"Updated {target['name']} to {args['qty']}. Your cart total is ₹{updated['totals']['total']:,.2f}."
+
+
+async def handle_swap(call, args: dict) -> str:
+    cart = await call("view_cart")
+    if not cart.get("items") or not cart.get("restaurant_id"):
+        return f"Your cart is empty — which restaurant would you like {args['target']} from?"
+    current = cart["items"][-1]
+    menu = (await call("get_menu", restaurant_id=cart["restaurant_id"], limit=30))["dishes"]
+    target = args["target"].casefold()
+    less_spicy = "less spicy" in target or "mild" in target
+    candidates = [
+        d for d in menu
+        if d["id"] != current["id"]
+        and (d.get("spice_level", 3) <= 2 if less_spicy else target in d["name"].casefold())
+    ]
+    if not candidates:
+        return f"I couldn’t find “{args['target']}” on {cart['restaurant_name']}’s menu — which dish would you like instead?"
+    replacement = candidates[0]
+    await call("remove_from_cart", item_id=current["id"])
+    updated = await call("add_to_cart", dish_id=replacement["id"], qty=current["qty"])
+    return f"Swapped {current['name']} for {replacement['name']}. Your cart total is ₹{updated['totals']['total']:,.2f}."
 
 
 async def _run_tool(call, action: str, args: dict) -> str:
@@ -120,6 +153,8 @@ async def reply(call, action: str, args: dict, history: list) -> str:
         "checkout": lambda: handle_checkout(call, args, history),
         "help": lambda: _return(args["text"]),
         "followup": lambda: handle_menu_or_add(call, "menu", {"name": ""}, history),
+        "set_qty": lambda: handle_set_qty(call, args),
+        "swap": lambda: handle_swap(call, args),
         "search_restaurants": lambda: handle_search(call, action, args, history),
         "name": lambda: handle_search(call, action, args, history),
         "menu": lambda: handle_menu_or_add(call, action, args, history),

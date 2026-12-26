@@ -11,6 +11,13 @@ import { loginPhoto } from "@/lib/food-images";
 import { warmBackend } from "@/lib/retry";
 
 const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"] as const;
+const DIETS = [
+  ["nonveg", "Non-veg"],
+  ["veg", "Vegetarian"],
+  ["jain", "Jain"],
+  ["eggetarian", "Eggetarian"],
+] as const;
+const ALLERGENS = ["peanut", "dairy", "egg", "gluten", "shellfish", "soy", "tree_nut"] as const;
 
 export function Wordmark({ compact }: { compact?: boolean }) {
   return (
@@ -25,8 +32,13 @@ export function Wordmark({ compact }: { compact?: boolean }) {
 
 export function Login({ onLogin }: { onLogin: (session: Session) => void }) {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [allergens, setAllergens] = useState<string[]>([]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+
+  function toggleAllergen(item: string) {
+    setAllergens((prev) => prev.includes(item) ? prev.filter((a) => a !== item) : [...prev, item]);
+  }
 
   // Start waking Render while the user reads the screen.
   useEffect(() => { warmBackend(true); }, []);
@@ -43,6 +55,7 @@ export function Login({ onLogin }: { onLogin: (session: Session) => void }) {
     setError("");
     try {
       const endpoint = mode === "signup" ? "/auth/signup" : "/auth/login";
+      const rawBudget = String(fields.get("budget") || "").trim();
       const payload = mode === "signup"
         ? {
             name: String(fields.get("name")).trim(),
@@ -51,6 +64,9 @@ export function Login({ onLogin }: { onLogin: (session: Session) => void }) {
             city: String(fields.get("city")),
             address_line: String(fields.get("address_line")).trim(),
             pincode: String(fields.get("pincode")).trim(),
+            diet: String(fields.get("diet") || "nonveg"),
+            allergens,
+            budget: rawBudget ? Number(rawBudget) : null,
           }
         : {
             email: String(fields.get("email")).trim(),
@@ -143,6 +159,38 @@ export function Login({ onLogin }: { onLogin: (session: Session) => void }) {
                   <Input className="h-10 rounded-lg shadow-none" name="address_line" autoComplete="street-address"
                     placeholder="Flat 1, Block D, Aundh" required />
                 </label>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <label className="grid gap-1.5 font-medium">
+                    Diet
+                    <select name="diet" defaultValue="nonveg"
+                      className="h-10 rounded-lg border border-input bg-card px-2.5 text-foreground outline-none focus:border-ring">
+                      {DIETS.map(([val, label]) => <option key={val} value={val}>{label}</option>)}
+                    </select>
+                  </label>
+                  <label className="grid gap-1.5 font-medium">
+                    Budget (₹, optional)
+                    <Input className="h-10 rounded-lg shadow-none" name="budget" type="number" min={50} max={50000}
+                      placeholder="500" />
+                  </label>
+                </div>
+                <fieldset className="grid gap-1.5">
+                  <legend className="font-medium">Allergens to block (optional)</legend>
+                  <div className="flex flex-wrap gap-1.5">
+                    {ALLERGENS.map((item) => {
+                      const active = allergens.includes(item);
+                      return (
+                        <button key={item} type="button" aria-pressed={active} onClick={() => toggleAllergen(item)}
+                          className={`rounded-full border px-2.5 py-1 text-[11.5px] font-semibold transition-colors ${
+                            active
+                              ? "border-primary bg-primary text-primary-foreground"
+                              : "border-border bg-background text-muted-foreground hover:text-foreground"
+                          }`}>
+                          {item.replace("_", " ")}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </fieldset>
               </>
             )}
 

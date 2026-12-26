@@ -207,4 +207,11 @@ def login(email: str, password: str) -> dict:
 
 def list_addresses(user_id: str) -> list[dict]:
     user = get_user(user_id)
+    if not user:
+        return []
+    return [{k: a[k] for k in ("id", "label", "line", "city", "pincode")} for a in user["addresses"]]
+
+
+def list_addresses_raw(user_id: str) -> list[dict]:
+    user = get_user(user_id)
     return user["addresses"] if user else []

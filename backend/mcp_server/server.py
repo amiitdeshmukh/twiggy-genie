@@ -106,6 +106,7 @@ async def search_restaurants(
     ctx: Context, q: str = "", cuisine: str = "", veg: bool | None = None,
     rating: Annotated[float, Field(ge=0, le=5)] = 0,
     max_delivery_mins: Annotated[int, Field(ge=0)] | None = None,
+    max_price: Annotated[int, Field(ge=1)] | None = None,
     sort: Literal["rating", "delivery_time", "price_low", "price_high"] = "rating",
     limit: Limit = 8,
 ) -> dict[str, Any]:
@@ -116,9 +117,10 @@ async def search_restaurants(
     Exact cuisine choices include Biryani, North Indian (spicy, paneer, dinner),
     South Indian (breakfast, dosa), Chinese (noodles), Seafood (fish), Street Food
     (chaat), Healthy (light, salad) and Desserts (sweet, meetha). For a rupee
-    budget, sort price_low then verify real dish prices with get_menu.
+    budget, pass max_price and sort price_low, then verify dish prices with get_menu.
     veg=true requires a vegetarian dish, veg=false requires none, and omission allows either.
     rating is a minimum out of 5, max_delivery_mins an inclusive ETA ceiling,
+    max_price filters restaurants with at least one dish at or below that rupee price,
     sort the ordering, and limit the number of restaurants (1 to 50).
     Returns restaurant cards with IDs, diet and open status, plus the total matched.
     No matches gives an empty list. Invalid filters produce a tool error.
@@ -128,24 +130,26 @@ async def search_restaurants(
         params["veg"] = veg
     if max_delivery_mins is not None:
         params["max_delivery_mins"] = max_delivery_mins
+    if max_price is not None:
+        params["max_price"] = max_price
     data = await api("GET", "/restaurants", ctx, auth_required=False, params=params)
     return project_results(data, "restaurants", RESTAURANT_FIELDS)
 
 
 @mcp.tool(annotations=hints("View menu", read_only=True))
 async def get_menu(ctx: Context, restaurant_id: PathId, q: str = "", category: str = "",
-                   veg: bool = False, limit: Limit = 20) -> dict[str, Any]:
+                   veg: bool = False, max_price: Annotated[int, Field(ge=1)] | None = None,
+                   limit: Limit = 20) -> dict[str, Any]:
     """Find dishes at a restaurant before adding to the cart. No login required.
 
     restaurant_id comes from search_restaurants. q matches part of a dish name,
-    category matches exactly, veg=true keeps only vegetarian dishes, and limit
-    caps the number of dishes (1 to 50). Returns restaurant_id, total matched
-    and dishes with IDs, rupee prices, diet and available allergen fields.
-    An unknown restaurant ID produces a tool error. Check dietary constraints
-    against the available fields before suggesting a dish.
+    category matches exactly, veg=true keeps only vegetarian dishes, max_price caps
+    dish price in rupees, and limit caps the number of dishes (1 to 50).
     """
-    data = await api("GET", f"/restaurants/{restaurant_id}/menu", ctx, auth_required=False,
-                     params={"q": q, "category": category, "veg": veg, "limit": limit})
+    params: dict[str, Any] = {"q": q, "category": category, "veg": veg, "limit": limit}
+    if max_price is not None:
+        params["max_price"] = max_price
+    data = await api("GET", f"/restaurants/{restaurant_id}/menu", ctx, auth_required=False, params=params)
     return project_results(data, "dishes", DISH_FIELDS)
 
 

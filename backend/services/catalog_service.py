@@ -17,11 +17,16 @@ def search_restaurants(
     veg: Optional[bool] = None,
     rating: float = 0,
     max_delivery_mins: Optional[int] = None,
+    max_price: Optional[int] = None,
     sort: str = "rating",
     limit: int = 20,
     offset: int = 0,
 ) -> dict:
     q, cuisine = q.strip().casefold(), cuisine.strip().casefold()
+    affordable = (
+        {d["restaurant_id"] for d in DISHES if d.get("price", 0) <= max_price}
+        if max_price is not None else None
+    )
     matches = [
         r for r in RESTAURANTS.values()
         if (not q or any(q in r[field].casefold() for field in ("name", "cuisine", "city")))
@@ -29,6 +34,7 @@ def search_restaurants(
         and (veg is None or r["has_veg"] == veg)
         and r["rating"] >= rating
         and (max_delivery_mins is None or r["delivery_mins"] <= max_delivery_mins)
+        and (affordable is None or r["id"] in affordable)
     ]
     matches.sort(key=lambda r: r[SORT_FIELDS[sort]], reverse=sort in ("rating", "price_high"))
     return {"restaurants": matches[offset:offset + limit], "total": len(matches)}
@@ -47,6 +53,7 @@ def get_menu(
     q: str = "",
     category: str = "",
     veg: bool = False,
+    max_price: Optional[int] = None,
     limit: int = 20,
     offset: int = 0,
 ) -> dict:
@@ -58,5 +65,6 @@ def get_menu(
         and q in dish["name"].casefold()
         and (not category or category == dish["category"].casefold())
         and (not veg or dish["veg_type"] == "veg")
+        and (max_price is None or dish.get("price", 0) <= max_price)
     ]
     return {"restaurant_id": restaurant_id, "dishes": matches[offset:offset + limit], "total": len(matches)}

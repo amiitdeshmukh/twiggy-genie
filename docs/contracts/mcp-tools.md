@@ -1,19 +1,21 @@
 # MCP contract
 
-Streamable HTTP at `/mcp`. Discovery and the two catalog tools are public. Cart, address and order tools require the caller's REST login token in the incoming `Authorization: Bearer …` header. The registry contains exactly these ten tools.
+Streamable HTTP at `/mcp` with OAuth 2.1 (`/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `/register`, `/authorize`, `/oauth/consent`, `/token`, `/revoke`) and Bearer token fallback (`POST /api/auth/login`, `POST /api/auth/signup`, `POST /api/eval/token`). The registry exposes twelve typed tools:
 
 | Tool | REST mapping | Intent |
 |---|---|---|
-| search_restaurants | GET /restaurants | Find matching restaurants |
-| get_menu | GET /restaurants/:id/menu | Retrieve/filter menu |
-| add_to_cart | POST /cart/items | Add dish with an optional [retry key](rest-api.md#implemented-cart-and-coupons) |
+| search_restaurants | GET /restaurants | Find matching restaurants (supports `max_price`) |
+| get_menu | GET /restaurants/:id/menu | Retrieve/filter menu (supports `max_price`) |
+| add_to_cart | POST /cart/items | Add dish (code-enforced allergen & diet guardrails + optional retry key) |
 | view_cart | GET /cart | Read authoritative cart |
 | update_cart_item | PATCH /cart/items/:id | Change item quantity |
 | remove_from_cart | DELETE /cart/items/:id | Remove item |
 | apply_coupon | POST /cart/coupon | Apply eligible discount |
 | list_addresses | GET /addresses | List owned delivery addresses |
-| place_order | POST /orders | Checkout |
-| track_order | GET /orders/:id/track | Track own order |
+| preview_order | POST /orders/preview | Validate cart/guardrails & mint 5-min `confirmation_id` |
+| place_order | POST /orders | Checkout (requires valid unexpired `confirmation_id` + `confirm_high_value` > ₹2,000) |
+| track_order | GET /orders/:id/track | Track own order (`PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED` / `CANCELLED`) |
+| cancel_order | POST /orders/:id/cancel | Cancel own order before `OUT_FOR_DELIVERY` |
 
 The implementation follows Amit's supplied tool list and the checked-in [REST contract](rest-api.md). FastMCP lists the typed input schemas. Each tool returns a structured JSON object. Search and menu preserve the API envelopes and total match counts with compact result rows. Search defaults to 8 and menu to 20, with both accepting limits from 1 to 50. Filter semantics mirror REST. Commerce tools return the full API JSON. API error messages surface as MCP tool errors, and transport failures produce a bounded error without retrying the operation.
 

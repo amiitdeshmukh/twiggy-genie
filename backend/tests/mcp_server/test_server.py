@@ -47,7 +47,7 @@ async def test_registry():
         assert len(tools) == 12
         search = next(tool for tool in tools if tool.name == "search_restaurants")
         assert set(search.inputSchema["properties"]) == {
-            "q", "cuisine", "veg", "rating", "max_delivery_mins", "sort", "limit",
+            "q", "cuisine", "veg", "rating", "max_delivery_mins", "max_price", "sort", "limit",
         }
         assert all(tool.outputSchema["type"] == "object" for tool in tools)
         hints = {tool.name: tool.annotations for tool in tools}

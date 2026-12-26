@@ -12,15 +12,15 @@ USERS = {
     "U001": {
         "name": "Amit Demo", "email": "demo@twiggy.in", "password": "demo1234",
         "addresses": [
-            {"id": "A001", "label": "Home", "line": "12 Demo Lane", "city": "Bengaluru", "pincode": "560001"},
-            {"id": "A002", "label": "Work", "line": "8 Sample Road", "city": "Bengaluru", "pincode": "560025"},
+            {"id": "A001", "label": "Home", "line": "12 Demo Lane", "city": "Bengaluru", "pincode": "560001", "lat": 12.9716, "lng": 77.5946},
+            {"id": "A002", "label": "Work", "line": "8 Sample Road", "city": "Bengaluru", "pincode": "560025", "lat": 12.9352, "lng": 77.6245},
         ],
     },
     "U002": {
         "name": "Priya", "email": "priya@twiggy.in", "password": "priya1234",
         "addresses": [
-            {"id": "A003", "label": "Home", "line": "21 Demo Lane", "city": "Mumbai", "pincode": "400001"},
-            {"id": "A004", "label": "Work", "line": "4 Sample Road", "city": "Mumbai", "pincode": "400013"},
+            {"id": "A003", "label": "Home", "line": "21 Demo Lane", "city": "Mumbai", "pincode": "400001", "lat": 19.0760, "lng": 72.8777},
+            {"id": "A004", "label": "Work", "line": "4 Sample Road", "city": "Mumbai", "pincode": "400013", "lat": 19.0022, "lng": 72.8300},
         ],
     },
 }

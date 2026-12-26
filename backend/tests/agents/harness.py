@@ -34,6 +34,8 @@ class ChatTestCase(unittest.TestCase):
             "preview_order": {"confirmation_id": "CNF123", "totals": {"total": 250}},
             "place_order": {"id": "ORD123", "totals": {"total": 250}},
             "add_to_cart": {"items": [{"id": "D0123", "name": "Dal Rice", "qty": 1}], "totals": {"total": 250}},
+            "update_cart_item": {"items": [{"id": "D0123", "name": "Dal Rice", "qty": 2}], "totals": {"total": 400}},
+            "remove_from_cart": {"items": [], "totals": {"total": 0}},
             "apply_coupon": {"items": [{"qty": 1}], "totals": {"total": 200}},
         }
 

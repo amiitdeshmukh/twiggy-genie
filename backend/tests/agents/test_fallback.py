@@ -101,7 +101,7 @@ class FallbackTests(ChatTestCase):
     def test_high_total_requires_second_confirmation(self):
         self.results["view_cart"]["totals"]["total"] = 2001
         command = "Confirm place order to my first address"
-        events = self.chat(command)
+        events = self.chat(command, "Place order to my first address")
         self.assertEqual(self.calls[-1][0], "view_cart")
         self.assertIn("confirm high value", events[-2]["delta"])
         self.chat("Confirm high value place order to my first address", command)
@@ -112,7 +112,7 @@ class FallbackTests(ChatTestCase):
         self.chat("Place order to address A002")
         self.chat("Confirm place order to address A003")
         self.assertNotIn("place_order", [name for name, _ in self.calls])
-        self.chat("Confirm place order to address A002")
+        self.chat("Confirm place order to address A002", "Place order to address A002")
         self.assertEqual(self.calls[-2:], [
             ("preview_order", {"address_id": "A002"}),
             ("place_order", {"confirmation_id": "CNF123", "confirm_high_value": False}),
@@ -125,6 +125,22 @@ class FallbackTests(ChatTestCase):
             ("preview_order", {"address_id": "A002"}),
             ("place_order", {"confirmation_id": "CNF123", "confirm_high_value": True}),
         ])
+
+    def test_multi_turn_make_it_two_and_first_turn_confirm_blocked(self):
+        # First-turn confirm with empty history must NOT place an order
+        self.chat("Confirm place order to my first address")
+        self.assertNotIn("place_order", [name for name, _ in self.calls])
+
+        # "make it two" with empty cart asks a clarifying question
+        self.results["view_cart"] = {"items": [], "totals": {"total": 0}}
+        empty_events = self.chat("make it two")
+        self.assertIn("?", empty_events[-2]["delta"])
+
+        # "make it two" with item in cart calls update_cart_item(qty=2)
+        self.results["view_cart"] = {"items": [{"id": "D0123", "name": "Dal Rice", "qty": 1}], "totals": {"total": 200}}
+        self.results["update_cart_item"] = {"items": [{"id": "D0123", "name": "Dal Rice", "qty": 2}], "totals": {"total": 400}}
+        self.chat("make it two")
+        self.assertEqual(self.calls[-1], ("update_cart_item", {"item_id": "D0123", "qty": 2}))
 
     def test_messy_typing_and_constraints(self):
         for message, args in [
