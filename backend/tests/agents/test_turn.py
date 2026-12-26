@@ -34,8 +34,8 @@ class TurnTests(ChatTestCase):
                 patch("agents.turn.run_llm", new=AsyncMock(side_effect=RuntimeError("openai 429"))), \
                 patch("agents.turn.run_gemini", fake_gemini):
             events = self.chat("something sweet")
+            self.assertEqual(self.client.get("/health").json()["mode"], "openai")
         self.assertEqual(events[-2]["delta"], "Gemini backup answered.")
-        self.assertEqual(self.client.get("/health").json()["mode"], "openai")
 
     def test_tool_error(self):
         self.results["view_cart"] = "Valid Bearer token required"
