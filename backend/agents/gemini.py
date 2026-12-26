@@ -52,14 +52,28 @@ and show concrete picks — do not ask what cuisine they want.
 
 
 async def run_gemini(chat, api_key, tools, emit):
+    from langchain_core.messages import SystemMessage
     from langchain_google_genai import ChatGoogleGenerativeAI
-    from langgraph.prebuilt import create_react_agent
+    from langgraph.graph import START, MessagesState, StateGraph
+    from langgraph.prebuilt import ToolNode, tools_condition
 
     model = ChatGoogleGenerativeAI(
         model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
         api_key=api_key, streaming=True, timeout=GEMINI_TIMEOUT_SECONDS, max_retries=0,
-    )
-    graph = create_react_agent(model, tools, prompt=PROMPT)
+    ).bind_tools(tools)
+
+    async def call_model(state: MessagesState):
+        response = await model.ainvoke([SystemMessage(content=PROMPT), *state["messages"]])
+        return {"messages": [response]}
+
+    builder = StateGraph(MessagesState)
+    builder.add_node("agent", call_model)
+    builder.add_node("tools", ToolNode(tools))
+    builder.add_edge(START, "agent")
+    builder.add_conditional_edges("agent", tools_condition)
+    builder.add_edge("tools", "agent")
+    graph = builder.compile()
+
     messages = [(m.role, m.content[:600]) for m in chat.history[-6:]] + [("user", chat.message)]
     async for event in graph.astream_events({"messages": messages}, {"recursion_limit": 8}, version="v2"):
         kind, name, data = event["event"], event["name"], event["data"]
