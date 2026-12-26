@@ -38,7 +38,6 @@ export function Genie({ ref, token, city, prompts, actions, onExpired, onCartCha
   const turnCount = useRef(0);
   const voice = useVoice((transcript) => {
     setDraft(transcript);
-    if (!request.current) void send(transcript);
   });
   const lastSpoken = useRef<number>(0);
 

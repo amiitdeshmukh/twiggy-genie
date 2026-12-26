@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 
 type RecognitionInstance = {
   lang: string;
+  continuous: boolean;
   interimResults: boolean;
   maxAlternatives: number;
   onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
@@ -47,11 +48,16 @@ export function useVoice(onTranscript: (text: string) => void) {
     if (!Ctor) return;
     const rec = new Ctor();
     rec.lang = "en-IN";
-    rec.interimResults = false;
+    rec.continuous = true;
+    rec.interimResults = true;
     rec.maxAlternatives = 1;
     rec.onresult = (event) => {
-      const text = event.results[0]?.[0]?.transcript?.trim();
-      if (text) onTranscript(text);
+      const parts: string[] = [];
+      for (let i = 0; i < event.results.length; i += 1) {
+        const piece = event.results[i]?.[0]?.transcript?.trim();
+        if (piece) parts.push(piece);
+      }
+      if (parts.length) onTranscript(parts.join(" "));
     };
     rec.onend = () => setListening(false);
     rec.onerror = () => setListening(false);
