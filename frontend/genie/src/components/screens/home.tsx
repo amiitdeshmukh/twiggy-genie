@@ -6,6 +6,7 @@ import { ArrowUp, Mic, MicOff, RotateCcw, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { RestaurantCard, type Restaurant } from "@/components/food/food-card";
 import { GenieGlyph } from "@/components/food/genie-glyph";
+import { GenieIntro } from "@/components/food/genie-intro";
 import { Button } from "@/components/ui/button";
 import { useVoice } from "@/hooks/use-voice";
 import { cuisinePhoto } from "@/lib/food-images";
@@ -101,6 +102,7 @@ export function Home({ token, city, onExpired, onOpen, onAsk, onPrompts }: {
           <GenieGlyph size={18} /> Genie
         </p>
         <h1 id="genie-title" className="mt-1 text-display font-extrabold tracking-tight">{mealSlot().greeting}</h1>
+        <GenieIntro dismiss={Boolean(wish) || voice.listening} />
         <form className="mt-3 flex max-w-2xl items-center gap-2 rounded-full border border-primary/60 bg-background py-1.5 pr-1.5 pl-4 text-left focus-within:ring-2 focus-within:ring-ring sm:mx-auto sm:mt-5"
           onSubmit={(event) => { event.preventDefault(); voice.stopListening(); ask(wish); }}>
           <input value={wish} onChange={(event) => setWish(event.target.value)} enterKeyHint="send"
