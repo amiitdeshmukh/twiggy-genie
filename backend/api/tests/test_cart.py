@@ -137,6 +137,50 @@ def test_parallel_adds_keep_all_quantities(cart):
     assert cart.get("/cart").json()["items"][0]["qty"] == 8
 
 
+def test_parallel_add_retries_survive_restart_and_checkout(cart):
+    from app import store
+
+    key = "83f96385-5dad-4fec-b142-81326895e840"
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        responses = list(pool.map(lambda _: add(cart, idempotency_key=key), range(8)))
+    assert all(r.status_code == 200 and r.json()["items"][0]["qty"] == 1 for r in responses)
+    updated = add(cart, idempotency_key="1234-0-9876-4321").json()
+    assert updated["items"][0]["qty"] == 2
+    reload(store)
+    assert add(cart, idempotency_key=key).json() == updated
+    assert checkout(cart).status_code == 201
+    assert add(cart, idempotency_key=key).json()["items"] == []
+
+
+def test_add_keys_are_user_scoped(cart):
+    assert add(cart, idempotency_key="shared").status_code == 200
+    login = cart.post("/auth/login", json={"email": "priya@twiggy.in", "password": "priya1234"})
+    other = {"Authorization": f"Bearer {login.json()['token']}"}
+    response = cart.post("/cart/items", headers=other,
+                         json={"dish_id": "D0003", "idempotency_key": "shared"})
+    assert response.json()["items"][0]["id"] == "D0003"
+    assert add(cart, idempotency_key="shared").json()["items"][0]["id"] == "D0001"
+
+
+def test_only_successful_add_consumes_key(cart, monkeypatch):
+    from app import store
+
+    for key in ("", "x" * 65, "bad key"):
+        assert add(cart, idempotency_key=key).status_code == 422
+    assert add(cart, "unknown", idempotency_key="retry").status_code == 404
+    with store.connection() as db:
+        db.execute("CREATE TRIGGER fail_add BEFORE UPDATE ON kv BEGIN SELECT raise(ABORT, 'blocked'); END")
+    with pytest.raises(IntegrityError):
+        add(cart, idempotency_key="retry")
+    with store.connection() as db:
+        db.execute("DROP TRIGGER fail_add")
+    reload(store)
+    assert cart.get("/cart").json()["items"] == []
+    assert add(cart, idempotency_key="retry").json()["items"][0]["qty"] == 1
+    monkeypatch.setitem(store.STATE["add_keys"]["U001"], "retry", 0)
+    assert add(cart, idempotency_key="retry").json()["items"][0]["qty"] == 2
+
+
 def checkout(client, address_id="A001"):
     return client.post("/orders", json={"address_id": address_id})
 

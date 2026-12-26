@@ -2,6 +2,7 @@ import os
 from contextlib import asynccontextmanager
 from importlib import import_module
 
+import httpx
 import uvicorn
 from fastapi import FastAPI
 
@@ -26,7 +27,13 @@ def create_app():
 
     @asynccontextmanager
     async def lifespan(app):
-        async with api.router.lifespan_context(api), mcp_app.router.lifespan_context(mcp_app):
+        async with (
+            api.router.lifespan_context(api),
+            mcp_app.router.lifespan_context(mcp_app),
+            httpx.AsyncClient(base_url=os.environ["TWIGGY_API_URL"], trust_env=False,
+                              limits=httpx.Limits(keepalive_expiry=15)) as client,
+        ):
+            mcp_app.state.api_client = client
             yield
 
     app = FastAPI(lifespan=lifespan)
@@ -44,4 +51,4 @@ def create_app():
 app = create_app()
 
 if __name__ == "__main__":
-    uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("PORT", "8000")), workers=1)
+    uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("PORT", "8000")), workers=1, timeout_keep_alive=15)

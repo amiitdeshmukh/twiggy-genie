@@ -70,7 +70,7 @@ STATE = load()
 def save(section, key, value, *changes):
     state = STATE.copy()
     for section, key, value in ((section, key, value), *changes):
-        entries = state[section].copy()
+        entries = state.get(section, {}).copy()
         if value is None:
             entries.pop(key, None)
         else:

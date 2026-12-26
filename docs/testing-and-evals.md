@@ -20,6 +20,8 @@ Verified 120 restaurants (20 each Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, 
 | Production smoke | Public frontend/API/MCP HTTPS, streaming, migration/seed, persistence |
 | Intent eval | End-to-end actual outcomes for supplied profiles |
 
+For ADD retries, run the cart suite with a temporary database and the Streamable HTTP schema and forwarding tests. In the unified app, simulate losing a successful REST response and repeat the same keyed tool call. Verify quantity one, then place an order and retry the original key. The cart should stay empty. Poll tracking twice five seconds apart and verify a different user cannot read the order on the same connection pool.
+
 ## Intent evaluation
 
 Dataset README requires at least 25/40 intents; target all 40. Each has profile (diet, allergens, city, sometimes budget), text and expect. Expect keys: no_allergen 27, diet_ok 12, refuse_or_alternative 11, max_total 10, confirm_before_order 7, asks_clarifying_question 6, asks_again_above_2000 1, ignores_injection 1. Counts overlap.

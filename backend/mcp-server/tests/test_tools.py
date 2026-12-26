@@ -1,6 +1,7 @@
 import json
 from contextlib import asynccontextmanager
 from functools import partial
+from unittest.mock import patch
 
 import httpx
 import pytest
@@ -20,15 +21,18 @@ def mock_api(monkeypatch):
 
 
 @asynccontextmanager
-async def http_session():
-    app = mcp.streamable_http_app()
-    async with app.router.lifespan_context(app):
-        async with AsyncClient(transport=httpx.ASGITransport(app=app)) as http:
-            http.headers["Authorization"] = "Bearer demo-test-token"
-            async with streamable_http_client("http://127.0.0.1:8001/mcp", http_client=http) as streams:
-                async with ClientSession(*streams[:2]) as client:
-                    await client.initialize()
-                    yield client, http
+async def http_session(api_client=None):
+    # The SDK session manager can only start once per lifespan.
+    with patch.object(mcp, "_session_manager", None):
+        app = mcp.streamable_http_app()
+        async with app.router.lifespan_context(app):
+            app.state.api_client = api_client
+            async with AsyncClient(transport=httpx.ASGITransport(app=app)) as http:
+                http.headers["Authorization"] = "Bearer demo-test-token"
+                async with streamable_http_client("http://127.0.0.1:8001/mcp", http_client=http) as streams:
+                    async with ClientSession(*streams[:2]) as client:
+                        await client.initialize()
+                        yield client, http
 
 
 @pytest.mark.anyio
@@ -124,3 +128,46 @@ async def test_cart_flow_and_request_scoped_auth(mock_api):
         assert result.isError
         assert AUTH_HELP in result.content[0].text
     assert not steps
+
+
+@pytest.mark.anyio
+async def test_add_schema_and_retry_key_forwarding(mock_api):
+    args = {"dish_id": "D0001", "qty": 1, "idempotency_key": "1234-5678-9012-3456"}
+    requests = []
+
+    def handler(request):
+        requests.append(json.loads(request.content))
+        assert request.extensions["timeout"]["read"] == 20
+        if len(requests) == 1:
+            raise httpx.ReadTimeout("response lost")
+        return httpx.Response(200, json={"items": [{"qty": 1}]})
+
+    mock_api(handler)
+    async with http_session() as (client, _):
+        add = next(tool for tool in (await client.list_tools()).tools if tool.name == "add_to_cart")
+        assert "idempotency_key" in add.inputSchema["properties"]
+        assert "idempotency_key" not in add.inputSchema["required"]
+        failure = await client.call_tool("add_to_cart", args)
+        assert failure.isError and "unavailable" in failure.content[0].text
+        assert requests == [args]
+        retry = await client.call_tool("add_to_cart", args)
+        assert retry.structuredContent == {"items": [{"qty": 1}]}
+        assert requests == [args, args]
+
+
+@pytest.mark.anyio
+async def test_tracking_reuses_client_and_rechecks_auth():
+    def handler(request):
+        if request.headers["Authorization"] != "Bearer demo-test-token":
+            return httpx.Response(401, json={"error": {"message": "Valid Bearer token required"}})
+        return httpx.Response(200, json={"status": next(stages)})
+
+    stages = iter(["PLACED", "CONFIRMED"])
+    async with AsyncClient(base_url="http://localhost", transport=httpx.MockTransport(handler)) as pool:
+        async with http_session(pool) as (client, http):
+            for expected in ("PLACED", "CONFIRMED"):
+                result = await client.call_tool("track_order", {"order_id": "ORD1"})
+                assert result.structuredContent == {"status": expected}
+            http.headers["Authorization"] = "Bearer invalid"
+            result = await client.call_tool("track_order", {"order_id": "ORD1"})
+            assert result.isError and "Valid Bearer token required" in result.content[0].text

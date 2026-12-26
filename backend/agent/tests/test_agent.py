@@ -272,6 +272,16 @@ class AgentTests(unittest.TestCase):
         health = self.client.get("/health").json()
         self.assertEqual(health["gemini_error"]["type"], "RuntimeError")
 
+    def test_model_timeout_after_add_does_not_replay_it(self):
+        async def interrupted(chat, key, tools, emit):
+            emit("tool_call", name="add_to_cart", args={"dish_id": "D0123"})
+            raise TimeoutError()
+
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}), patch("main.gemini", interrupted):
+            events = self.chat("add D0123")
+        self.assertEqual(self.calls, [])
+        self.assertIn("check your cart", events[-2]["delta"])
+
     def test_tool_error(self):
         self.results["view_cart"] = "Valid Bearer token required"
         events = self.chat("Show my cart")

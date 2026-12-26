@@ -8,8 +8,8 @@ description: Build Twiggy remote MCP transport, ten tools, authentication and ex
 Use for MCP server, tools, REST client or auth integration. Read [STATUS](../../docs/STATUS.md), [MCP contract](../../docs/contracts/mcp-tools.md), [REST](../../docs/contracts/rest-api.md), [security](../../docs/security.md), [deployment](../../docs/deployment.md).
 
 1. Verify SDK version, official schemas and external client auth expectations. Prove authenticated remote connectivity early with authorization.
-2. Register only verified tool names; typed inputs and LLM-friendly descriptions. Map to REST via request-scoped authenticated client; no PostgreSQL access.
-3. Validate arguments, preserve structured results, translate upstream errors safely. Bound timeouts; do not blindly retry mutations.
+2. Register only verified tool names; typed inputs and LLM-friendly descriptions. Map to REST via request-scoped Bearer headers on the shared REST client; no PostgreSQL access.
+3. Validate arguments, preserve structured results, translate upstream errors safely. Bound timeouts; do not blindly retry mutations. Verify the optional ADD key in tools/list and forward it unchanged on retries.
 4. Test exact registry, schemas, unauthorized/expired tokens, isolation, tool execution and full external journey.
 5. When integrating Genie, verify it uses the same deployed MCP. Keep the client README, contracts, security/deployment, STATUS and AI usage current.
 

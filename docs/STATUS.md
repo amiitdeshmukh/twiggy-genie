@@ -145,12 +145,18 @@ Lint (one existing PostCSS warning) and the webpack production build passed. Scr
 
 Follow-up fixes, same night: closed restaurants are marked, sorted last and cannot be added from; adding from a second restaurant offers to start a new cart; a typed coupon code works again; Genie menus group versions like the menu screen; one MCP handshake per sign-in makes each tap a single request; server rejections are no longer retried; tracking pauses in a hidden tab; rate-limit and token-expiry messages match the new backend limits. Checked with mocked writes at 390x844.
 
-Open, needs backend: per-user tables instead of one state row (one process only today), more than two accounts, idempotency dedupe, and city-limited Genie search. Open decision: recent orders and login still use REST because MCP has no tool for them.
+Open, needs backend: per-user tables instead of one state row (one process only today), more than two accounts, and city-limited Genie search. Open decision: recent orders and login still use REST because MCP has no tool for them.
 
-## ADD idempotency key · frontend only, server dedupe pending
+## ADD idempotency key · backend implemented locally, deployment pending
 
 Each ADD tap sends MCP `tools/call` `add_to_cart` with `arguments.idempotency_key` (string; a UUID on HTTPS and localhost, four random numbers joined by `-` on plain-HTTP LAN). It is not an HTTP header.
 
 The frontend re-sends once with the same key after a timeout, dropped connection, 5xx or "Twiggy API is unavailable", **only when `tools/list` shows `idempotency_key` on `add_to_cart`**. Until then nothing is re-sent, so deploy order does not matter.
 
-Server work: declare an optional `idempotency_key` on the MCP tool, pass it to REST and return the current cart for a key already applied by that user. Declaring the field turns the re-send on, so ship both together. The agent and external clients send no key. Checked with mocked MCP: one send without the field, two sends with the same key once it is declared.
+The REST API and MCP tool now accept the same optional key. Each successful keyed ADD saves the key and cart together. A repeat by that user within 24 hours returns the current cart even after checkout or restart. Unkeyed calls remain additive. See the [REST contract](contracts/rest-api.md#implemented-cart-and-coupons).
+
+Local verification used temporary SQLite and the combined server. The 35 API, 6 MCP and 22 agent tests passed. Eight simultaneous same-key requests produced quantity one. In a loopback HTTP smoke, the first REST response was discarded after commit. Retrying through Streamable HTTP MCP returned quantity one. The SDK listed ten tools. Checkout succeeded and a late retry left the cart empty. Two tracking polls 5.2 seconds apart reused one REST TCP connection. An invalid Bearer failed on the same pool. Hosted Neon and browser checks remain pending.
+
+## Storage migration decision
+
+Deferred before submission. No isolated PostgreSQL target or local PostgreSQL server was identified for rollback rehearsal. Keep a single worker. Before cutover, rehearse a copy of both accounts including sessions, carts, orders, redeemed coupons and ADD keys. Prove parallel adds, competing checkout and unique coupon redemption across two processes, then verify rollback after post-migration writes. The old state row alone would miss new purchases after cutover.

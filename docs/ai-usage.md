@@ -17,5 +17,6 @@ Amit Deshmukh owns scope, product and engineering decisions, and commit and depl
 | 26 Dec 2026 | Amit authorized Session security and request limits. Codex implemented and ran the local checks recorded in STATUS. |
 | 26 Dec 2026 | Amit authorized Singapore configuration and connection reuse. Codex implemented and ran the local checks recorded in STATUS. |
 | 26 Dec 2026 | Amit asked for a senior-level UI redesign. Copilot reviewed the screens, proposed six pieces, implemented them after approval and ran the local checks recorded in STATUS. |
+| 26 Dec 2026 | Amit authorized backend ADD deduplication, timeout alignment and tracking connection reuse. Codex ran isolated suites and a loopback lost-response check. Storage migration deferred pending PostgreSQL rollback proof. |
 
 [Status](STATUS.md) records local evidence and remaining hosted checks. Live Gemini, deployment and intent evaluation results remain pending.

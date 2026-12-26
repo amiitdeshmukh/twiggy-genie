@@ -61,3 +61,5 @@ checks ownership through MCP. Above ₹2,000, the selected address flow requires
 confirmation for that same address. Use the structured tool result for success.
 
 Run the local tests with `.venv/bin/python -m unittest discover -s tests -v`.
+
+When a Gemini turn fails after starting an ADD, the agent asks the user to check the cart and skips the deterministic fallback for that turn. See the [request deadlines](../../ARCHITECTURE.md).

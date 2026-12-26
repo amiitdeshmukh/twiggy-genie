@@ -6,7 +6,7 @@ Streamable HTTP at `/mcp`. Discovery and the two catalog tools are public. Cart,
 |---|---|---|
 | search_restaurants | GET /restaurants | Find matching restaurants |
 | get_menu | GET /restaurants/:id/menu | Retrieve/filter menu |
-| add_to_cart | POST /cart/items | Add dish |
+| add_to_cart | POST /cart/items | Add dish with an optional [retry key](rest-api.md#implemented-cart-and-coupons) |
 | view_cart | GET /cart | Read authoritative cart |
 | update_cart_item | PATCH /cart/items/:id | Change item quantity |
 | remove_from_cart | DELETE /cart/items/:id | Remove item |
@@ -16,6 +16,8 @@ Streamable HTTP at `/mcp`. Discovery and the two catalog tools are public. Cart,
 | track_order | GET /orders/:id/track | Track own order |
 
 The implementation follows Amit's supplied tool list and the checked-in [REST contract](rest-api.md). FastMCP lists the typed input schemas. Each tool returns a structured JSON object. Search and menu preserve the API envelopes and total match counts with compact result rows. Search defaults to 8 and menu to 20, with both accepting limits from 1 to 50. Filter semantics mirror REST. Commerce tools return the full API JSON. API error messages surface as MCP tool errors, and transport failures produce a bounded error without retrying the operation.
+
+`add_to_cart` advertises optional `idempotency_key` in its input schema and forwards it unchanged in the REST body. Client retries must use the original key. Transport timeouts and upstream 408 or 5xx responses return a tool error containing “unavailable”. The MCP server sends each operation once.
 
 Checkout confirmation is described in the tool instructions. Official confirmation transport, idempotency and OAuth discovery requirements remain pending. See [local client setup](../../backend/mcp-server/README.md).
 

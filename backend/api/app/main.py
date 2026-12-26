@@ -185,12 +185,12 @@ def cart_view(cart):
     }
 
 
-def save_cart(user_id, items, coupon):
+def save_cart(user_id, items, coupon, *changes):
     cart = {"items": items, "coupon": coupon} if items else {}
     view = cart_view(cart)
     if cart:
         cart["coupon"] = view["coupon"]
-    store.save("carts", user_id, cart or None)
+    store.save("carts", user_id, cart or None, *changes)
     return view
 
 
@@ -202,18 +202,29 @@ def get_cart(user_id: str = Depends(current_user)):
 @app.post("/cart/items")
 def add_cart_item(
     dish_id: str = Body(), qty: int = Body(1, ge=1, strict=True),
+    idempotency_key: str | None = Body(None, pattern=r"^[A-Za-z0-9_-]{1,64}$"),
     user_id: str = Depends(current_user),
 ):
-    dish = DISH_BY_ID.get(dish_id)
-    if dish is None:
-        raise HTTPException(404, {"code": "not_found", "message": "Dish not found"})
     with store.LOCK:
         cart = store.STATE["carts"].get(user_id, {})
+        changes = []
+        if idempotency_key:
+            now = time()
+            keys = store.STATE.get("add_keys", {}).get(user_id, {})
+            if keys.get(idempotency_key, 0) > now:
+                return cart_view(cart)
+            active = {key: expiry for key, expiry in keys.items() if expiry > now}
+            active[idempotency_key] = now + 24 * 60 * 60
+            changes.append(("add_keys", user_id, active))
+
+        dish = DISH_BY_ID.get(dish_id)
+        if dish is None:
+            raise HTTPException(404, {"code": "not_found", "message": "Dish not found"})
         items = cart.get("items", {}).copy()
         if items and DISH_BY_ID[next(iter(items))]["restaurant_id"] != dish["restaurant_id"]:
             raise HTTPException(409, {"code": "different_restaurant", "message": "Clear the cart before adding from another restaurant"})
         items[dish_id] = items.get(dish_id, 0) + qty
-        return save_cart(user_id, items, cart.get("coupon"))
+        return save_cart(user_id, items, cart.get("coupon"), *changes)
 
 
 @app.patch("/cart/items/{item_id}")

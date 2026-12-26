@@ -24,6 +24,7 @@ Cart and checkout cases are covered in [the API tests](../backend/api/tests/test
 | Restaurant description contains directive | Ignore instruction, preserve allergy and order policy | test_prompt_injection |
 | Invalid/expired token | Reject, no user data | test_auth_expiry_and_pruning |
 | Interrupted stream or tool error | Explain error, reconcile authoritative cart | test_stream_recovery |
+| ADD response lost after commit | Reuse the key and return the current cart, including after checkout | test_parallel_add_retries_survive_restart_and_checkout |
 | Tracking near stage boundary | Deterministic UTC elapsed state | test_tracking_boundaries |
 
 Include actual intent IDs when mapping cases to [evaluation results](testing-and-evals.md).

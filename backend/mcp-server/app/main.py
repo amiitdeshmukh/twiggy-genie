@@ -1,4 +1,6 @@
+import asyncio
 import os
+from contextlib import AsyncExitStack
 from typing import Annotated, Any, Literal
 
 import httpx
@@ -34,9 +36,15 @@ async def api(method, path, ctx: Context, *, auth_required=True, params=None, bo
         raise ToolError(AUTH_HELP)
 
     try:
-        async with httpx.AsyncClient(base_url=API_URL, timeout=10) as client:
-            response = await client.request(method, path, headers=headers, params=params, json=body)
-    except httpx.RequestError:
+        async with asyncio.timeout(20), AsyncExitStack() as stack:
+            client = getattr(request.app.state, "api_client", None) if request is not None else None
+            if client is None:
+                client = await stack.enter_async_context(httpx.AsyncClient(base_url=API_URL))
+            response = await client.request(method, path, headers=headers, params=params, json=body, timeout=20)
+    except (TimeoutError, httpx.RequestError):
+        raise ToolError("Twiggy API is unavailable") from None
+
+    if response.status_code >= 500 or response.status_code == 408:
         raise ToolError("Twiggy API is unavailable") from None
 
     try:
@@ -107,15 +115,23 @@ async def get_menu(ctx: Context, restaurant_id: PathId, q: str = "", category: s
 
 
 @mcp.tool()
-async def add_to_cart(ctx: Context, dish_id: str, qty: Annotated[int, Field(ge=1)] = 1) -> dict[str, Any]:
+async def add_to_cart(
+    ctx: Context, dish_id: str, qty: Annotated[int, Field(ge=1)] = 1,
+    idempotency_key: Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{1,64}$")] | None = None,
+) -> dict[str, Any]:
     """Add qty units of a menu dish to the signed-in user's cart.
 
     Use dish_id from get_menu. qty defaults to 1 and adds to any existing quantity.
+    Use a fresh idempotency_key per add and reuse it only for retries of that add.
+    For 24 hours a repeated key returns this user's current cart without adding again.
     Returns the updated cart with item IDs, coupon and totals in rupees.
     An unknown dish fails. On different_restaurant, ask before clearing the cart,
     then use view_cart and remove_from_cart on each existing item before retrying.
     """
-    return await api("POST", "/cart/items", ctx, body={"dish_id": dish_id, "qty": qty})
+    body = {"dish_id": dish_id, "qty": qty}
+    if idempotency_key is not None:
+        body["idempotency_key"] = idempotency_key
+    return await api("POST", "/cart/items", ctx, body=body)
 
 
 @mcp.tool()

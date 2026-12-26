@@ -49,3 +49,5 @@ Connect, open Tools, then list the registry or try `search_restaurants` and
 `view_cart`. [MCP Inspector](https://github.com/modelcontextprotocol/inspector)
 
 See the [tool contract](../../docs/contracts/mcp-tools.md) for arguments and REST mappings.
+
+For `add_to_cart`, generate one `idempotency_key` per intended addition and keep it for retries. See the [MCP contract](../../docs/contracts/mcp-tools.md) for errors and replay behavior.

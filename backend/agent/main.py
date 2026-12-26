@@ -100,7 +100,7 @@ async def cached_tools(token):
 
 def mcp_client(token):
     return MultiServerMCPClient({"twiggy": {
-        "transport": "streamable_http",
+        "transport": "streamable_http", "timeout": 25, "sse_read_timeout": 25,
         "url": os.getenv("TWIGGY_MCP_URL", "http://127.0.0.1:8001/mcp"),
         "headers": {"Authorization": f"Bearer {token}"},
     }})
@@ -144,9 +144,12 @@ async def run_turn(chat, token, emit):
     tools = await cached_tools(token)
     if key and action != "checkout":
         text_emitted = False
+        add_started = False
 
         def tracked(kind, **fields):
-            nonlocal text_emitted
+            nonlocal text_emitted, add_started
+            if kind == "tool_call" and fields.get("name") == "add_to_cart":
+                add_started = True
             if kind == "text":
                 text_emitted = True
             emit(kind, **fields)
@@ -160,6 +163,9 @@ async def run_turn(chat, token, emit):
             message = re.sub(r"(AIza|AQ\.)[\w.-]+", "[redacted]", str(error))[:300]
             globals()["last_gemini_error"] = {"type": type(error).__name__, "message": message}
             log.warning("Gemini turn failed (%s): %s", type(error).__name__, message)
+            if add_started:
+                emit("text", delta="Please check your cart before adding that dish again.")
+                return
             if text_emitted:
                 emit("text", delta="I hit a snag mid-answer — please ask me again.")
                 return
