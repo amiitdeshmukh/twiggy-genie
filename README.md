@@ -59,7 +59,7 @@ Health, login and catalog routes are public. Cart, coupon, address and order rou
 
 Discovery and catalog tools are public. The other tools forward the caller's Bearer token to REST. See the [MCP contract](docs/contracts/mcp-tools.md) for tool arguments and REST mappings.
 
-### Connect Claude Code, Cursor or MCP Inspector
+### Connect Claude Code, Cursor, Codex or MCP Inspector
 
 The live backend hostname is `twiggy-backend-1nuu.onrender.com`, so `<be>` below is already filled in with it. For local use, replace `https://twiggy-backend-1nuu.onrender.com` with `http://127.0.0.1:8000`. Use a test account to obtain the response's `token`:
 
@@ -84,6 +84,15 @@ In private client settings, use the following Claude Code `.mcp.json` entry. For
 ```
 
 For MCP Inspector, run `npx @modelcontextprotocol/inspector`, select **Streamable HTTP**, enter `https://twiggy-backend-1nuu.onrender.com/mcp` and set the custom header `Authorization: Bearer TOKEN_FROM_LOGIN`. List the tools, run `search_restaurants`, then run `view_cart` to check authentication. Keep issued tokens and token-bearing config out of Git.
+
+For Codex CLI, keep the token in an environment variable:
+
+```sh
+export TWIGGY_TOKEN=TOKEN_FROM_LOGIN
+codex mcp add twiggy --url https://twiggy-backend-1nuu.onrender.com/mcp --bearer-token-env-var TWIGGY_TOKEN
+```
+
+**Verified with an external client (26 December 2026):** Codex CLI 0.166.0 connected to the live `/mcp` and used all ten tools on the demo account: cleared the cart, searched North Indian places rated 4+, read Tadka Cafe 73's veg menu, added Aloo Paratha, changed it to 2, applied `FIRSTORDER` (₹544 → ₹492.45), listed addresses, placed order `ORDD339B9EA8B22` and tracked it. Another user's token got "Order not found"; an invalid token was rejected. See [status](docs/STATUS.md).
 
 [Claude Code setup](https://code.claude.com/docs/en/mcp) · [Cursor setup](https://cursor.com/guides/coding-agent-mcp) · [Inspector setup](https://github.com/modelcontextprotocol/inspector)
 

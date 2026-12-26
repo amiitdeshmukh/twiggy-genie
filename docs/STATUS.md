@@ -168,3 +168,13 @@ Removed the peer IP buckets from login and chat. A second account can log in and
 ## Agent-owned ADD keys and five-minute retries · local verification
 
 36 API, 23 agent and 6 MCP tests passed locally. The installed MCP adapter sent distinct UUIDv4 values for three simultaneous adds with repeated and omitted model keys. SQLite tests checked legacy key conversion, restart and expiry. The sign-in lifetime stays at 24 hours. Hosted rollout is pending.
+
+## External MCP client proof and tool labels · live (26 December)
+
+All ten tools now declare a title, `openWorldHint: false` and explicit read-only or destructive hints ([contract](contracts/mcp-tools.md#tool-annotations)); commit `7317c74`, deployed to Render.
+
+Client: **Codex CLI 0.166.0** (signed in with ChatGPT), Streamable HTTP to `https://twiggy-backend-1nuu.onrender.com/mcp`, demo account Bearer from `POST /api/auth/login`, run with `codex exec --ignore-user-config -s read-only` in an empty folder. Tools approved per server with `default_tools_approval_mode="approve"`.
+
+Steps and results: `view_cart` → `remove_from_cart` ×2 → `search_restaurants` (North Indian, rating 4) → `get_menu` (R073, veg) → `add_to_cart` (D1803) → `update_cart_item` (qty 2) → `view_cart` → `apply_coupon` FIRSTORDER (₹571.20 → ₹492.45) → `list_addresses` → `place_order` → `track_order` (ORDD339B9EA8B22, PLACED, ETA 21 min; later DELIVERED). Another user's token got "Order not found"; an invalid token got "Valid Bearer token required".
+
+Side effect: the demo account has now used all three coupons; reset before submission.
