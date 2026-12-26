@@ -29,7 +29,7 @@ export function AppHeader({ address, userName, activeTab, cartCount, onNavigate,
     <header className="z-20 shrink-0 bg-background">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 lg:h-20">
         <Wordmark compact />
-        <p className="flex min-w-0 items-center gap-1.5 leading-tight">
+        <p className="flex min-w-0 max-w-48 items-center gap-1.5 leading-tight sm:max-w-56">
           <MapPin size={18} className="shrink-0 text-primary" aria-hidden />
           <span className="min-w-0">
             <span className="block text-meta font-bold">{address ? address.label : "Delivery"}</span>
@@ -38,15 +38,15 @@ export function AppHeader({ address, userName, activeTab, cartCount, onNavigate,
             </span>
           </span>
         </p>
-        <nav aria-label="Main" className="ml-6 hidden items-center gap-1 lg:flex">
+        <nav aria-label="Main" className="ml-4 hidden shrink-0 items-center gap-1 lg:flex">
           {NAV_ITEMS.map(([key, , label]) => {
             const active = activeTab === key;
             return (
               <button key={key} type="button" aria-current={active ? "page" : undefined}
                 onClick={() => onNavigate(key)}
                 className={key === "genie"
-                  ? "mx-1 flex items-center gap-1.5 rounded-full bg-primary px-5 py-2 text-body font-bold text-primary-foreground"
-                  : `relative rounded-full px-4 py-2 text-body font-semibold ${active ? "text-primary" : "text-muted-foreground"}`}>
+                  ? "mx-1 flex shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-body font-bold whitespace-nowrap text-primary-foreground"
+                  : `relative shrink-0 rounded-full px-3.5 py-2 text-body font-semibold whitespace-nowrap ${active ? "text-primary" : "text-muted-foreground"}`}>
                 {key === "genie" && <GenieGlyph size={18} />}
                 {active && key !== "genie" && (
                   <motion.span layoutId="top-nav-pill" aria-hidden className="absolute inset-0 rounded-full bg-accent"
