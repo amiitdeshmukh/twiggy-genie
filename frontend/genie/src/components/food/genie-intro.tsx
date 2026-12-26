@@ -55,20 +55,12 @@ export function GenieShowcase({ onDone }: { onDone: () => void }) {
   return (
     <motion.div
       key="genie-showcase"
-      initial={{ opacity: 0, scale: 0.985 }}
-      animate={{ opacity: 1, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.97, filter: "blur(6px)" }}
-      transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
-      className="relative overflow-hidden py-5 text-center sm:py-8"
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -8, filter: "blur(4px)" }}
+      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+      className="relative py-2 text-center sm:py-3"
     >
-      {/* Subtle warm ambient amber glow behind the emblem */}
-      <motion.div
-        aria-hidden
-        className="pointer-events-none absolute top-1/2 left-1/2 -z-0 size-56 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/18 blur-3xl sm:size-72"
-        animate={{ scale: [0.92, 1.12, 0.92], opacity: [0.55, 0.9, 0.55] }}
-        transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut" }}
-      />
-
       <button
         type="button"
         onClick={onDone}
@@ -78,36 +70,36 @@ export function GenieShowcase({ onDone }: { onDone: () => void }) {
       </button>
 
       <div className="relative z-10 mx-auto flex max-w-2xl flex-col items-center">
-        {/* Breathing Genie emblem — shares layoutId to glide into the compact pill mark */}
+        {/* Genie emblem — glides into the compact pill mark */}
         <motion.div
           layoutId="genie-emblem"
           initial={{ scale: 0.85, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ type: "spring", stiffness: 260, damping: 26 }}
-          className="grid size-13 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-[0_0_32px_rgba(255,181,46,0.35)] sm:size-15"
+          className="grid size-11 place-items-center rounded-xl bg-primary text-primary-foreground sm:size-12"
         >
-          <GenieGlyph size={30} />
+          <GenieGlyph size={24} />
         </motion.div>
 
         {/* Bold Keynote-style beat transition */}
-        <div className="mt-5 min-h-[7.5rem] w-full sm:mt-6 sm:min-h-[8.5rem]">
+        <div className="mt-3.5 min-h-[6.5rem] w-full sm:mt-4 sm:min-h-[7rem]">
           <AnimatePresence mode="wait">
             <motion.div
               key={beat.kicker}
-              initial={{ opacity: 0, y: 18, filter: "blur(8px)" }}
+              initial={{ opacity: 0, y: 14, filter: "blur(6px)" }}
               animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-              exit={{ opacity: 0, y: -14, filter: "blur(6px)" }}
-              transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+              exit={{ opacity: 0, y: -12, filter: "blur(4px)" }}
+              transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
               className="flex flex-col items-center"
             >
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/35 bg-background/70 px-3 py-1 text-[12px] font-bold tracking-wide text-primary">
-                <Icon size={13} aria-hidden />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/35 bg-background/70 px-3 py-0.5 text-[11.5px] font-bold tracking-wide text-primary">
+                <Icon size={12} aria-hidden />
                 {beat.kicker}
               </span>
-              <h1 className="mt-3 text-display leading-[1.08] font-extrabold tracking-tight text-foreground">
+              <h1 className="mt-2.5 text-display leading-[1.08] font-extrabold tracking-tight text-foreground">
                 {beat.lead} <span className="text-primary">{beat.accent}</span>
               </h1>
-              <p className="mt-2.5 max-w-md text-body text-muted-foreground">
+              <p className="mt-1.5 max-w-md text-body text-muted-foreground">
                 {beat.sub}
               </p>
             </motion.div>
@@ -115,7 +107,7 @@ export function GenieShowcase({ onDone }: { onDone: () => void }) {
         </div>
 
         {/* 4-segment progress track */}
-        <div className="mt-5 flex w-full max-w-xs gap-2 sm:mt-6" aria-hidden>
+        <div className="mt-3.5 flex w-full max-w-xs gap-2 sm:mt-4" aria-hidden>
           {BEATS.map((item, i) => (
             <span key={item.kicker} className="h-1 flex-1 overflow-hidden rounded-full bg-background/60">
               <motion.span

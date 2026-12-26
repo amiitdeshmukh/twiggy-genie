@@ -106,7 +106,12 @@ export function Home({ token, city, onExpired, onOpen, onAsk, onPrompts }: {
       <div className="mx-auto w-full max-w-6xl px-4 pt-2 pb-6 lg:pt-6">
         <motion.section layout transition={{ type: "spring", stiffness: 240, damping: 28, mass: 0.9 }}
           aria-labelledby="genie-title"
-          className="rounded-2xl bg-accent px-4 py-4 sm:px-8 sm:py-10 sm:text-center">
+          style={{
+            backgroundImage: !introDone
+              ? "radial-gradient(ellipse 65% 85% at 50% 45%, rgba(255, 181, 46, 0.12), transparent 72%)"
+              : undefined,
+          }}
+          className="overflow-hidden rounded-2xl bg-accent px-4 py-4 sm:px-8 sm:py-10 sm:text-center">
           <AnimatePresence mode="wait">
             {!introDone ? (
               <GenieShowcase key="showcase" onDone={() => setIntroDone(true)} />
@@ -168,12 +173,7 @@ export function Home({ token, city, onExpired, onOpen, onAsk, onPrompts }: {
           </AnimatePresence>
         </motion.section>
 
-        {/* Rest of the UI glides in smoothly once the Genie pill settles */}
-        <motion.div
-          initial={false}
-          animate={introDone ? { opacity: 1, y: 0 } : { opacity: 0, y: 24, pointerEvents: "none" }}
-          transition={{ duration: 0.5, delay: introDone ? 0.26 : 0, ease: [0.22, 1, 0.36, 1] }}
-        >
+        <div>
 
       {cuisines.length > 0 && (
         // Vertical padding keeps the selected ring from being clipped by the scroller.
@@ -247,7 +247,7 @@ export function Home({ token, city, onExpired, onOpen, onAsk, onPrompts }: {
           </div>
         ) : <p className="py-10 text-center text-body text-muted-foreground">No places match. Try another cuisine or name.</p>
       )}
-        </motion.div>
+        </div>
       </div>
     </LayoutGroup>
   );
