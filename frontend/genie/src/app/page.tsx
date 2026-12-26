@@ -201,7 +201,7 @@ function Shell({ session, onExpired }: { session: Session; onExpired: () => void
     <MotionConfig reducedMotion="user">
       <div className="fixed inset-x-0 top-[var(--app-top,0px)] flex h-[var(--app-height,100dvh)] flex-col">
         <header className="z-20 shrink-0 bg-background">
-          <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4">
+          <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 lg:h-20">
             <Wordmark compact />
             <p className="flex min-w-0 items-center gap-1.5 leading-tight">
               <MapPin size={18} className="shrink-0 text-primary" aria-hidden />

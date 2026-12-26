@@ -93,7 +93,7 @@ export function Home({ token, city, onExpired, onOpen, onAsk, onPrompts }: {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 pb-6">
+    <div className="mx-auto w-full max-w-6xl px-4 pt-2 pb-6 lg:pt-6">
       <section aria-labelledby="genie-title" className="rounded-2xl bg-accent px-4 py-4 sm:px-8 sm:py-10 sm:text-center">
         <p className="flex items-center gap-1.5 text-meta font-bold text-primary sm:justify-center">
           <GenieGlyph size={18} /> Genie
