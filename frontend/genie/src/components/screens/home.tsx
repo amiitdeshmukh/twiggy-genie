@@ -2,11 +2,12 @@
 
 /* Home leads with Genie, then browsing the delivery city's restaurants. Search,
    cuisine and sort work on the loaded list, so they are instant. */
-import { ArrowUp, RotateCcw, Search } from "lucide-react";
+import { ArrowUp, Mic, MicOff, RotateCcw, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { RestaurantCard, type Restaurant } from "@/components/food/food-card";
 import { GenieGlyph } from "@/components/food/genie-glyph";
 import { Button } from "@/components/ui/button";
+import { useVoice } from "@/hooks/use-voice";
 import { cuisinePhoto } from "@/lib/food-images";
 import { callTool } from "@/lib/mcp";
 import { cityCuisines, cityPrompts, mealSlot } from "@/lib/prompts";
@@ -44,6 +45,7 @@ export function Home({ token, city, onExpired, onOpen, onAsk, onPrompts }: {
   const [sort, setSort] = useState<keyof typeof sorts>("Top rated");
   const [query, setQuery] = useState("");
   const [wish, setWish] = useState("");
+  const voice = useVoice((transcript) => setWish(transcript));
 
   useEffect(() => {
     const slowTimer = setTimeout(() => setSlow(true), 2500);
@@ -100,10 +102,17 @@ export function Home({ token, city, onExpired, onOpen, onAsk, onPrompts }: {
         </p>
         <h1 id="genie-title" className="mt-1 text-display font-extrabold tracking-tight">{mealSlot().greeting}</h1>
         <form className="mt-3 flex max-w-2xl items-center gap-2 rounded-full border border-primary/60 bg-background py-1.5 pr-1.5 pl-4 text-left focus-within:ring-2 focus-within:ring-ring sm:mx-auto sm:mt-5"
-          onSubmit={(event) => { event.preventDefault(); ask(wish); }}>
+          onSubmit={(event) => { event.preventDefault(); voice.stopListening(); ask(wish); }}>
           <input value={wish} onChange={(event) => setWish(event.target.value)} enterKeyHint="send"
-            aria-label="Tell Genie what you want" placeholder="Tell Genie what you want…"
+            aria-label="Tell Genie what you want" placeholder={voice.listening ? "Listening…" : "Tell Genie what you want…"}
             className="h-9 min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground" />
+          {voice.supported && (
+            <button type="button" aria-label={voice.listening ? "Stop voice input" : "Speak what you want"}
+              aria-pressed={voice.listening} onClick={voice.toggleListening}
+              className={`grid size-9 shrink-0 place-items-center rounded-full ${voice.listening ? "bg-primary/20 text-primary" : "text-muted-foreground hover:text-foreground"}`}>
+              {voice.listening ? <MicOff size={18} aria-hidden /> : <Mic size={18} aria-hidden />}
+            </button>
+          )}
           <button type="submit" aria-label="Send to Genie"
             className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
             <ArrowUp size={18} strokeWidth={2.5} aria-hidden />
