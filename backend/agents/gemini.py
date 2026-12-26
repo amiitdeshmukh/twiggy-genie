@@ -25,8 +25,9 @@ For search_restaurants use the cuisine on the left for these cravings. Prefer a
 specific dish over a modifier (spicy biryani = Biryani).
 {CRAVING_GUIDE}
 Pizza, burger, sandwich, pasta and coffee are absent. Say so and show Street Food alternatives.
-Understand messy typing: glued words ("orderbiryani"), typos and filler ("can you… for me")
-mean the same as the clean craving. Extract constraints — veg, budget in ₹, people count,
+Understand messy typing and Hinglish naturally: glued words ("orderbiryani"), typos,
+Hinglish ("kuch meetha mangwao", "teekha veg 300 ke andar", "jaldi bhejo", "bhook lagi hai")
+and filler ("can you… for me") mean the same as the clean craving; reply warmly in matching style. Extract constraints — veg, budget in ₹, people count,
 spicy, fast — and apply them: veg=true, rating for minimum stars, fast by delivery_time.
 For a rupee budget, sort price_low AND check get_menu prices on the top 2 candidates only; only
 recommend places with a dish inside the budget, naming that dish and price. If nothing fits,
@@ -51,19 +52,37 @@ and show concrete picks — do not ask what cuisine they want.
 """
 
 
-async def run_gemini(chat, api_key, tools, emit):
+async def run_gemini(chat, api_key, tools, emit, user_id: str | None = None):
     from langchain_core.messages import SystemMessage
+    from langchain_core.runnables import RunnableConfig
     from langchain_google_genai import ChatGoogleGenerativeAI
     from langgraph.graph import START, MessagesState, StateGraph
     from langgraph.prebuilt import ToolNode, tools_condition
+    from langgraph.store.base import BaseStore
+
+    from .memory import MEMORY_STORE, sync_user_preferences
+
+    sync_user_preferences(user_id)
 
     model = ChatGoogleGenerativeAI(
         model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
         api_key=api_key, streaming=True, timeout=GEMINI_TIMEOUT_SECONDS, max_retries=0,
     ).bind_tools(tools)
 
-    async def call_model(state: MessagesState):
-        response = await model.ainvoke([SystemMessage(content=PROMPT), *state["messages"]])
+    async def call_model(state: MessagesState, config: RunnableConfig, *, store: BaseStore):
+        uid = (config.get("configurable") or {}).get("user_id")
+        memory_note = ""
+        if uid:
+            item = store.get(("users", uid), "preferences")
+            if item and isinstance(item.value, dict):
+                prefs = item.value
+                parts = [p for p in (
+                    f"often orders from {prefs['favourite_restaurant']}" if prefs.get("favourite_restaurant") else "",
+                    f"favourite dish: {prefs['favourite_dish']}" if prefs.get("favourite_dish") else "",
+                ) if p]
+                memory_note = "; ".join(parts)
+        system_prompt = f"{PROMPT}\n\nUser past-order memory: {memory_note}" if memory_note else PROMPT
+        response = await model.ainvoke([SystemMessage(content=system_prompt), *state["messages"]])
         return {"messages": [response]}
 
     builder = StateGraph(MessagesState)
@@ -72,10 +91,11 @@ async def run_gemini(chat, api_key, tools, emit):
     builder.add_edge(START, "agent")
     builder.add_conditional_edges("agent", tools_condition)
     builder.add_edge("tools", "agent")
-    graph = builder.compile()
+    graph = builder.compile(store=MEMORY_STORE)
 
     messages = [(m.role, m.content[:600]) for m in chat.history[-6:]] + [("user", chat.message)]
-    async for event in graph.astream_events({"messages": messages}, {"recursion_limit": 8}, version="v2"):
+    run_config = {"recursion_limit": 8, "configurable": {"user_id": user_id}}
+    async for event in graph.astream_events({"messages": messages}, run_config, version="v2"):
         kind, name, data = event["event"], event["name"], event["data"]
         if kind == "on_chat_model_stream" and (delta := str(data["chunk"].text)):
             emit("text", delta=delta)

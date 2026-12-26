@@ -40,7 +40,7 @@ class Chat(BaseModel):
     history: list[Message] = Field(default_factory=list, max_length=30)
 
 
-async def stream(chat, token):
+async def stream(chat, token, user_id: str | None = None):
     events = asyncio.Queue()
 
     def emit(kind, **fields):
@@ -49,7 +49,7 @@ async def stream(chat, token):
     async def produce():
         try:
             async with asyncio.timeout(AGENT_TURN_TIMEOUT_SECONDS):
-                await turn.run_turn(chat, token, emit)
+                await turn.run_turn(chat, token, emit, user_id=user_id)
         except turn.ToolFailure as error:
             emit("error", message=str(error))
         except TimeoutError:
@@ -103,7 +103,7 @@ def chat(body: Chat, auth: Annotated[HTTPAuthorizationCredentials, Depends(HTTPB
          user_id: str = Depends(chat_user)):
     if not chat_limit(user_id).acquire(blocking=False):
         raise HTTPException(429, "Too many messages. Try again shortly.")
-    return StreamingResponse(stream(body, auth.credentials), media_type="text/event-stream",
+    return StreamingResponse(stream(body, auth.credentials, user_id=user_id), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 

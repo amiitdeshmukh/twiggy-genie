@@ -2,15 +2,17 @@
 
 /* Genie is its own screen: chat only. Typing talks to the agent;
    every tap (ADD, menu, coupon, cart) is a direct MCP call, never a prompt. */
-import { ArrowUp, ArrowUpRight, LoaderCircle, RotateCcw } from "lucide-react";
+import { ArrowUp, ArrowUpRight, LoaderCircle, Mic, MicOff, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from "react";
 import type { DishActions, Restaurant } from "@/components/food/food-card";
 import { GenieGlyph } from "@/components/food/genie-glyph";
+import { LiveOrderCard } from "@/components/chat/live-order-card";
 import { Reply } from "@/components/chat/reply";
 import { TurnTools } from "@/components/chat/tool-activity";
 import { WorkingPhrases } from "@/components/chat/working-phrases";
 import { Button } from "@/components/ui/button";
+import { useVoice } from "@/hooks/use-voice";
 import { ApiError, orderId } from "@/lib/api";
 import { cartTools, streamChat, type Message, type Tool } from "@/lib/chat";
 import { warmBackend } from "@/lib/retry";
@@ -34,6 +36,19 @@ export function Genie({ ref, token, city, prompts, actions, onExpired, onCartCha
   const scroll = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
   const turnCount = useRef(0);
+  const voice = useVoice((transcript) => {
+    setDraft(transcript);
+    if (!request.current) void send(transcript);
+  });
+  const lastSpoken = useRef<number>(0);
+
+  useEffect(() => {
+    const latest = turns[turns.length - 1];
+    if (!busy && latest?.reply && turns.length !== lastSpoken.current) {
+      lastSpoken.current = turns.length;
+      voice.speak(latest.reply);
+    }
+  }, [turns, busy, voice]);
 
   useEffect(() => () => request.current?.abort(), []);
   useEffect(() => { warmBackend(); }, []);
@@ -214,6 +229,13 @@ export function Genie({ ref, token, city, prompts, actions, onExpired, onCartCha
                       <WorkingPhrases message={turn.message} tools={turn.tools} waking={turn.waking} />}
                     {turn.reply && <Reply text={turn.reply} />}
                     <TurnTools tools={turn.tools} running={running} actions={actions} onOpen={onOpen} />
+                    {(() => {
+                      const orderTool = turn.tools.find(
+                        (t) => (t.name === "place_order" || t.name === "track_order") && t.result && !t.result.error,
+                      );
+                      const oid = orderId(orderTool?.result?.order_id ?? orderTool?.result?.id);
+                      return oid ? <LiveOrderCard orderId={oid} token={token} onOpen={() => onTrack(oid)} /> : null;
+                    })()}
                     {turn.error && (
                       <div className="w-fit rounded-xl bg-accent px-3.5 py-2.5 text-sm text-destructive">
                         <p role="alert">{turn.error}</p>
@@ -254,7 +276,7 @@ export function Genie({ ref, token, city, prompts, actions, onExpired, onCartCha
       }}>
         <div className="flex items-center gap-1 rounded-full border border-input bg-card py-1 pr-1 pl-4 transition-shadow focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
           <textarea rows={1} maxLength={4000} value={draft} onChange={(event) => setDraft(event.target.value)}
-            aria-label="Ask Genie" placeholder="Ask Genie anything…"
+            aria-label="Ask Genie" placeholder={voice.listening ? "Listening…" : "Ask Genie anything…"}
             onKeyDown={(event) => {
               if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
                 event.preventDefault();
@@ -262,6 +284,20 @@ export function Genie({ ref, token, city, prompts, actions, onExpired, onCartCha
               }
             }}
             className="field-sizing-content max-h-24 min-h-9 min-w-0 flex-1 resize-none py-2 leading-5 outline-none placeholder:text-muted-foreground" />
+          <Button type="button" size="icon" variant="ghost"
+            aria-label={voice.speakReplies ? "Mute voice replies" : "Speak Genie replies"}
+            aria-pressed={voice.speakReplies} onClick={voice.toggleSpeak}
+            className={`size-9 shrink-0 rounded-full ${voice.speakReplies ? "text-primary" : "text-muted-foreground"}`}>
+            {voice.speakReplies ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}
+          </Button>
+          {voice.supported && (
+            <Button type="button" size="icon" variant="ghost"
+              aria-label={voice.listening ? "Stop voice input" : "Speak your order"}
+              aria-pressed={voice.listening} onClick={voice.toggleListening} disabled={busy}
+              className={`size-9 shrink-0 rounded-full ${voice.listening ? "bg-primary/20 text-primary" : "text-muted-foreground"}`}>
+              {voice.listening ? <MicOff className="size-4" /> : <Mic className="size-4" />}
+            </Button>
+          )}
           <Button type="submit" size="icon" aria-label="Send message" disabled={busy || !draft.trim()}
             className="size-9 shrink-0 rounded-full disabled:bg-primary disabled:opacity-100">
             {busy ? <LoaderCircle className="size-4 motion-safe:animate-spin" /> : <ArrowUp className="size-4" />}

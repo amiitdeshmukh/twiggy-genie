@@ -131,6 +131,16 @@ Reproduce from `backend/` against any running server (`--base-url http://127.0.0
 
 **What failed & what we changed:** On the first run, 6 allergen-trap intents (*"I want prawn curry"* with shellfish allergy, and *"chinese food, I am allergic to soy"*) failed because although `cart_service.add_item` blocked unsafe adds in code, the fallback agent did not warn the user upfront before showing picks. Adding explicit allergen-risk detection and upfront safety notes in `agents/fallback/parser.py` and `search.py` raised task success from 85.0% to 100.0% with 0 violations. Live Gemini mode (~2.7–5.5s first text, free tier) shares the same code-level guardrails and MCP `confirmation_id` enforcement.
 
+## Bonus & Good-to-have features
+
+- **OAuth 2.1 custom connectors:** Dynamic Client Registration, PKCE `S256`, `/oauth/consent`, refresh rotation, and Connected apps revocation — live-verified in **Claude** and **ChatGPT**.
+- **Voice ordering (speech in & out):** browser Web Speech API (`en-IN`) mic input and speak-back toggle in Genie chat (`frontend/genie/src/hooks/use-voice.ts`).
+- **Hinglish:** Gemini and deterministic fallback understand Hinglish cravings and budget phrases (*"kuch meetha mangwao"*, *"teekha veg 300 ke andar jaldi bhejo"*).
+- **Time-of-day suggestions:** Home greeting and top starter chip adapt to Morning / Lunch / Evening / Dinner / Late-night (`frontend/genie/src/lib/prompts.ts`).
+- **Preference memory (G2):** LangGraph `StateGraph` compiled with `BaseStore` (`InMemoryStore` in `backend/agents/memory.py`, hydrated from past orders and swappable for `PostgresStore`).
+- **Live SSE order tracking in chat (G3):** `GET /api/orders/{id}/stream` pushes real-time status & ETA updates directly into the Genie chat thread (`frontend/genie/src/components/chat/live-order-card.tsx`).
+- **Group orders via shared link:** create a `/group/GRP...` link from any restaurant menu; friends add items by name without logging in, and the host merges everyone's picks into their cart (`backend/api/group_orders.py`, `frontend/genie/src/app/group/[code]/page.tsx`).
+
 [Testing and evaluations](docs/testing-and-evals.md) · [Security](docs/security.md) · [AI usage](docs/ai-usage.md)
 
 The Render Blueprint selects Singapore for new services. Check the [deployment runbook](docs/deployment.md#render-backend) before syncing an existing service. The backend reuses one PostgreSQL connection for state writes.

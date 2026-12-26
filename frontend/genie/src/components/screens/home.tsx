@@ -9,7 +9,7 @@ import { GenieGlyph } from "@/components/food/genie-glyph";
 import { Button } from "@/components/ui/button";
 import { cuisinePhoto } from "@/lib/food-images";
 import { callTool } from "@/lib/mcp";
-import { cityCuisines, cityPrompts } from "@/lib/prompts";
+import { cityCuisines, cityPrompts, mealSlot } from "@/lib/prompts";
 
 const sorts = {
   "Top rated": (a: Restaurant, b: Restaurant) => b.rating - a.rating,
@@ -98,7 +98,7 @@ export function Home({ token, city, onExpired, onOpen, onAsk, onPrompts }: {
         <p className="flex items-center gap-1.5 text-meta font-bold text-primary sm:justify-center">
           <GenieGlyph size={18} /> Genie
         </p>
-        <h1 id="genie-title" className="mt-1 text-display font-extrabold tracking-tight">What are you craving?</h1>
+        <h1 id="genie-title" className="mt-1 text-display font-extrabold tracking-tight">{mealSlot().greeting}</h1>
         <form className="mt-3 flex max-w-2xl items-center gap-2 rounded-full border border-primary/60 bg-background py-1.5 pr-1.5 pl-4 text-left focus-within:ring-2 focus-within:ring-ring sm:mx-auto sm:mt-5"
           onSubmit={(event) => { event.preventDefault(); ask(wish); }}>
           <input value={wish} onChange={(event) => setWish(event.target.value)} enterKeyHint="send"

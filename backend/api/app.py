@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 from core.errors import DomainError
 from db import connection as db_conn
 
-from . import accounts, cart, catalog, orders
+from . import accounts, cart, catalog, group_orders, orders
 
 app = FastAPI(title="Twiggy API", lifespan=db_conn.lifespan)
 
@@ -25,5 +25,5 @@ def health():
     return {"status": "ok"}
 
 
-for module in (catalog, accounts, cart, orders):
+for module in (catalog, accounts, cart, orders, group_orders):
     app.include_router(module.router)

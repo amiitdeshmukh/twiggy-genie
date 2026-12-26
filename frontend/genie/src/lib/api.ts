@@ -26,7 +26,7 @@ export type Cart = {
 export type Address = { id: string; label: string; line: string; city: string; pincode: string };
 export type Order = Cart & { id: string; address: Address; placed_at: number; eta_mins: number };
 export type Tracking = {
-  status: "PLACED" | "CONFIRMED" | "PREPARING" | "OUT_FOR_DELIVERY" | "DELIVERED";
+  status: "PLACED" | "ACCEPTED" | "CONFIRMED" | "PREPARING" | "OUT_FOR_DELIVERY" | "DELIVERED" | "CANCELLED";
   eta_mins: number;
   timeline: { status: Tracking["status"]; at: number }[];
 };

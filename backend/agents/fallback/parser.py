@@ -128,6 +128,8 @@ def food_search(text: str) -> tuple[str, dict]:
     args: dict = {}
     if budget := re.search(r"\b(?:under|below|max|upto|up to|within|less than)\s*(?:rs\s*)?(\d{2,5})\b", text):
         args["budget"] = int(budget[1])
+    elif budget := re.search(r"\b(\d{2,5})\s*(?:rs\s*)?(?:ke andar|tak|se kam)\b", text):
+        args["budget"] = int(budget[1])
     if people := re.search(r"\bfor\s+(\d+|one|two|three|four|five|six)\b", text):
         args["people"] = NUMBER_WORDS.get(people[1]) or int(people[1])
     if city := re.search(rf"\b({CITIES})\b", text):
@@ -158,9 +160,9 @@ def food_search(text: str) -> tuple[str, dict]:
     if rating:
         args["rating"] = min(5, float(rating[1]))
 
-    if re.search(r"\b(cheap|budget|pocket friendly)\b", text):
+    if re.search(r"\b(cheap|budget|pocket friendly|sasta)\b", text):
         args["sort"] = "price_low"
-    elif re.search(r"\b(fast|quick|quickly)\b", text):
+    elif re.search(r"\b(fast|quick|quickly|jaldi)\b", text):
         args["sort"], args["max_delivery_mins"] = "delivery_time", 35
 
     if "cuisine" not in args and "q" not in args:

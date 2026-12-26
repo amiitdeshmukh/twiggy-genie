@@ -11,12 +11,12 @@ CRAVINGS: dict[str, str] = {
         "sweet|sweets|dessert|desserts|mithaas|meetha|meethi|ice cream|cake|"
         "brownie|gulab jamun|rasmalai|kulfi|chocolate|halwa|kheer"
     ),
-    "South Indian": "south indian|breakfast|dosa|idli|uttapam|sambar",
+    "South Indian": "south indian|breakfast|nashta|dosa|idli|uttapam|sambar",
     "Street Food": "street food|snack|snacks|chaat|samosa|pav bhaji|vada pav",
     "Seafood": "seafood|fish|prawn|prawns|crab",
-    "Healthy": "healthy|light|diet|salad|protein|quinoa",
+    "Healthy": "healthy|light|halka|diet|salad|protein|quinoa",
     "North Indian": (
-        "north indian|paneer|butter chicken|spicy|masaledar|teekha|"
+        "north indian|paneer|butter chicken|spicy|masaledar|teekha|chatpata|"
         "curry|tikka|kebab|dal makhani|thali"
     ),
 }
@@ -24,8 +24,8 @@ CRAVINGS: dict[str, str] = {
 CHECKOUT = "place order to my first address"
 MOOD = (
     r"unhappy|sad|feeling down|down today|tired|stressed|stress|bored|"
-    r"bad day|long day|comfort|cheer me|celebrat\w*|surprise me|"
-    r"anything|whatever|you choose|you pick|don t know|not sure|no idea"
+    r"bad day|long day|comfort|cheer me|celebrat\w*|surprise me|bhook\w*|"
+    r"anything|whatever|you choose|you pick|don t know|not sure|no idea|kuch bhi"
 )
 HELP = (
     "I can find food by craving, cuisine or budget — try “something sweet”, "
@@ -43,7 +43,8 @@ FILLER = (
     r"\b(find|search for|search|show me|show|i want|i need|something|anything|"
     r"please|pls|give me|get me|order|food|eat|hungry|restaurants?|places?|"
     r"i'd like|i would like|can you|could you|can i get|for me|near me|"
-    r"i am craving|i'm craving|i feel like|looking for|want|need|get)\b"
+    r"i am craving|i'm craving|i feel like|looking for|want|need|get|"
+    r"kuch|mangwa\w*|bhej\w*|khana|chahiye|karo|kar do|yaar|bhai|ke|andar|mein)\b"
 )
 VOCAB = (
     "order biryani veg vegetarian sweet spicy healthy chinese dessert dinner "

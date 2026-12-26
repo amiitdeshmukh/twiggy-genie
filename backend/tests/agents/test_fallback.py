@@ -167,6 +167,13 @@ class FallbackTests(ChatTestCase):
         ])
         self.assertIn("Swapped Paneer Tikka for Dal Makhani", events[-2]["delta"])
 
+    def test_hinglish_queries(self):
+        self.assertEqual(intent("kuch meetha mangwao"), ("search_restaurants", {"cuisine": "Desserts"}))
+        self.assertEqual(
+            intent("teekha veg 300 ke andar jaldi bhejo"),
+            ("search_restaurants", {"budget": 300, "cuisine": "North Indian", "veg": True, "sort": "delivery_time", "max_delivery_mins": 35}),
+        )
+
     def test_messy_typing_and_constraints(self):
         for message, args in [
             ("Can you orderbiryani for me?", {"cuisine": "Biryani"}),

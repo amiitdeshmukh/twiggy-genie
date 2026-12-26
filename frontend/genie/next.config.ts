@@ -11,6 +11,8 @@ const nextConfig: NextConfig = {
       { source: "/api/twiggy/auth/signup", destination: `${apiUrl}/auth/signup` },
       { source: "/api/twiggy/auth/connections", destination: `${apiUrl}/auth/connections` },
       { source: "/api/twiggy/auth/connections/:id", destination: `${apiUrl}/auth/connections/:id` },
+      { source: "/api/twiggy/group-orders", destination: `${apiUrl}/group-orders` },
+      { source: "/api/twiggy/group-orders/:path*", destination: `${apiUrl}/group-orders/:path*` },
       { source: "/agent/health", destination: `${agentUrl}/health` },
       { source: "/agent/chat", destination: `${agentUrl}/chat` },
     ];

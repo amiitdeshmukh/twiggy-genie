@@ -17,7 +17,7 @@ class TurnTests(ChatTestCase):
         self.assertEqual(health["gemini_error"]["type"], "RuntimeError")
 
     def test_model_timeout_after_add_does_not_replay_it(self):
-        async def interrupted(chat, key, tools, emit):
+        async def interrupted(chat, key, tools, emit, **_kwargs):
             emit("tool_call", name="add_to_cart", args={"dish_id": "D0123"})
             raise TimeoutError()
 

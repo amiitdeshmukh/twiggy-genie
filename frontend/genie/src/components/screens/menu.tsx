@@ -1,12 +1,13 @@
 "use client";
 
 /* Menu is its own screen: find a dish, add it. Taps call MCP directly. */
-import { ArrowLeft, RotateCcw, Search } from "lucide-react";
+import { ArrowLeft, RotateCcw, Search, Users } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { DishGroupRow, groupDishes } from "@/components/food/dish-group";
 import { Rating, type Dish, type DishActions, type Restaurant } from "@/components/food/food-card";
 import { Button } from "@/components/ui/button";
-import { humanError } from "@/lib/api";
+import { api, humanError } from "@/lib/api";
 import { callTool } from "@/lib/mcp";
 import { restaurantPhoto } from "@/lib/food-images";
 
@@ -14,11 +15,28 @@ export function Menu({ token, restaurant, actions, onBack, onExpired }: {
   token: string; restaurant: Restaurant; actions: DishActions;
   onBack: () => void; onExpired: () => void;
 }) {
+  const router = useRouter();
   const [dishes, setDishes] = useState<Dish[] | null>(null);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
   const [query, setQuery] = useState("");
   const [vegOnly, setVegOnly] = useState(false);
+  const [startingGroup, setStartingGroup] = useState(false);
+
+  async function startGroupOrder() {
+    setStartingGroup(true);
+    try {
+      const created = await api<{ code: string }>("/group-orders", {
+        method: "POST",
+        body: JSON.stringify({ restaurant_id: restaurant.id }),
+      }, token);
+      router.push(`/group/${created.code}`);
+    } catch (err) {
+      setError(humanError(err, "Couldn't start group order."));
+    } finally {
+      setStartingGroup(false);
+    }
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -50,13 +68,19 @@ export function Menu({ token, restaurant, actions, onBack, onExpired }: {
             className="-ml-2 grid size-10 shrink-0 place-items-center rounded-full">
             <ArrowLeft size={20} aria-hidden />
           </button>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <h1 className="truncate text-title leading-tight font-extrabold tracking-tight">{restaurant.name}</h1>
             <p className="flex items-center gap-1.5 text-meta text-muted-foreground">
               <Rating value={restaurant.rating} />
               <span className="truncate">· {restaurant.delivery_mins} min · {restaurant.cuisines.join(", ")}</span>
             </p>
           </div>
+          {!closed && (
+            <Button type="button" variant="outline" size="sm" disabled={startingGroup}
+              onClick={() => void startGroupOrder()} className="h-9 shrink-0 rounded-full px-3 font-bold">
+              <Users size={14} aria-hidden />{startingGroup ? "…" : "Group"}
+            </Button>
+          )}
         </div>
         <div className="mt-2 flex gap-2">
           <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-md bg-muted px-3 focus-within:ring-2 focus-within:ring-ring">

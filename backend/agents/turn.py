@@ -18,7 +18,7 @@ class ToolFailure(Exception):
     pass
 
 
-async def run_turn(chat, token, emit):
+async def run_turn(chat, token, emit, user_id: str | None = None):
     global last_gemini_error
     key = os.getenv("GEMINI_API_KEY")
     action, args = fallback.intent(chat.message)
@@ -37,7 +37,14 @@ async def run_turn(chat, token, emit):
 
         try:
             async with asyncio.timeout(GEMINI_TIMEOUT_SECONDS):
-                await run_gemini(chat, key, [tool for name, tool in tools.items() if name != "place_order"], tracked)
+                kwargs = {"user_id": user_id} if user_id else {}
+                await run_gemini(
+                    chat,
+                    key,
+                    [tool for name, tool in tools.items() if name != "place_order"],
+                    tracked,
+                    **kwargs,
+                )
             last_gemini_error = None
             return
         except Exception as error:  # Gemini/quota/model failure must never reach the user.
