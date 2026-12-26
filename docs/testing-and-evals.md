@@ -30,7 +30,7 @@ Implement a runner (planned evals/run_intents.py) using actual Genie or complete
 
 ## Commands
 
-Run the isolated API suite using the [backend API skill](../skills/backend-api/SKILL.md#commands). Checkout coverage includes snapshots, ownership, failed writes, concurrent checkout, coupon reuse, store reload and tracking boundaries. The Neon smoke uses TestClient with the root `.env` and reloads the store to check the persisted order. See [STATUS](STATUS.md) for results. Run `uv run pytest -q` in `backend/mcp-server` for SDK registry and structured result checks, catalog filters, missing and invalid Bearer headers, and a mocked REST cart flow over in-process Streamable HTTP. [STATUS](STATUS.md) records the separate localhost TCP smoke. Deployed checks are pending.
+Run the isolated API suite using the [backend API skill](../skills/backend-api/SKILL.md#commands). Checkout coverage includes snapshots, ownership, failed writes, concurrent checkout, coupon reuse, store reload and tracking boundaries. The Neon smoke uses TestClient with the root `.env` and reloads the store to check the persisted order. See [STATUS](STATUS.md) for results. Run `.venv/bin/python -m pytest -q tests/mcp_server` in `backend` for SDK registry and structured result checks, catalog filters, missing and invalid Bearer headers, and a mocked REST cart flow over in-process Streamable HTTP. [STATUS](STATUS.md) records the separate localhost TCP smoke. Deployed checks are pending.
 
 Run the [agent tests](../backend/agent/README.md#chat-and-suggestion-chips) with mocked MCP tools. See [STATUS](STATUS.md#genie-agent-verification) for the live check.
 

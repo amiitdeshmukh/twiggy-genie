@@ -1,6 +1,6 @@
 # Edge cases
 
-Cart and checkout cases are covered in [the API tests](../backend/api/tests/test_cart.py). Domain calculations remain in [domain rules](domain-rules.md). Response format remains in contracts.
+Cart and checkout cases are covered in [the cart tests](../backend/tests/api/test_cart.py) and [order tests](../backend/tests/api/test_orders.py). Domain calculations remain in [domain rules](domain-rules.md). Response format remains in contracts.
 
 | Scenario | Expected behavior | Regression (existing or planned) |
 |---|---|---|

@@ -1,15 +1,14 @@
 # Twiggy MCP server
 
-Start the [REST API](../../README.md#local-setup), then run from this directory:
+Start the [REST API](../../README.md#local-setup), then run from `backend/`:
 
 ```sh
-uv sync
-uv run python -m app.main
+.venv/bin/python -m mcp_server.server
 ```
 
 The local Streamable HTTP endpoint is `http://127.0.0.1:8001/mcp`.
 Set `PORT` to override 8001 and `TWIGGY_API_URL` to override the REST base URL
-(`http://127.0.0.1:8000`). Run the MCP tests with `uv run pytest -q`.
+(`http://127.0.0.1:8000`). Run the MCP tests with `.venv/bin/python -m pytest -q tests/mcp_server`.
 For the combined backend, use `/mcp` on the shared port. Its REST base URL includes `/api`. See the [deployment runbook](../../docs/deployment.md).
 
 ## Connect an MCP client

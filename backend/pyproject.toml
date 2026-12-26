@@ -1,0 +1,26 @@
+[project]
+name = "twiggy-backend"
+version = "0.1.0"
+requires-python = ">=3.12"
+# Keep in step with requirements.txt, which the Docker build installs.
+dependencies = [
+    "fastapi",
+    "httpx>=0.28,<1",
+    "langchain-core>=1,<2",
+    "langchain-google-genai>=4,<5",
+    "langchain-mcp-adapters>=0.3.2,<1",
+    "langgraph>=1,<2",
+    "mcp>=1.27,<2",
+    "psycopg[binary]",
+    "uvicorn",
+]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

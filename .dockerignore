@@ -8,3 +8,4 @@ test-results
 **/node_modules
 **/.pytest_cache
 **/*.db
+backend/tests

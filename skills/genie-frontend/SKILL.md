@@ -13,7 +13,7 @@ Use for the FastAPI agent, Next.js routes, sessions, chat, SSE, cards, cart or t
 4. Keep Genie ADD keys under agent control at the MCP adapter. Render structured restaurant/dish/tool results and authoritative cart/order state. Keep card action labels separate from the messages sent to the agent. Checkout confirms the selected address through the agent and opens tracking from the MCP result. Preserve the ADD key on transport retry and stop fallback replay once the model has started an ADD. Handle interrupted submission without an automatic retry. See [architecture](../../ARCHITECTURE.md#boundaries-and-flows).
 5. Validate full journey, visible tool calls, mobile layout, mutation buttons and no-bypass data flow. Update architecture/contracts if changed, testing, STATUS, AI usage and skill commands.
 
-Agent commands from `backend/agent`: `uv pip install -r requirements.txt`, `.venv/bin/python main.py`, `.venv/bin/python -m unittest discover -s tests -v`.
+Agent commands from `backend`: `uv pip install -r requirements.txt pytest`, `.venv/bin/python -m agent.app`, `.venv/bin/python -m pytest -q tests/agent`.
 For craving changes, edit `CRAVINGS` in `fallback.py` (also used by the Gemini prompt). Check the streamed search filters, relaxed filters on empty results and first menu against mocked MCP cards.
 For the shared backend, point Next.js at the `/api` and `/agent` bases and the full `/mcp` endpoint in the [deployment runbook](../../docs/deployment.md#local-and-environment).
 

@@ -20,6 +20,8 @@ uv pip install -r requirements.txt
 uv run --no-project --env-file ../.env -- .venv/bin/python server.py
 ```
 
+The backend is one project ([layout](backend/README.md)). Run its tests from `backend` with `uv pip install pytest` and `.venv/bin/python -m pytest -q`.
+
 The default backend port is 8000. In a second terminal from the repository root, run:
 
 ```sh

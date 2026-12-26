@@ -19,7 +19,7 @@ The implementation follows Amit's supplied tool list and the checked-in [REST co
 
 `add_to_cart` advertises optional `idempotency_key` in its input schema and forwards it unchanged in the REST body. Client retries must use the original key. Transport timeouts and upstream 408 or 5xx responses return a tool error containing “unavailable”. The MCP server sends each operation once.
 
-Checkout confirmation is described in the tool instructions. Official confirmation transport, idempotency and OAuth discovery requirements remain pending. See [local client setup](../../backend/mcp-server/README.md).
+Checkout confirmation is described in the tool instructions. Official confirmation transport, idempotency and OAuth discovery requirements remain pending. See [local client setup](../../backend/mcp_server/README.md).
 
 ## Tool annotations
 

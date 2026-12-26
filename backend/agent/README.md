@@ -1,12 +1,9 @@
 # Twiggy Genie agent
 
-Run from `backend/agent` after starting the [REST API and MCP server](../../README.md#local-setup).
-For the combined backend, use `/agent/health` and `/agent/chat` on the shared port. See the [deployment runbook](../../docs/deployment.md).
+From `backend/`, after the [combined server](../README.md#run-and-test) or the REST API and MCP server are running:
 
 ```sh
-uv venv
-uv pip install -r requirements.txt
-.venv/bin/python main.py
+.venv/bin/python -m agent.app
 ```
 
 | Environment variable | Default |
@@ -60,7 +57,7 @@ checks ownership through MCP. Above ₹2,000, the selected address flow requires
 `Confirm high-value place order to address <address_id>` after the first
 confirmation for that same address. Use the structured tool result for success.
 
-Run the local tests with `.venv/bin/python -m unittest discover -s tests -v`.
+Run the local tests from `backend` with `.venv/bin/python -m pytest -q tests/agent`.
 
 When a Gemini turn fails after starting an ADD, the agent asks the user to check the cart and skips the deterministic fallback for that turn. See the [request deadlines](../../ARCHITECTURE.md).
 

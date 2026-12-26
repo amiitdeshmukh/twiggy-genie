@@ -1,0 +1,70 @@
+import json
+
+from api.data import load_data
+
+
+def test_restaurant_filters_and_pagination(client):
+    restaurant = client.get("/restaurants/R001").json()
+    params = {
+        "q": restaurant["city"].upper(), "cuisine": restaurant["cuisine"].lower(),
+        "veg": restaurant["has_veg"], "rating": restaurant["rating"],
+        "max_delivery_mins": restaurant["delivery_mins"], "sort": "delivery_time",
+    }
+    response = client.get("/restaurants", params=params)
+    assert response.status_code == 200
+    matches = response.json()["restaurants"]
+    assert restaurant in matches
+    assert all(
+        row["city"] == restaurant["city"] and row["cuisine"] == restaurant["cuisine"]
+        and row["has_veg"] == restaurant["has_veg"] and row["rating"] >= restaurant["rating"]
+        and row["delivery_mins"] <= restaurant["delivery_mins"]
+        for row in matches
+    )
+    page = client.get("/restaurants?sort=price_low&limit=2&offset=1").json()
+    full = client.get("/restaurants?sort=price_low&limit=1000").json()
+    assert page == {"restaurants": full["restaurants"][1:3], "total": len(full["restaurants"])}
+    prices = [row["price_band"] for row in full["restaurants"]]
+    assert prices == sorted(prices)
+
+
+def test_unknown_restaurant(client):
+    response = client.get("/restaurants/unknown")
+    assert response.status_code == 404
+    assert response.json() == {"error": {"code": "not_found", "message": "Restaurant not found"}}
+
+
+def test_menu_filters_and_pagination(client, tmp_path, monkeypatch):
+    from api import catalog
+
+    restaurants = [{"id": id, "cuisine": "Indian", "city": "Mumbai"} for id in ("R001", "R002")]
+    dishes = [
+        {"id": id, "restaurant_id": restaurant, "name": name, "veg_type": veg_type}
+        for id, restaurant, name, veg_type in [
+            ("D0001", "R001", "Plain Dosa", "veg"),
+            ("D0002", "R001", "Masala Dosa", "veg"),
+            ("D0003", "R001", "Egg Dosa", "egg"),
+            ("D0004", "R001", "Idli", "veg"),
+            ("D0005", "R001", "Chicken Biryani", "nonveg"),
+            ("D0006", "R001", "Chicken Curry", "nonveg"),
+            ("D0007", "R002", "Plain Dosa", "veg"),
+        ]
+    ]
+    (tmp_path / "restaurants.json").write_text(json.dumps(restaurants))
+    (tmp_path / "dishes.json").write_text(json.dumps(dishes))
+    _, dishes = load_data(tmp_path)
+    monkeypatch.setattr(catalog, "DISHES", dishes)
+
+    url = "/restaurants/R001/menu"
+    response = client.get(url, params={"q": " DOSA ", "category": "south indian", "veg": True, "limit": 1, "offset": 1})
+    assert response.status_code == 200
+    assert response.json() == {"restaurant_id": "R001", "dishes": [dishes[1]], "total": 2}
+    assert response.json()["dishes"][0]["category"] == "South Indian"
+    assert client.get(url, params={"q": "dosa", "veg": False}).json()["total"] == 3
+    assert client.get(url, params={"category": "biryani"}).json()["dishes"] == [dishes[4]]
+    assert client.get(url, params={"category": "mains"}).json()["dishes"] == [dishes[5]]
+
+
+def test_unknown_restaurant_menu(client):
+    response = client.get("/restaurants/unknown/menu")
+    assert response.status_code == 404
+    assert response.json() == {"error": {"code": "not_found", "message": "Restaurant not found"}}

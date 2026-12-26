@@ -13,7 +13,7 @@ Use for MCP server, tools, REST client or auth integration. Read [STATUS](../../
 4. Test exact registry, schemas, unauthorized/expired tokens, isolation, tool execution and full external journey.
 5. When integrating Genie, verify it uses the same deployed MCP. Keep the client README, contracts, security/deployment, STATUS and AI usage current.
 
-From `backend/mcp-server`, run `uv sync`, `uv run python -m app.main` and `uv run pytest -q`. Follow [client setup](../../backend/mcp-server/README.md) for Streamable HTTP and Bearer headers. Use a test account and isolated API state for a local smoke.
+From `backend`, run `.venv/bin/python -m mcp_server.server` and `.venv/bin/python -m pytest -q tests/mcp_server`. Follow [client setup](../../backend/mcp_server/README.md) for Streamable HTTP and Bearer headers. Use a test account and isolated API state for a local smoke.
 
 When testing the shared entry point, use `/mcp` on the [combined backend](../../docs/deployment.md) and keep the MCP lifespan active in the parent app.
 

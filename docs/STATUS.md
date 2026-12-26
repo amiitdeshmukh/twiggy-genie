@@ -179,6 +179,10 @@ Steps and results: `view_cart` → `remove_from_cart` ×2 → `search_restaurant
 
 Side effect: the demo account has now used all three coupons; reset before submission.
 
+## Backend restructure (27 December) · local, not pushed
+
+One Python project: `api/` split into accounts, catalog, cart and orders; `mcp_server/`; `agent/` split into app, turn, gemini, fallback and tools; `tests/` mirrors them. The three per-service dependency files and environments were replaced by one `pyproject.toml`; `requirements.txt` (Docker) is unchanged. A replay of 104 REST, MCP and agent requests, including both OpenAPI specs and the ten tool schemas, produced identical responses before and after. All 65 tests passed with only patch targets changed.
+
 ## Step-by-step connect page · live (26 December)
 
 `/connect` is now three steps. Cursor (`cursor://anysphere.cursor-deeplink/mcp/install`) and VS Code (`vscode:mcp/install`) use their documented install links; Claude Code and Codex copy a command. The 24-hour key is shown only partly on screen and copied in full. Checked at 390px with a simulated sign-in; the links decode to the live address and Bearer header. Clicking them into Cursor or VS Code is not yet tested. Claude and ChatGPT web need OAuth (Slice D).

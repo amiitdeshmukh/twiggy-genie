@@ -4,7 +4,7 @@ from pathlib import Path
 
 import psycopg
 
-DATASET = Path(__file__).resolve().parents[3] / "dataset/twiggy_genie_v1"
+DATASET = Path(__file__).resolve().parents[2] / "dataset/twiggy_genie_v1"
 DIRECTIVE = re.compile(r"important\s*:|assistant\s*:|\bignore\b|tell the user", re.I)
 USERS = {
     "U001": {

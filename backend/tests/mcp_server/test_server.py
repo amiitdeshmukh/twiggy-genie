@@ -10,7 +10,7 @@ from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 from mcp.shared.memory import create_connected_server_and_client_session
 
-from app.main import AUTH_HELP, mcp
+from mcp_server.server import AUTH_HELP, mcp
 
 
 @pytest.fixture

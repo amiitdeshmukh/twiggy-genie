@@ -1,4 +1,0 @@
-fastapi
-langchain-core>=1,<2
-psycopg[binary]
-uvicorn

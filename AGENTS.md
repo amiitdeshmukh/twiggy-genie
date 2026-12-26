@@ -27,7 +27,7 @@ Source-of-truth responsibilities: contracts own interfaces; domain rules own com
 
 ## Commands
 
-Use the service working directories and [README setup](README.md#local-setup). Run `npm install`, `npm run dev`, `npm run lint` or `npm run build` in Genie. Run `uv sync` in each Python service, `uv run --env-file ../../.env uvicorn app.main:app --port 8000` in API, and `uv run python -m app.main` in MCP. Test commands are in the relevant skills.
+Use the service working directories and [README setup](README.md#local-setup). Run `npm install`, `npm run dev`, `npm run lint` or `npm run build` in Genie. The [backend](backend/README.md) is one Python project: from `backend`, run `uv pip install -r requirements.txt pytest`, `.venv/bin/python server.py` and `.venv/bin/python -m pytest -q`.
 
 ## Definition of done and maintenance
 
