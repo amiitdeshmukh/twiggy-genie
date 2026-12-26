@@ -3,10 +3,11 @@
 /* Home leads with Genie, then browsing the delivery city's restaurants. Search,
    cuisine and sort work on the loaded list, so they are instant. */
 import { ArrowUp, Mic, MicOff, RotateCcw, Search } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { RestaurantCard, type Restaurant } from "@/components/food/food-card";
 import { GenieGlyph } from "@/components/food/genie-glyph";
-import { GenieIntro } from "@/components/food/genie-intro";
+import { GenieShowcase } from "@/components/food/genie-intro";
 import { Button } from "@/components/ui/button";
 import { useVoice } from "@/hooks/use-voice";
 import { cuisinePhoto } from "@/lib/food-images";
@@ -46,6 +47,11 @@ export function Home({ token, city, onExpired, onOpen, onAsk, onPrompts }: {
   const [sort, setSort] = useState<keyof typeof sorts>("Top rated");
   const [query, setQuery] = useState("");
   const [wish, setWish] = useState("");
+  const [introDone, setIntroDone] = useState(() =>
+    typeof window === "undefined"
+      ? true
+      : Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches),
+  );
   const voice = useVoice((transcript) => setWish(transcript));
 
   useEffect(() => {
@@ -97,38 +103,52 @@ export function Home({ token, city, onExpired, onOpen, onAsk, onPrompts }: {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pt-2 pb-6 lg:pt-6">
-      <section aria-labelledby="genie-title" className="rounded-2xl bg-accent px-4 py-4 sm:px-8 sm:py-10 sm:text-center">
-        <p className="flex items-center gap-1.5 text-meta font-bold text-primary sm:justify-center">
-          <GenieGlyph size={18} /> Genie
-        </p>
-        <h1 id="genie-title" className="mt-1 text-display font-extrabold tracking-tight">{mealSlot().greeting}</h1>
-        <GenieIntro dismiss={Boolean(wish) || voice.listening} />
-        <form className="mt-3 flex max-w-2xl items-center gap-2 rounded-full border border-primary/60 bg-background py-1.5 pr-1.5 pl-4 text-left focus-within:ring-2 focus-within:ring-ring sm:mx-auto sm:mt-5"
-          onSubmit={(event) => { event.preventDefault(); voice.stopListening(); ask(wish); }}>
-          <input value={wish} onChange={(event) => setWish(event.target.value)} enterKeyHint="send"
-            aria-label="Tell Genie what you want" placeholder={voice.listening ? "Listening…" : "Tell Genie what you want…"}
-            className="h-9 min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground" />
-          {voice.supported && (
-            <button type="button" aria-label={voice.listening ? "Stop voice input" : "Speak what you want"}
-              aria-pressed={voice.listening} onClick={voice.toggleListening}
-              className={`grid size-9 shrink-0 place-items-center rounded-full ${voice.listening ? "bg-primary/20 text-primary" : "text-muted-foreground hover:text-foreground"}`}>
-              {voice.listening ? <MicOff size={18} aria-hidden /> : <Mic size={18} aria-hidden />}
-            </button>
+      <motion.section layout transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        aria-labelledby="genie-title"
+        className="rounded-2xl bg-accent px-4 py-4 sm:px-8 sm:py-10 sm:text-center">
+        <AnimatePresence mode="wait">
+          {!introDone ? (
+            <GenieShowcase key="showcase" onDone={() => setIntroDone(true)} />
+          ) : (
+            <motion.div
+              key="pill"
+              initial={{ opacity: 0, y: 12, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <p className="flex items-center gap-1.5 text-meta font-bold text-primary sm:justify-center">
+                <GenieGlyph size={18} /> Genie
+              </p>
+              <h1 id="genie-title" className="mt-1 text-display font-extrabold tracking-tight">{mealSlot().greeting}</h1>
+              <form className="mt-3 flex max-w-2xl items-center gap-2 rounded-full border border-primary/60 bg-background py-1.5 pr-1.5 pl-4 text-left focus-within:ring-2 focus-within:ring-ring sm:mx-auto sm:mt-5"
+                onSubmit={(event) => { event.preventDefault(); voice.stopListening(); ask(wish); }}>
+                <input value={wish} onChange={(event) => setWish(event.target.value)} enterKeyHint="send"
+                  aria-label="Tell Genie what you want" placeholder={voice.listening ? "Listening…" : "Tell Genie what you want…"}
+                  className="h-9 min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground" />
+                {voice.supported && (
+                  <button type="button" aria-label={voice.listening ? "Stop voice input" : "Speak what you want"}
+                    aria-pressed={voice.listening} onClick={voice.toggleListening}
+                    className={`grid size-9 shrink-0 place-items-center rounded-full ${voice.listening ? "bg-primary/20 text-primary" : "text-muted-foreground hover:text-foreground"}`}>
+                    {voice.listening ? <MicOff size={18} aria-hidden /> : <Mic size={18} aria-hidden />}
+                  </button>
+                )}
+                <button type="submit" aria-label="Send to Genie"
+                  className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
+                  <ArrowUp size={18} strokeWidth={2.5} aria-hidden />
+                </button>
+              </form>
+              <div className="rail -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:mt-4 sm:flex-wrap sm:justify-center sm:px-0 sm:[mask-image:none]">
+                {cityPrompts(cuisines).map((text) => (
+                  <button key={text} type="button" onClick={() => ask(text)}
+                    className="h-8 shrink-0 rounded-full border border-primary/30 px-3 text-meta font-semibold">
+                    {text}
+                  </button>
+                ))}
+              </div>
+            </motion.div>
           )}
-          <button type="submit" aria-label="Send to Genie"
-            className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
-            <ArrowUp size={18} strokeWidth={2.5} aria-hidden />
-          </button>
-        </form>
-        <div className="rail -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:mt-4 sm:flex-wrap sm:justify-center sm:px-0 sm:[mask-image:none]">
-          {cityPrompts(cuisines).map((text) => (
-            <button key={text} type="button" onClick={() => ask(text)}
-              className="h-8 shrink-0 rounded-full border border-primary/30 px-3 text-meta font-semibold">
-              {text}
-            </button>
-          ))}
-        </div>
-      </section>
+        </AnimatePresence>
+      </motion.section>
 
       {cuisines.length > 0 && (
         // Vertical padding keeps the selected ring from being clipped by the scroller.
