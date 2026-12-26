@@ -13,6 +13,7 @@ const nextConfig: NextConfig = {
       { source: "/api/twiggy/auth/connections/:id", destination: `${apiUrl}/auth/connections/:id` },
       { source: "/api/twiggy/group-orders", destination: `${apiUrl}/group-orders` },
       { source: "/api/twiggy/group-orders/:path*", destination: `${apiUrl}/group-orders/:path*` },
+      { source: "/api/twiggy/chat/history", destination: `${apiUrl}/chat/history` },
       { source: "/agent/health", destination: `${agentUrl}/health` },
       { source: "/agent/chat", destination: `${agentUrl}/chat` },
     ];

@@ -41,15 +41,41 @@ class Chat(BaseModel):
 
 
 async def stream(chat, token, user_id: str | None = None):
+    import sys
+
     events = asyncio.Queue()
+    reply_parts: list[str] = []
+    recorded_tools: list[dict] = []
 
     def emit(kind, **fields):
+        if kind == "text":
+            reply_parts.append(fields.get("delta", ""))
+        elif kind == "tool_call":
+            recorded_tools.append({"name": fields.get("name"), "args": fields.get("args")})
+        elif kind == "tool_result":
+            for t in reversed(recorded_tools):
+                if t["name"] == fields.get("name") and "result" not in t:
+                    t["result"] = fields.get("result")
+                    break
         events.put_nowait({"type": kind, **fields})
 
     async def produce():
         try:
             async with asyncio.timeout(AGENT_TURN_TIMEOUT_SECONDS):
                 await turn.run_turn(chat, token, emit, user_id=user_id)
+            if user_id and reply_parts and "db.store" in sys.modules:
+                try:
+                    from db import chat_store
+
+                    chat_store.save_turn(
+                        user_id,
+                        message=chat.message,
+                        label=chat.message,
+                        reply="".join(reply_parts),
+                        tools=recorded_tools,
+                    )
+                except Exception as err:
+                    log.warning("Failed to persist chat turn (%s)", type(err).__name__)
         except turn.ToolFailure as error:
             emit("error", message=str(error))
         except TimeoutError:

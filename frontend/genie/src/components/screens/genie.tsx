@@ -13,7 +13,7 @@ import { TurnTools } from "@/components/chat/tool-activity";
 import { WorkingPhrases } from "@/components/chat/working-phrases";
 import { Button } from "@/components/ui/button";
 import { useVoice } from "@/hooks/use-voice";
-import { ApiError, orderId } from "@/lib/api";
+import { api, ApiError, orderId } from "@/lib/api";
 import { cartTools, streamChat, type Message, type Tool } from "@/lib/chat";
 import { warmBackend } from "@/lib/retry";
 
@@ -48,6 +48,19 @@ export function Genie({ ref, userId, token, city, prompts, actions, onExpired, o
     setDraft(transcript);
   });
   const lastSpoken = useRef<number>(turns.length);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    api<{ turns: Turn[] }>("/chat/history", { signal: controller.signal }, token)
+      .then(({ turns: remote }) => {
+        if (controller.signal.aborted || !remote.length) return;
+        setTurns((current) => (current.length ? current : remote));
+        turnCount.current = remote.length;
+        lastSpoken.current = remote.length;
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [token]);
 
   useEffect(() => {
     try {
@@ -233,7 +246,10 @@ export function Genie({ ref, userId, token, city, prompts, actions, onExpired, o
           <div className="space-y-6 px-4 pt-3 pb-6">
             <div className="flex justify-end">
               <button type="button" disabled={busy}
-                onClick={() => { setTurns([]); turnCount.current = 0; lastSpoken.current = 0; }}
+                onClick={() => {
+                  setTurns([]); turnCount.current = 0; lastSpoken.current = 0;
+                  void api("/chat/history", { method: "DELETE" }, token).catch(() => {});
+                }}
                 className="rounded-full px-3 py-1 text-[12px] font-semibold text-muted-foreground hover:bg-card hover:text-foreground">
                 New chat
               </button>
