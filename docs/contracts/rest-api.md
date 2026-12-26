@@ -36,7 +36,7 @@ User-scoped cart, coupon, address and order operations require authentication. O
 ## Implemented login and addresses
 
 - `POST /auth/login` accepts `{"email":"...","password":"..."}` and returns `{"token":"...","user":{"id":"...","name":"...","email":"..."}}`. Invalid credentials return HTTP 401 with `{"error":{"code":"unauthorized","message":"Invalid email or password"}}`.
-- `GET /addresses` accepts the login token in `Authorization: Bearer <token>` and returns `{"addresses":[...]}` for that user. Address fields are `id`, `label`, `line`, `city` and `pincode`. Missing or invalid authorization returns HTTP 401 with `{"error":{"code":"unauthorized","message":"Valid Bearer token required"}}`.
+- `GET /addresses` accepts the login token in `Authorization: Bearer <token>` and returns `{"addresses":[...]}` for that user. Address fields are `id`, `label`, `line`, `city` and `pincode`. Missing, expired or invalid authorization returns HTTP 401 with `{"error":{"code":"unauthorized","message":"Valid Bearer token required"}}`.
 
 See [security](../security.md#authentication-and-authorization) for the demo token lifecycle.
 

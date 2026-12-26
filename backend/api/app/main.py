@@ -1,10 +1,13 @@
 import secrets
 from decimal import Decimal
+from functools import lru_cache
+from hashlib import sha256
 from time import time
 from typing import Literal, Optional
 
 from fastapi import Body, Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
+from langchain_core.rate_limiters import InMemoryRateLimiter
 
 from . import store
 from .data import DATASET, USERS, load_data
@@ -31,10 +34,11 @@ async def api_error(request: Request, error: HTTPException):
 
 def current_user(request: Request):
     scheme, _, token = request.headers.get("Authorization", "").partition(" ")
-    user_id = store.STATE["tokens"].get(token.strip()) if scheme.casefold() == "bearer" else None
-    if user_id is None:
+    key = sha256(token.strip().encode()).hexdigest()
+    session = store.STATE["tokens"].get(key) if scheme.casefold() == "bearer" else None
+    if not isinstance(session, dict) or session["expires_at"] <= time() or session["user_id"] not in USERS:
         raise HTTPException(401, {"code": "unauthorized", "message": "Valid Bearer token required"})
-    return user_id
+    return session["user_id"]
 
 
 @app.get("/health")
@@ -99,22 +103,49 @@ def restaurant_menu(
     return {"restaurant_id": id, "dishes": matches[offset:offset + limit], "total": len(matches)}
 
 
+@lru_cache(maxsize=4096)
+def login_limit(scope, key):
+    burst = 30 if scope == "ip" else 12
+    bucket = InMemoryRateLimiter(requests_per_second=burst / 60, max_bucket_size=burst)
+    bucket.available_tokens = burst
+    return bucket
+
+
+def issue_session(user_id):
+    token = secrets.token_hex(32)
+    with store.LOCK:
+        now = time()
+        sessions = {
+            key: session for key, session in store.STATE["tokens"].items()
+            if isinstance(session, dict) and session["expires_at"] > now
+        }
+        owned = [key for key, session in sessions.items() if session["user_id"] == user_id]
+        for key in owned[:-9]:
+            del sessions[key]
+        sessions[sha256(token.encode()).hexdigest()] = {"user_id": user_id, "expires_at": now + 86400}
+        store.persist({**store.STATE, "tokens": sessions})
+    return token
+
+
 @app.post("/auth/login")
-def login(credentials: dict[str, str]):
+def login(request: Request, credentials: dict[str, str]):
     email = credentials.get("email", "").strip().casefold()
+    account = email if any(user["email"] == email for user in USERS.values()) else "unknown"
+    if (not login_limit("ip", request.client.host).acquire(blocking=False)
+            or not login_limit("user", account).acquire(blocking=False)):
+        raise HTTPException(429, {"code": "rate_limited", "message": "Too many login attempts. Try again shortly."})
     password = credentials.get("password", "").encode()
     for user_id, user in USERS.items():
         if user["email"] == email and secrets.compare_digest(user["password"].encode(), password):
-            token = secrets.token_hex(32)
-            with store.LOCK:
-                store.save("tokens", token, user_id)
+            token = issue_session(user_id)
             return {"token": token, "user": {"id": user_id, "name": user["name"], "email": user["email"]}}
     raise HTTPException(401, {"code": "unauthorized", "message": "Invalid email or password"})
 
 
 @app.get("/addresses")
 def addresses(request: Request):
-    return {"addresses": USERS[current_user(request)]["addresses"]}
+    user_id = current_user(request)
+    return JSONResponse({"addresses": USERS[user_id]["addresses"]}, headers={"X-Twiggy-User": user_id})
 
 
 def cart_view(cart):

@@ -116,3 +116,7 @@ Genie "orderbiryani" -> orders. Coupon state after verification: demo only
 FIRSTORDER left (TWIGGY50 + FREEDEL consumed earlier); Priya TWIGGY50 +
 FIRSTORDER left — reset redemptions or add a fresh evaluator login before
 submitting.
+
+## Session security and request limits · local only
+
+31 API, 21 agent and 4 MCP tests passed with the existing environments and temporary SQLite. The combined app rejected unknown and expired sessions before calling the mocked turn and accepted a valid login. API lock check passed. Existing sessions require sign-in on rollout. Hosted proxy IP attribution and Neon checks remain pending.

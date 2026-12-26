@@ -18,6 +18,9 @@ class AgentTests(unittest.TestCase):
         patch.dict(os.environ, {"GEMINI_API_KEY": ""}).start()
         patch("main.last_gemini_error", None).start()
         main._tools_cache.clear()
+        main.chat_limit.cache_clear()
+        app.dependency_overrides[main.chat_user] = lambda: "U001"
+        self.addCleanup(app.dependency_overrides.clear)
         self.client = TestClient(app)
         self.calls = []
         self.results = {
@@ -46,6 +49,24 @@ class AgentTests(unittest.TestCase):
         tools = [SimpleNamespace(name=name, ainvoke=invoke) for name in self.results]
         self.mcp = patch("main.MultiServerMCPClient").start()
         self.mcp.return_value.get_tools = AsyncMock(return_value=tools)
+
+    def test_chat_rejects_unknown_token_before_stream(self):
+        app.dependency_overrides.clear()
+        with patch("main.httpx.get") as get:
+            get.return_value.status_code = 401
+            response = self.client.post("/chat", headers={"Authorization": "Bearer invalid"},
+                                        json={"message": "show menu"})
+            self.assertEqual(response.status_code, 401)
+            self.mcp.assert_not_called()
+
+    def test_chat_limits_before_tools(self):
+        for scope, key in [("user", "U001"), ("ip", "testclient")]:
+            main.chat_limit.cache_clear()
+            main.chat_limit(scope, key).available_tokens = 0
+            response = self.client.post("/chat", headers={"Authorization": "Bearer test-token"},
+                                        json={"message": "show menu"})
+            self.assertEqual(response.status_code, 429)
+            self.mcp.assert_not_called()
 
     def chat(self, message, *history):
         response = self.client.post("/chat", headers={"Authorization": "Bearer test-token"},

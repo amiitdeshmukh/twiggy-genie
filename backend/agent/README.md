@@ -39,7 +39,7 @@ The response is `text/event-stream` with JSON in SSE `data:` records:
 | `error` | `message` |
 | `done` | Terminates the stream, including after a streamed error |
 
-CORS is open. Missing Bearer authorization returns HTTP 401 before streaming.
+CORS is open. Missing, unknown and expired tokens return HTTP 401 before streaming. Login and chat enforce [request limits](../../docs/security.md).
 
 | Action | Message |
 |---|---|

@@ -30,7 +30,6 @@ STATE = load()
 
 
 def save(section, key, value, *changes):
-    global STATE
     state = STATE.copy()
     for section, key, value in ((section, key, value), *changes):
         entries = state[section].copy()
@@ -39,6 +38,11 @@ def save(section, key, value, *changes):
         else:
             entries[key] = value
         state[section] = entries
+    persist(state)
+
+
+def persist(state):
+    global STATE
     param = "%s" if DATABASE_URL else "?"
     with closing(connect()) as db, db:
         db.execute(f"INSERT INTO kv VALUES ('state', {param}) ON CONFLICT (k) DO UPDATE SET v = excluded.v", (json.dumps(state),))

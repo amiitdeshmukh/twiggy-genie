@@ -51,6 +51,8 @@ The table lists the implemented REST routes, including the mandatory commerce fl
 | Coupon and saved addresses | `POST /api/cart/coupon`, `GET /api/addresses` |
 | Orders and tracking | `POST /api/orders`, `GET /api/orders`, `GET /api/orders/{id}`, `GET /api/orders/{id}/track` |
 
+Sign in again after 24 hours or after upgrading from legacy sessions. Login and chat return HTTP 429 when [request limits](docs/security.md) are exhausted.
+
 Health, login and catalog routes are public. Cart, coupon, address and order routes require a Bearer token from demo login. MCP exposes exactly ten tools over Streamable HTTP at `/mcp`:
 
 `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `update_cart_item`, `remove_from_cart`, `apply_coupon`, `list_addresses`, `place_order`, `track_order`.

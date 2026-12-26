@@ -25,7 +25,7 @@ flowchart LR
 | Storage | Contents |
 |---|---|
 | Neon `catalog_restaurants` and `catalog_dishes` | One row per original ID with a `payload JSONB` column. A dish's payload references its original restaurant ID. The API loads the catalog at startup. |
-| Neon `kv`, key `state` | Serialized JSON in `v TEXT`. Carts and redeemed coupon codes are keyed by user ID, orders by order ID, and opaque tokens map to user IDs. Orders retain item, totals and address snapshots with Unix timestamps. |
+| Neon `kv`, key `state` | Serialized JSON in `v TEXT`. Carts and redeemed coupon codes are keyed by user ID, orders by order ID, and token digests map to user IDs and expiry times. Orders retain item, totals and address snapshots with Unix timestamps. |
 | API fixtures | Two fixed test users with their owned addresses. |
 | SQLite | Isolated commerce state for local tests. |
 
@@ -35,4 +35,4 @@ flowchart LR
 - **State row.** A locked, single-row write keeps checkout, coupon redemption and cart clearing atomic in one worker. Normalized tables would support per-user updates, relational constraints and multi-worker scaling.
 - **Tracking.** Elapsed-time stages need only the stored placement time and ETA, which avoids a background worker. The result simulates delivery progress.
 - **Fallback.** Recognized commands keep core journeys usable without a model key. They cover a narrower language surface than Gemini. A configured Gemini request failure surfaces a stream error.
-- **Bearer auth.** Fixed demo logins issue opaque tokens that persist and have no expiry. Header-based auth gives external clients the same user scope as Genie. OAuth is stretch work.
+- **Bearer auth.** REST and chat share session validation before tool or model access. See [session expiry and request limits](docs/security.md). Header-based auth gives external clients the same user scope as Genie. OAuth is stretch work.

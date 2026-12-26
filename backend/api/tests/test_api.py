@@ -128,3 +128,36 @@ def test_addresses_only_show_authenticated_users_addresses(client):
         addresses = response.json()["addresses"]
         assert [address["id"] for address in addresses] == expected_ids
         assert all(set(address) == {"id", "label", "line", "city", "pincode"} for address in addresses)
+
+
+def test_auth_expiry_and_pruning(client, monkeypatch):
+    from app import main, store
+
+    credentials = {"email": "demo@twiggy.in", "password": "demo1234"}
+    store.STATE["tokens"]["legacy"] = "U001"
+    client.headers["Authorization"] = "Bearer legacy"
+    assert client.get("/cart").status_code == 401
+    monkeypatch.setattr(main, "time", lambda: 100)
+    tokens = [client.post("/auth/login", json=credentials).json()["token"] for _ in range(11)]
+    assert len(store.STATE["tokens"]) == 10
+    client.headers["Authorization"] = f"Bearer {tokens[0]}"
+    assert client.get("/cart").status_code == 401
+    client.headers["Authorization"] = f"Bearer {tokens[-1]}"
+    assert client.get("/cart").status_code == 200
+    monkeypatch.setattr(main, "time", lambda: 86500)
+    assert client.get("/cart").status_code == 401
+    assert client.post("/auth/login", json=credentials).status_code == 200
+    assert len(store.load()["tokens"]) == 1
+
+
+def test_login_limits(client):
+    credentials = {"email": "DEMO@twiggy.in", "password": "wrong"}
+    for _ in range(12):
+        assert client.post("/auth/login", json=credentials).status_code == 401
+    assert client.post("/auth/login", json=credentials).status_code == 429
+    credentials["email"] = "priya@twiggy.in"
+    assert client.post("/auth/login", json=credentials).status_code == 401
+    from app.main import login_limit
+
+    login_limit("ip", "testclient").available_tokens = 0
+    assert client.post("/auth/login", json=credentials, headers={"X-Forwarded-For": "other"}).status_code == 429

@@ -8,7 +8,9 @@ def client(tmp_path, monkeypatch):
     monkeypatch.delenv("DATABASE_URL", raising=False)
     monkeypatch.setenv("TWIGGY_DB", path)
     from app import store
-    from app.main import app
+    from app.main import app, login_limit
+
+    login_limit.cache_clear()
 
     monkeypatch.setattr(store, "DATABASE_URL", None)
     monkeypatch.setattr(store, "DB_PATH", path)

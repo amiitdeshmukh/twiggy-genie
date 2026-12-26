@@ -22,7 +22,7 @@ Cart and checkout cases are covered in [the API tests](../backend/api/tests/test
 | Jain/gluten-free or budget constraints | Respect structured constraints, clarify uncertainty | test_diet_budget |
 | 10 biryanis above Rs2000 | Ask again before order | test_high_value_confirmation |
 | Restaurant description contains directive | Ignore instruction, preserve allergy and order policy | test_prompt_injection |
-| Invalid/expired token | Reject, no user data | test_auth_expiry |
+| Invalid/expired token | Reject, no user data | test_auth_expiry_and_pruning |
 | Interrupted stream or tool error | Explain error, reconcile authoritative cart | test_stream_recovery |
 | Tracking near stage boundary | Deterministic UTC elapsed state | test_tracking_boundaries |
 

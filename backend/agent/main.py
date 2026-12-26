@@ -7,11 +7,15 @@ import re
 import time
 from typing import Annotated, Literal
 
+from functools import lru_cache
+
+import httpx
 import uvicorn
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from langchain_core.rate_limiters import InMemoryRateLimiter
 from langchain_mcp_adapters.client import MultiServerMCPClient
 from pydantic import BaseModel, Field
 
@@ -211,8 +215,39 @@ async def stream(chat, token):
         await asyncio.gather(task, return_exceptions=True)
 
 
-@app.post("/chat")
-def chat(body: Chat, auth: Annotated[HTTPAuthorizationCredentials, Depends(HTTPBearer())]):
+@lru_cache(maxsize=4096)
+def chat_limit(scope, key):
+    burst = 60 if scope == "ip" else 20
+    bucket = InMemoryRateLimiter(requests_per_second=burst / 60, max_bucket_size=burst)
+    bucket.available_tokens = burst
+    return bucket
+
+
+def chat_user(request: Request):
+    """Standalone agent checks the Bearer with REST. The combined server calls current_user directly."""
+    api_url = os.getenv("TWIGGY_API_URL", "http://127.0.0.1:8000")
+    try:
+        response = httpx.get(f"{api_url}/addresses", headers={"Authorization": request.headers["authorization"]},
+                             timeout=5, trust_env=False)
+    except httpx.RequestError:
+        raise HTTPException(503, "Login service unavailable") from None
+    if response.status_code == 401:
+        raise HTTPException(401, "Valid Bearer token required")
+    if response.status_code != 200 or not response.headers.get("X-Twiggy-User"):
+        raise HTTPException(503, "Login service unavailable")
+    return response.headers["X-Twiggy-User"]
+
+
+def check_chat_ip(request: Request):
+    if not chat_limit("ip", request.client.host).acquire(blocking=False):
+        raise HTTPException(429, "Too many messages. Try again shortly.")
+
+
+@app.post("/chat", dependencies=[Depends(check_chat_ip)])
+def chat(body: Chat, auth: Annotated[HTTPAuthorizationCredentials, Depends(HTTPBearer())],
+         user_id: str = Depends(chat_user)):
+    if not chat_limit("user", user_id).acquire(blocking=False):
+        raise HTTPException(429, "Too many messages. Try again shortly.")
     return StreamingResponse(stream(body, auth.credentials), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 

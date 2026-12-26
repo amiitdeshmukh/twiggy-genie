@@ -11,8 +11,10 @@ def create_app():
     os.environ.setdefault("TWIGGY_API_URL", f"http://127.0.0.1:{port}/api")
     os.environ.setdefault("TWIGGY_MCP_URL", f"http://127.0.0.1:{port}/mcp")
 
-    from agent.main import app as agent
-    from api.app.main import app as api
+    from agent.main import app as agent, chat_user
+    from api.app.main import app as api, current_user
+
+    agent.dependency_overrides[chat_user] = current_user
 
     mcp = import_module("mcp-server.app.main").mcp
     security = mcp.settings.transport_security
