@@ -36,7 +36,7 @@ async def run_turn(chat, token, emit, user_id: str | None = None):
     gemini_key = os.getenv("GEMINI_API_KEY")
     action, args = fallback.intent(chat.message)
     tools = await cached_tools(token)
-    llm_tools = [tool for name, tool in tools.items() if name != "place_order"]
+    llm_tools = list(tools.values())
 
     # 3-tier chain: OpenAI (first 20 messages/user) -> Gemini (free) -> deterministic fallback.
     providers = [
