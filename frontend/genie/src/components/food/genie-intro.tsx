@@ -1,6 +1,6 @@
 "use client";
 
-import { Heart, Link2, Mic, Sparkles } from "lucide-react";
+import { Heart, Link2, Mic, Sparkles, Users } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { GenieGlyph } from "@/components/food/genie-glyph";
@@ -28,6 +28,13 @@ const BEATS = [
     sub: "From late-night comfort food to a light Jain lunch.",
   },
   {
+    icon: Users,
+    kicker: "Group orders",
+    lead: "Order together",
+    accent: "with one link.",
+    sub: "Friends add their picks — you check out once.",
+  },
+  {
     icon: Link2,
     kicker: "Open MCP · OAuth 2.1",
     lead: "Order inside",
@@ -36,7 +43,7 @@ const BEATS = [
   },
 ] as const;
 
-const BEAT_MS = 1650;
+const BEAT_MS = 1450;
 
 export function GenieShowcase({ onDone }: { onDone: () => void }) {
   const [index, setIndex] = useState(0);

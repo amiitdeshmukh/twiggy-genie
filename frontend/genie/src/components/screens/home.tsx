@@ -2,7 +2,8 @@
 
 /* Home leads with Genie, then browsing the delivery city's restaurants. Search,
    cuisine and sort work on the loaded list, so they are instant. */
-import { ArrowUp, Mic, MicOff, RotateCcw, Search } from "lucide-react";
+import Link from "next/link";
+import { ArrowUp, Mic, MicOff, RotateCcw, Search, Users } from "lucide-react";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { RestaurantCard, type Restaurant } from "@/components/food/food-card";
@@ -167,6 +168,10 @@ export function Home({ token, city, onExpired, onOpen, onAsk, onPrompts }: {
                       {text}
                     </button>
                   ))}
+                  <Link href="/group"
+                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-primary/50 bg-primary/15 px-3 text-meta font-bold text-primary hover:bg-primary/25">
+                    <Users size={13} aria-hidden />Group order
+                  </Link>
                 </motion.div>
               </motion.div>
             )}

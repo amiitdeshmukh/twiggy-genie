@@ -60,6 +60,9 @@ export function AppHeader({ address, userName, activeTab, cartCount, onNavigate,
           })}
         </nav>
         <div className="ml-auto flex shrink-0 items-center gap-1">
+          <Link href="/group" className="rounded-full px-2.5 py-1.5 text-meta font-semibold text-primary hover:bg-muted">
+            Group
+          </Link>
           <Link href="/connect" className="rounded-full px-2.5 py-1.5 text-meta font-medium text-muted-foreground hover:bg-muted">
             Connect
           </Link>
