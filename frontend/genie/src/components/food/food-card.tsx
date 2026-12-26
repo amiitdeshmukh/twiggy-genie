@@ -53,7 +53,7 @@ export function RestaurantCard({ row, onOpen, hideCity }: {
             {row.cuisines.join(", ")}{hideCity ? "" : ` · ${row.city}`}
             {closed
               ? <span className="font-bold text-destructive"> · Closed right now</span>
-              : ` · ${row.delivery_mins} min · ${"₹".repeat(row.price_band)}`}
+              : ` · ${row.delivery_mins} min · ₹${row.price_band * 200} for two`}
           </span>
           <span className="mt-1.5 block text-meta sm:hidden"><Rating value={row.rating} /></span>
         </span>
