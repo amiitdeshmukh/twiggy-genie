@@ -33,6 +33,11 @@
   body { @apply bg-background text-foreground font-sans antialiased; }
   button:not(:disabled) { cursor: pointer; }
   ::selection { @apply bg-accent text-accent-foreground; }
+  * { scrollbar-width: thin; scrollbar-color: #3a3530 transparent; }
+  *::-webkit-scrollbar { width: 4px; height: 4px; }
+  *::-webkit-scrollbar-track { background: transparent; }
+  *::-webkit-scrollbar-thumb { background: #3a3530; border-radius: 9999px; }
+  *::-webkit-scrollbar-thumb:hover { background: #5a5249; }
 }
 
 /* iOS zooms the page when a focused field is under 16px. Unlayered, so it beats text utilities. */
