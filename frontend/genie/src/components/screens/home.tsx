@@ -3,7 +3,7 @@
 /* Home leads with Genie, then browsing the delivery city's restaurants. Search,
    cuisine and sort work on the loaded list, so they are instant. */
 import { ArrowUp, Mic, MicOff, RotateCcw, Search } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { RestaurantCard, type Restaurant } from "@/components/food/food-card";
 import { GenieGlyph } from "@/components/food/genie-glyph";
@@ -102,53 +102,78 @@ export function Home({ token, city, onExpired, onOpen, onAsk, onPrompts }: {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 pt-2 pb-6 lg:pt-6">
-      <motion.section layout transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-        aria-labelledby="genie-title"
-        className="rounded-2xl bg-accent px-4 py-4 sm:px-8 sm:py-10 sm:text-center">
-        <AnimatePresence mode="wait">
-          {!introDone ? (
-            <GenieShowcase key="showcase" onDone={() => setIntroDone(true)} />
-          ) : (
-            <motion.div
-              key="pill"
-              initial={{ opacity: 0, y: 12, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <p className="flex items-center gap-1.5 text-meta font-bold text-primary sm:justify-center">
-                <GenieGlyph size={18} /> Genie
-              </p>
-              <h1 id="genie-title" className="mt-1 text-display font-extrabold tracking-tight">{mealSlot().greeting}</h1>
-              <form className="mt-3 flex max-w-2xl items-center gap-2 rounded-full border border-primary/60 bg-background py-1.5 pr-1.5 pl-4 text-left focus-within:ring-2 focus-within:ring-ring sm:mx-auto sm:mt-5"
-                onSubmit={(event) => { event.preventDefault(); voice.stopListening(); ask(wish); }}>
-                <input value={wish} onChange={(event) => setWish(event.target.value)} enterKeyHint="send"
-                  aria-label="Tell Genie what you want" placeholder={voice.listening ? "Listening…" : "Tell Genie what you want…"}
-                  className="h-9 min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground" />
-                {voice.supported && (
-                  <button type="button" aria-label={voice.listening ? "Stop voice input" : "Speak what you want"}
-                    aria-pressed={voice.listening} onClick={voice.toggleListening}
-                    className={`grid size-9 shrink-0 place-items-center rounded-full ${voice.listening ? "bg-primary/20 text-primary" : "text-muted-foreground hover:text-foreground"}`}>
-                    {voice.listening ? <MicOff size={18} aria-hidden /> : <Mic size={18} aria-hidden />}
+    <LayoutGroup>
+      <div className="mx-auto w-full max-w-6xl px-4 pt-2 pb-6 lg:pt-6">
+        <motion.section layout transition={{ type: "spring", stiffness: 240, damping: 28, mass: 0.9 }}
+          aria-labelledby="genie-title"
+          className="rounded-2xl bg-accent px-4 py-4 sm:px-8 sm:py-10 sm:text-center">
+          <AnimatePresence mode="wait">
+            {!introDone ? (
+              <GenieShowcase key="showcase" onDone={() => setIntroDone(true)} />
+            ) : (
+              <motion.div
+                key="pill"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <p className="flex items-center gap-1.5 text-meta font-bold text-primary sm:justify-center">
+                  <motion.span layoutId="genie-emblem"
+                    transition={{ type: "spring", stiffness: 260, damping: 26 }}
+                    className="inline-grid size-6 place-items-center rounded-md bg-primary text-primary-foreground">
+                    <GenieGlyph size={14} />
+                  </motion.span>
+                  Genie
+                </p>
+                <motion.h1 id="genie-title"
+                  initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.36, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
+                  className="mt-1.5 text-display font-extrabold tracking-tight">
+                  {mealSlot().greeting}
+                </motion.h1>
+                <motion.form
+                  initial={{ opacity: 0, scaleX: 0.88, y: 8 }}
+                  animate={{ opacity: 1, scaleX: 1, y: 0 }}
+                  transition={{ type: "spring", stiffness: 280, damping: 26, delay: 0.12 }}
+                  className="mt-3 flex max-w-2xl items-center gap-2 rounded-full border border-primary/60 bg-background py-1.5 pr-1.5 pl-4 text-left focus-within:ring-2 focus-within:ring-ring sm:mx-auto sm:mt-5"
+                  onSubmit={(event) => { event.preventDefault(); voice.stopListening(); ask(wish); }}>
+                  <input value={wish} onChange={(event) => setWish(event.target.value)} enterKeyHint="send"
+                    aria-label="Tell Genie what you want" placeholder={voice.listening ? "Listening…" : "Tell Genie what you want…"}
+                    className="h-9 min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground" />
+                  {voice.supported && (
+                    <button type="button" aria-label={voice.listening ? "Stop voice input" : "Speak what you want"}
+                      aria-pressed={voice.listening} onClick={voice.toggleListening}
+                      className={`grid size-9 shrink-0 place-items-center rounded-full ${voice.listening ? "bg-primary/20 text-primary" : "text-muted-foreground hover:text-foreground"}`}>
+                      {voice.listening ? <MicOff size={18} aria-hidden /> : <Mic size={18} aria-hidden />}
+                    </button>
+                  )}
+                  <button type="submit" aria-label="Send to Genie"
+                    className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
+                    <ArrowUp size={18} strokeWidth={2.5} aria-hidden />
                   </button>
-                )}
-                <button type="submit" aria-label="Send to Genie"
-                  className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
-                  <ArrowUp size={18} strokeWidth={2.5} aria-hidden />
-                </button>
-              </form>
-              <div className="rail -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:mt-4 sm:flex-wrap sm:justify-center sm:px-0 sm:[mask-image:none]">
-                {cityPrompts(cuisines).map((text) => (
-                  <button key={text} type="button" onClick={() => ask(text)}
-                    className="h-8 shrink-0 rounded-full border border-primary/30 px-3 text-meta font-semibold">
-                    {text}
-                  </button>
-                ))}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </motion.section>
+                </motion.form>
+                <motion.div
+                  initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.34, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                  className="rail -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:mt-4 sm:flex-wrap sm:justify-center sm:px-0 sm:[mask-image:none]">
+                  {cityPrompts(cuisines).map((text) => (
+                    <button key={text} type="button" onClick={() => ask(text)}
+                      className="h-8 shrink-0 rounded-full border border-primary/30 px-3 text-meta font-semibold">
+                      {text}
+                    </button>
+                  ))}
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </motion.section>
+
+        {/* Rest of the UI glides in smoothly once the Genie pill settles */}
+        <motion.div
+          initial={false}
+          animate={introDone ? { opacity: 1, y: 0 } : { opacity: 0, y: 24, pointerEvents: "none" }}
+          transition={{ duration: 0.5, delay: introDone ? 0.26 : 0, ease: [0.22, 1, 0.36, 1] }}
+        >
 
       {cuisines.length > 0 && (
         // Vertical padding keeps the selected ring from being clipped by the scroller.
@@ -222,6 +247,8 @@ export function Home({ token, city, onExpired, onOpen, onAsk, onPrompts }: {
           </div>
         ) : <p className="py-10 text-center text-body text-muted-foreground">No places match. Try another cuisine or name.</p>
       )}
-    </div>
+        </motion.div>
+      </div>
+    </LayoutGroup>
   );
 }

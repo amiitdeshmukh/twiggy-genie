@@ -78,11 +78,12 @@ export function GenieShowcase({ onDone }: { onDone: () => void }) {
       </button>
 
       <div className="relative z-10 mx-auto flex max-w-2xl flex-col items-center">
-        {/* Breathing Genie emblem */}
+        {/* Breathing Genie emblem — shares layoutId to glide into the compact pill mark */}
         <motion.div
+          layoutId="genie-emblem"
           initial={{ scale: 0.85, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ type: "spring", stiffness: 260, damping: 26 }}
           className="grid size-13 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-[0_0_32px_rgba(255,181,46,0.35)] sm:size-15"
         >
           <GenieGlyph size={30} />
