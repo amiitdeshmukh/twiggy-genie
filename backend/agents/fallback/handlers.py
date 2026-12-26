@@ -47,7 +47,8 @@ async def handle_checkout(call, args: dict, history: list) -> str:
             return f"{summary} Reply “{high if confirmed else confirm}”."
     elif not confirmed:
         return f"{summary} Reply “{confirm}” to place the order."
-    order = await call("place_order", address_id=address["id"])
+    preview = await call("preview_order", address_id=address["id"])
+    order = await call("place_order", confirmation_id=preview["confirmation_id"], confirm_high_value=total > 2000)
     return f"Order placed! Your total is ₹{order['totals']['total']:,.2f}."
 
 

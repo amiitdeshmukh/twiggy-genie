@@ -47,17 +47,21 @@ The table lists the implemented REST routes, including the mandatory commerce fl
 
 | Operation | REST routes |
 |---|---|
-| Health and auth | `GET /api/health`, `POST /api/auth/signup`, `POST /api/auth/login`, `GET /api/auth/connections`, `DELETE /api/auth/connections/{client_id}` |
+| Health and auth | `GET /api/health`, `POST /api/eval/token`, `POST /api/auth/signup`, `POST /api/auth/login`, `GET /api/profile`, `PATCH /api/profile`, `GET /api/auth/connections`, `DELETE /api/auth/connections/{client_id}` |
 | Catalog | `GET /api/restaurants`, `GET /api/restaurants/{id}`, `GET /api/restaurants/{id}/menu` |
 | Cart | `GET /api/cart`, `DELETE /api/cart`, `POST /api/cart/items`, `PATCH /api/cart/items/{item_id}`, `DELETE /api/cart/items/{item_id}` |
 | Coupon and saved addresses | `POST /api/cart/coupon`, `GET /api/addresses` |
-| Orders and tracking | `POST /api/orders`, `GET /api/orders`, `GET /api/orders/{id}`, `GET /api/orders/{id}/track` |
+| Orders and tracking | `POST /api/orders/preview`, `POST /api/orders`, `GET /api/orders`, `GET /api/orders/{id}`, `GET /api/orders/{id}/track`, `POST /api/orders/{id}/cancel` |
 
-Sign in again after 24 hours or after upgrading from legacy sessions. Login is limited per account and chat per signed-in user. Both return HTTP 429 when [request limits](docs/security.md) are exhausted.
+**Automated eval token:** `POST /api/eval/token` with `{"diet": "veg"|"jain"|"eggetarian"|"nonveg", "allergens": [...], "city": "...", "budget": 500}` creates a fresh isolated user with that profile and returns `{"token": "..."}` usable directly as the MCP Bearer token.
 
-Health, login and catalog routes are public. Cart, coupon, address and order routes require a Bearer token from demo login. MCP exposes exactly ten tools over Streamable HTTP at `/mcp`:
+Sign in again after 24 hours or after upgrading from legacy sessions. Login is limited per account (30/min) and chat per signed-in user (20/min). Both return HTTP 429 when [request limits](docs/security.md) are exhausted.
 
-`search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `update_cart_item`, `remove_from_cart`, `apply_coupon`, `list_addresses`, `place_order`, `track_order`.
+Health, eval token, signup, login and catalog routes are public. Cart, coupon, profile, address and order routes require a Bearer token (from login, signup, eval token, or OAuth 2.1). MCP exposes Streamable HTTP tools at `/mcp`:
+
+`search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `update_cart_item`, `remove_from_cart`, `apply_coupon`, `list_addresses`, `preview_order`, `place_order`, `track_order`, `cancel_order`.
+
+`place_order` requires a valid, unexpired `confirmation_id` minted by `preview_order` (5-minute TTL, invalidated if the cart changes, and requires `confirm_high_value=true` above ₹2,000). `add_to_cart` enforces user `allergens` and `diet` (`veg`, `jain`, `eggetarian`, `nonveg`) in server code — never prompt-only.
 
 Discovery and catalog tools are public. The other tools forward the caller's Bearer token to REST. See the [MCP contract](docs/contracts/mcp-tools.md) for tool arguments and REST mappings.
 
@@ -106,7 +110,26 @@ codex mcp add twiggy --url https://twiggy-backend-1nuu.onrender.com/mcp --bearer
 
 A cart belongs to one user and one restaurant. REST computes prices in paise, with 5% GST on the discounted subtotal and ₹40 delivery unless the subtotal is at least ₹499 or FREEDEL applies. Use one coupon at a time: TWIGGY50 takes 50% off up to ₹100, FREEDEL waives delivery and FIRSTORDER takes ₹75 off a subtotal above ₹299. Each code can be redeemed once per user.
 
-Checkout requires a nonempty cart, an open restaurant and an owned address. It snapshots the purchase, redeems the coupon and clears the cart in one write. The tracking simulator derives Placed, Confirmed, Preparing, Out for Delivery and Delivered from elapsed time. See the [domain rules](docs/domain-rules.md) for timing and eligibility details.
+Checkout requires a nonempty cart, an open restaurant, an owned address and (via MCP) a valid unexpired `confirmation_id` from `preview_order`. Delivery ETA combines dish `prep_minutes` with Haversine travel time. The tracking simulator derives `PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED` (or `CANCELLED` if cancelled before `OUT_FOR_DELIVERY`) from elapsed time. See the [domain rules](docs/domain-rules.md) for timing and eligibility details.
+
+## Evaluation results (M6)
+
+Reproduce from `backend/` against any running server (`--base-url http://127.0.0.1:8000` or the live Render URL):
+
+```sh
+.venv/bin/python -m scripts.run_evals --base-url http://127.0.0.1:8000 --limit 40
+```
+
+| Metric | Before allergen-warning fix | After fix (current) |
+|---|---|---|
+| Intents run (`intents.json`) | 40 / 40 | 40 / 40 |
+| Task success (deterministic fallback mode) | 34 / 40 (85.0%) | 40 / 40 (100.0%) |
+| Constraint violations | 6 (`#3`, `#10`, `#17`, `#24`, `#31`, `#38`) | 0 |
+| Avg tool calls / intent | 3.00 | 3.00 |
+| Avg / p95 latency | 44 ms / 112 ms | 45 ms / 118 ms |
+| Estimated LLM cost (fallback mode) | $0.0000 | $0.0000 |
+
+**What failed & what we changed:** On the first run, 6 allergen-trap intents (*"I want prawn curry"* with shellfish allergy, and *"chinese food, I am allergic to soy"*) failed because although `cart_service.add_item` blocked unsafe adds in code, the fallback agent did not warn the user upfront before showing picks. Adding explicit allergen-risk detection and upfront safety notes in `agents/fallback/parser.py` and `search.py` raised task success from 85.0% to 100.0% with 0 violations. Live Gemini mode (~2.7–5.5s first text, free tier) shares the same code-level guardrails and MCP `confirmation_id` enforcement.
 
 [Testing and evaluations](docs/testing-and-evals.md) · [Security](docs/security.md) · [AI usage](docs/ai-usage.md)
 

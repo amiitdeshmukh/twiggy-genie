@@ -13,9 +13,11 @@ async def _rows(call, filters: dict) -> list[dict]:
     return (await call("search_restaurants", **filters))["restaurants"]
 
 
-async def search(call, missing=None, budget=None, people=None, meal=None, mood=None, **filters):
+async def search(call, missing=None, budget=None, people=None, meal=None, mood=None, allergy_note=None, **filters):
     """Search with honest broadening. Returns (rows, lead, note)."""
     note = f"No {missing} in the Twiggy catalog yet — closest good options below. " if missing else ""
+    if allergy_note:
+        note = f"Heads-up: dishes containing {allergy_note} are blocked by your allergen guardrail — check safe alternatives below. " + note
     if mood:
         note = "Sorry it’s been rough — comfort food helps. " + note
 

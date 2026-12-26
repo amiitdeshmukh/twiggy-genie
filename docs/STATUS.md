@@ -194,6 +194,12 @@ Side effect: the demo account has now used all three coupons; reset before submi
 - **Live OAuth 2.1 proof:** both **Claude** and **ChatGPT** connected to `https://twiggy-backend-1nuu.onrender.com/mcp` via automatic DCR + PKCE `S256`. Claude placed live order `ORD37FB85EFB4AB` (Biryani Express 31, Gulab Jamun, ₹236.35), verified tracking in live Genie Orders, and both apps appear under Connected apps with Revoke.
 - **Live load test (~9,000 requests, zero 5xx):** REST reads ~41 req/s (p95 3.7s at 100 concurrent, 0 errors); cart writes ~5.4 req/s (p50 1.76s at 10 concurrent due to single-row JSON rewrite; totals exact under load); MCP ~14 req/s (8 parallel same-key ADDs → qty 1); 50 tracking pollers 0 errors; 8 Genie chats 2.7–5.5s first text; 5 parallel phone browsers 3.5–4.0s load. Known free-tier bottleneck: Render 0.1 CPU + single `kv` state row (migration to normalized Postgres tables is the next scaling step).
 
+## Official assignment contract alignment & M6 evals (27 December)
+
+- Added `POST /api/eval/token` (fresh isolated user with `diet`, `allergens`, `city`, `budget`), `GET/PATCH /api/profile`, and code-level allergen + diet (`veg`/`jain`/`eggetarian`) enforcement in `services/guardrails.py` inside `cart_service.add_item`.
+- Added `preview_order` (5-min server-side `confirmation_id` bound to user + cart fingerprint + high-value flag), made MCP `place_order` strictly require `confirmation_id` (+ `confirm_high_value=true` above ₹2,000), added `cancel_order`, renamed `CONFIRMED` → `ACCEPTED`, and computed ETA from `prep_minutes` + Haversine distance.
+- Added `backend/scripts/run_evals.py` covering all 40 intents in `intents.json`: improved from `34/40 (85.0%)` to `40/40 (100.0%)` with 0 violations after fixing upfront allergen warnings. 73 backend tests + frontend build green.
+
 ## Backend restructure (27 December) · local, not pushed
 
 One Python project: `api/` split into accounts, catalog, cart and orders; `mcp_server/`; `agent/` split into app, turn, gemini, fallback and tools; `tests/` mirrors them. The three per-service dependency files and environments were replaced by one `pyproject.toml`; `requirements.txt` (Docker) is unchanged. A replay of 104 REST, MCP and agent requests, including both OpenAPI specs and the ten tool schemas, produced identical responses before and after. All 65 tests passed with only patch targets changed.

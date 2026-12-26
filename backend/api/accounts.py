@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 
 from core.errors import NotFoundError
-from schemas.auth import LoginRequest, LoginResponse, SignupRequest
+from schemas.auth import EvalTokenRequest, LoginRequest, LoginResponse, ProfileUpdateRequest, SignupRequest
 from services import auth_service, oauth_service
 
 router = APIRouter()
@@ -11,6 +11,17 @@ router = APIRouter()
 
 def current_user(request: Request) -> str:
     return auth_service.resolve_user(request.headers.get("Authorization", ""))
+
+
+@router.post("/eval/token")
+def eval_token(body: EvalTokenRequest):
+    """Create a fresh isolated user with the requested diet/allergen/city/budget profile for automated tests."""
+    return auth_service.create_eval_user(
+        diet=body.diet,
+        allergens=body.allergens,
+        city=body.city,
+        budget=body.budget,
+    )
 
 
 @router.post("/auth/signup", status_code=201, response_model=LoginResponse)
@@ -22,12 +33,27 @@ def signup(body: SignupRequest):
         city=body.city,
         address_line=body.address_line,
         pincode=body.pincode,
+        diet=body.diet,
+        allergens=body.allergens,
+        budget=body.budget,
     )
 
 
 @router.post("/auth/login", response_model=LoginResponse)
 def login(credentials: LoginRequest):
     return auth_service.login(credentials.email, credentials.password)
+
+
+@router.get("/profile")
+def get_profile(user_id: str = Depends(current_user)):
+    return auth_service.get_profile(user_id)
+
+
+@router.patch("/profile")
+def patch_profile(body: ProfileUpdateRequest, user_id: str = Depends(current_user)):
+    return auth_service.update_profile(
+        user_id, diet=body.diet, allergens=body.allergens, budget=body.budget
+    )
 
 
 @router.get("/addresses")

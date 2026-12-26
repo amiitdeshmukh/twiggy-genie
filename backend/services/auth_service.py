@@ -7,10 +7,11 @@ from time import time
 
 from langchain_core.rate_limiters import InMemoryRateLimiter
 
-from core.config import LOGIN_RATE_LIMIT_PER_MIN, MAX_SESSIONS_PER_USER, SESSION_TTL_SECONDS
+from core.config import CITY_CENTERS, LOGIN_RATE_LIMIT_PER_MIN, MAX_SESSIONS_PER_USER, SESSION_TTL_SECONDS
 from core.errors import BusinessRuleError, ConflictError, RateLimitError, UnauthorizedError
 from db import store
 from db.data import USERS
+from services.guardrails import normalize_allergens
 
 
 def hash_password(password: str) -> str:
@@ -74,7 +75,18 @@ def issue_session(user_id: str) -> str:
     return token
 
 
-def signup(*, name: str, email: str, password: str, city: str, address_line: str, pincode: str) -> dict:
+def signup(
+    *,
+    name: str,
+    email: str,
+    password: str,
+    city: str,
+    address_line: str,
+    pincode: str,
+    diet: str = "nonveg",
+    allergens: list[str] | None = None,
+    budget: int | None = None,
+) -> dict:
     normalized = email.strip().casefold()
     if "@" not in normalized or "." not in normalized.split("@", 1)[-1]:
         raise BusinessRuleError("invalid_email", "Enter a valid email address")
@@ -93,6 +105,12 @@ def signup(*, name: str, email: str, password: str, city: str, address_line: str
             "name": name.strip(),
             "email": normalized,
             "password_hash": hash_password(password),
+            "profile": {
+                "diet": diet,
+                "allergens": normalize_allergens(allergens),
+                "city": city,
+                "budget": budget,
+            },
             "addresses": [{
                 "id": address_id,
                 "label": "Home",
@@ -107,6 +125,68 @@ def signup(*, name: str, email: str, password: str, city: str, address_line: str
         "token": issue_session(user_id),
         "user": {"id": user_id, "name": user_record["name"], "email": normalized},
     }
+
+
+def create_eval_user(*, diet: str = "nonveg", allergens: list[str] | None = None, city: str = "Bengaluru", budget: int | None = None) -> dict:
+    """Create a fresh isolated user with a custom dietary/allergen profile for automated evals."""
+    city_name = next((c for c in CITY_CENTERS if c.casefold() == city.strip().casefold()), "Bengaluru")
+    _, _, pincode = CITY_CENTERS[city_name]
+    with store.LOCK:
+        users = all_users()
+        user_id = "UE" + secrets.token_hex(4).upper()
+        while user_id in users:
+            user_id = "UE" + secrets.token_hex(4).upper()
+        address_id = "A" + secrets.token_hex(3).upper()
+        email = f"eval-{user_id.lower()}@twiggy.in"
+        user_record = {
+            "name": f"Eval {user_id}",
+            "email": email,
+            "password_hash": hash_password(secrets.token_hex(16)),
+            "profile": {
+                "diet": diet,
+                "allergens": normalize_allergens(allergens),
+                "city": city_name,
+                "budget": budget,
+            },
+            "addresses": [{
+                "id": address_id,
+                "label": "Home",
+                "line": f"100 Eval Street, {city_name}",
+                "city": city_name,
+                "pincode": pincode,
+            }],
+        }
+        store.save("users", user_id, user_record)
+    return {"token": issue_session(user_id), "user_id": user_id, "profile": user_record["profile"]}
+
+
+def get_profile(user_id: str) -> dict:
+    user = get_user(user_id)
+    if not user:
+        return {"diet": "nonveg", "allergens": [], "city": "Bengaluru", "budget": None}
+    saved = user.get("profile")
+    if isinstance(saved, dict):
+        return saved
+    city = user["addresses"][0]["city"] if user.get("addresses") else "Bengaluru"
+    return {"diet": "nonveg", "allergens": [], "city": city, "budget": None}
+
+
+def update_profile(user_id: str, *, diet: str | None = None, allergens: list[str] | None = None, budget: int | None = None) -> dict:
+    with store.LOCK:
+        user = get_user(user_id)
+        if not user:
+            raise UnauthorizedError("Valid Bearer token required")
+        updated_user = dict(user)
+        profile = dict(get_profile(user_id))
+        if diet is not None:
+            profile["diet"] = diet
+        if allergens is not None:
+            profile["allergens"] = normalize_allergens(allergens)
+        if budget is not None:
+            profile["budget"] = budget
+        updated_user["profile"] = profile
+        store.save("users", user_id, updated_user)
+        return profile
 
 
 def login(email: str, password: str) -> dict:

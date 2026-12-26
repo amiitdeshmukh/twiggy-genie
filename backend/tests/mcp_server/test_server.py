@@ -42,9 +42,9 @@ async def test_registry():
         assert {tool.name for tool in tools} == {
             "search_restaurants", "get_menu", "add_to_cart", "view_cart",
             "update_cart_item", "remove_from_cart", "apply_coupon", "list_addresses",
-            "place_order", "track_order",
+            "preview_order", "place_order", "track_order", "cancel_order",
         }
-        assert len(tools) == 10
+        assert len(tools) == 12
         search = next(tool for tool in tools if tool.name == "search_restaurants")
         assert set(search.inputSchema["properties"]) == {
             "q", "cuisine", "veg", "rating", "max_delivery_mins", "sort", "limit",
@@ -53,10 +53,10 @@ async def test_registry():
         hints = {tool.name: tool.annotations for tool in tools}
         assert all(h.title and h.openWorldHint is False for h in hints.values())
         assert {name for name, h in hints.items() if h.readOnlyHint} == {
-            "search_restaurants", "get_menu", "view_cart", "list_addresses", "track_order",
+            "search_restaurants", "get_menu", "view_cart", "list_addresses", "preview_order", "track_order",
         }
         assert {name for name, h in hints.items() if h.destructiveHint} == {
-            "update_cart_item", "remove_from_cart", "place_order",
+            "update_cart_item", "remove_from_cart", "place_order", "cancel_order",
         }
 
 

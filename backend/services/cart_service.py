@@ -4,7 +4,7 @@ from time import time
 from core.config import COUPON_RULES
 from core.errors import BusinessRuleError, ConflictError, NotFoundError
 from db import store
-from services import catalog_service
+from services import auth_service, catalog_service, guardrails
 from services.pricing import build_cart_view
 
 
@@ -41,6 +41,8 @@ def add_item(user_id: str, dish_id: str, qty: int = 1, idempotency_key: str | No
         dish = catalog_service.DISH_BY_ID.get(dish_id)
         if dish is None:
             raise NotFoundError("Dish not found")
+        # Code-level guardrail: never add a dish that violates the user's allergens or diet.
+        guardrails.enforce_dish_safety(auth_service.get_profile(user_id), dish)
         items = cart.get("items", {}).copy()
         if items and catalog_service.DISH_BY_ID[next(iter(items))]["restaurant_id"] != dish["restaurant_id"]:
             raise ConflictError("different_restaurant", "Clear the cart before adding from another restaurant")

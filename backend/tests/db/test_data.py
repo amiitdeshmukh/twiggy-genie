@@ -7,7 +7,7 @@ def test_sample_data(tmp_path):
     restaurants, dishes = load_data(tmp_path)
     assert (len(restaurants), len(dishes)) == (24, 192)
     assert load_data(tmp_path) == (restaurants, dishes)
-    assert all(20 <= row["delivery_mins"] <= 55 for row in restaurants.values())
+    assert all(12 <= row["delivery_mins"] <= 60 for row in restaurants.values())
 
 
 def test_directive_is_replaced(tmp_path):

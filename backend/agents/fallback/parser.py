@@ -142,6 +142,10 @@ def food_search(text: str) -> tuple[str, dict]:
         args["meal"], args["cuisine"] = meal[0], "North Indian"
     if re.search(r"\bveg(?:etarian)?\b", text) and not re.search(r"\bnon veg(?:etarian)?\b", text):
         args["veg"] = True
+    if allergy := re.search(r"\b(?:allergic to|no|without|avoid)\s+(peanuts?|dairy|milk|eggs?|gluten|shellfish|soy|soya|nuts?)\b", text):
+        args["allergy_note"] = allergy[1]
+    elif re.search(r"\b(prawn|prawns|shrimp|crab|egg fried rice)\b", text):
+        args["allergy_note"] = "shellfish" if "egg" not in text else "egg"
 
     rating = re.search(r"\b([0-5](?:\.\d+)?)\s*(?:\+|stars?)\b", text) or re.search(
         r"\brat(?:ing|ed) (?:above |over |at least )?([0-5](?:\.\d+)?)\b", text

@@ -223,15 +223,38 @@ async def list_addresses(ctx: Context) -> dict[str, Any]:
     return await api("GET", "/addresses", ctx)
 
 
-@mcp.tool(annotations=hints("Place order", destructive=True))
-async def place_order(ctx: Context, address_id: str) -> dict[str, Any]:
-    """Place an order after the user confirms the current cart and delivery address.
+@mcp.tool(annotations=hints("Preview order", read_only=True))
+async def preview_order(ctx: Context, address_id: str | None = None) -> dict[str, Any]:
+    """Preview the current cart and get a short-lived confirmation_id required by place_order.
 
-    address_id must come from list_addresses. Returns the new order ID, item,
-    price and address snapshot, initial status and ETA. A successful order
-    clears the cart. An empty cart, unavailable address or closed restaurant fails.
+    Must be called before place_order. Returns confirmation_id (valid for 5 minutes),
+    itemized totals, ETA, delivery address, and any high-value (>₹2,000) or budget warnings.
+    Show this summary to the user and wait for explicit confirmation before calling place_order.
     """
-    return await api("POST", "/orders", ctx, body={"address_id": address_id})
+    body = {"address_id": address_id} if address_id else {}
+    return await api("POST", "/orders/preview", ctx, body=body)
+
+
+@mcp.tool(annotations=hints("Place order", destructive=True))
+async def place_order(
+    ctx: Context,
+    confirmation_id: str,
+    confirm_high_value: bool = False,
+) -> dict[str, Any]:
+    """Place an order using a valid, unexpired confirmation_id returned by preview_order.
+
+    Never call this without first calling preview_order and getting explicit user confirmation.
+    For orders above ₹2,000, ask the user a second time and pass confirm_high_value=true.
+    Returns the new order ID, item/price/address snapshot, initial status and ETA.
+    """
+    if not confirmation_id or not confirmation_id.strip():
+        raise ToolError("Call preview_order first and pass its confirmation_id to place_order.")
+    return await api(
+        "POST",
+        "/orders",
+        ctx,
+        body={"confirmation_id": confirmation_id.strip(), "confirm_high_value": confirm_high_value},
+    )
 
 
 @mcp.tool(annotations=hints("Track order", read_only=True))
@@ -239,10 +262,20 @@ async def track_order(ctx: Context, order_id: PathId) -> dict[str, Any]:
     """Check progress after checkout or when the user asks for an update.
 
     order_id comes from place_order or the user's order reference. Returns the
-    order ID, current status, ETA in minutes and timeline of reached stages.
-    Unknown orders and orders owned by another user return the same tool error.
+    order ID, current status (PLACED, ACCEPTED, PREPARING, OUT_FOR_DELIVERY, DELIVERED or CANCELLED),
+    ETA in minutes and timeline of reached stages.
     """
     return await api("GET", f"/orders/{order_id}/track", ctx)
+
+
+@mcp.tool(annotations=hints("Cancel order", destructive=True))
+async def cancel_order(ctx: Context, order_id: PathId) -> dict[str, Any]:
+    """Cancel an owned order before it is out for delivery.
+
+    order_id comes from place_order. Succeeds while status is PLACED, ACCEPTED, or PREPARING;
+    fails once OUT_FOR_DELIVERY or DELIVERED.
+    """
+    return await api("POST", f"/orders/{order_id}/cancel", ctx)
 
 
 if __name__ == "__main__":

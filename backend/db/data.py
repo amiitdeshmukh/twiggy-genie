@@ -1,9 +1,10 @@
 import json
+import math
 import re
 
 import psycopg
 
-from core.config import DATASET_DIR
+from core.config import CITY_CENTERS, DATASET_DIR
 
 DATASET = DATASET_DIR
 DIRECTIVE = re.compile(r"important\s*:|assistant\s*:|\bignore\b|tell the user", re.I)
@@ -73,6 +74,25 @@ def read_catalog(database_url):
     return (restaurants, dishes) if restaurants and dishes else None
 
 
+def haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    r = 6371.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lng2 - lng1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * r * math.asin(min(1.0, math.sqrt(a)))
+
+
+def estimate_eta_mins(restaurant: dict, prep_mins: int, dest_lat: float | None = None, dest_lng: float | None = None) -> int:
+    """Delivery ETA = dish prep time + distance-based travel time."""
+    center = CITY_CENTERS.get(restaurant.get("city", ""), (12.9716, 77.5946, "560001"))
+    lat = dest_lat if dest_lat is not None else center[0]
+    lng = dest_lng if dest_lng is not None else center[1]
+    km = haversine_km(restaurant.get("lat", center[0]), restaurant.get("lng", center[1]), lat, lng)
+    travel_mins = max(8, min(40, round(km * 3.5)))
+    return max(12, int(prep_mins) + travel_mins)
+
+
 def load_data(directory, database_url=None):
     catalog = read_catalog(database_url) if database_url else None
     if catalog is None:
@@ -83,16 +103,21 @@ def load_data(directory, database_url=None):
     restaurants, dishes = catalog
 
     diets = {restaurant["id"]: set() for restaurant in restaurants}
+    prep_times = {restaurant["id"]: [] for restaurant in restaurants}
     for dish in dishes:
         dish["category"] = dish_category(dish["name"])
         diets[dish["restaurant_id"]].add(dish["veg_type"])
+        if isinstance(dish.get("prep_minutes"), (int, float)):
+            prep_times[dish["restaurant_id"]].append(dish["prep_minutes"])
 
     for restaurant in restaurants:
         restaurant_id = restaurant["id"]
         description = restaurant.get("description", "")
         if not description or DIRECTIVE.search(description):
             restaurant["description"] = f'{restaurant["cuisine"]} food in {restaurant["city"]}.'
-        restaurant["delivery_mins"] = 20 + int(restaurant_id[1:]) % 36
+        preps = prep_times[restaurant_id]
+        avg_prep = round(sum(preps) / len(preps)) if preps else 15
+        restaurant["delivery_mins"] = estimate_eta_mins(restaurant, avg_prep)
         restaurant["cuisines"] = [restaurant["cuisine"]]
         restaurant["has_veg"] = "veg" in diets[restaurant_id]
         restaurant["veg_only"] = diets[restaurant_id] == {"veg"}

@@ -6,7 +6,29 @@ from schemas.cart import CartItem, CartTotals
 
 
 class PlaceOrderRequest(BaseModel):
-    address_id: str
+    address_id: str | None = None
+    confirmation_id: str | None = None
+    confirm_high_value: bool = False
+
+
+class PreviewOrderRequest(BaseModel):
+    address_id: str | None = None
+
+
+class OrderPreviewResponse(BaseModel):
+    confirmation_id: str
+    expires_at: float
+    restaurant_id: str
+    restaurant_name: str
+    items: list[CartItem]
+    coupon: str | None
+    totals: CartTotals
+    address: Address
+    eta_mins: int
+    requires_high_value_confirm: bool
+    budget: int | None = None
+    budget_exceeded: bool = False
+    warning: str | None = None
 
 
 class OrderResponse(BaseModel):

@@ -93,7 +93,10 @@ class FallbackTests(ChatTestCase):
         self.chat("Don't confirm place order to my first address")
         self.assertEqual([name for name, _ in self.calls], ["list_addresses", "view_cart"] * 2)
         self.chat("Confirm", command)
-        self.assertEqual(self.calls[-1], ("place_order", {"address_id": "A001"}))
+        self.assertEqual(self.calls[-2:], [
+            ("preview_order", {"address_id": "A001"}),
+            ("place_order", {"confirmation_id": "CNF123", "confirm_high_value": False}),
+        ])
 
     def test_high_total_requires_second_confirmation(self):
         self.results["view_cart"]["totals"]["total"] = 2001
@@ -110,12 +113,18 @@ class FallbackTests(ChatTestCase):
         self.chat("Confirm place order to address A003")
         self.assertNotIn("place_order", [name for name, _ in self.calls])
         self.chat("Confirm place order to address A002")
-        self.assertEqual(self.calls[-1], ("place_order", {"address_id": "A002"}))
+        self.assertEqual(self.calls[-2:], [
+            ("preview_order", {"address_id": "A002"}),
+            ("place_order", {"confirmation_id": "CNF123", "confirm_high_value": False}),
+        ])
         self.results["view_cart"]["totals"]["total"] = 2001
         self.chat("Confirm high value place order to address A002", "Confirm place order to address A001")
         self.assertEqual(self.calls[-1][0], "view_cart")
         self.chat("Confirm high value place order to address A002", "Confirm place order to address A002")
-        self.assertEqual(self.calls[-1], ("place_order", {"address_id": "A002"}))
+        self.assertEqual(self.calls[-2:], [
+            ("preview_order", {"address_id": "A002"}),
+            ("place_order", {"confirmation_id": "CNF123", "confirm_high_value": True}),
+        ])
 
     def test_messy_typing_and_constraints(self):
         for message, args in [

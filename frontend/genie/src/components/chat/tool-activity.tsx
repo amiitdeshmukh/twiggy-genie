@@ -37,7 +37,9 @@ const SUMMARIES: Record<string, (args: Record<string, unknown>, result?: Record<
   remove_from_cart: (_, result) => result ? `Removed from cart · ${cartSummary(result) || "empty"}` : "Removing…",
   apply_coupon: (args, result) => result ? `Applied ${String(args.code ?? "coupon")} · ${cartSummary(result)}` : "Applying coupon…",
   list_addresses: (_, result) => result ? `Found ${count(result.addresses)} saved addresses` : "Finding addresses…",
+  preview_order: (_, result) => result ? `Previewed order · ${cartSummary(result)}` : "Previewing order…",
   place_order: (_, result) => result ? "Order placed" : "Placing order…",
+  cancel_order: (_, result) => result ? "Order cancelled" : "Cancelling order…",
   track_order: (_, result) => {
     const status = typeof result?.status === "string" ? result.status.toLowerCase().replaceAll("_", " ") : "";
     return result ? `Order status · ${status}` : "Checking order…";

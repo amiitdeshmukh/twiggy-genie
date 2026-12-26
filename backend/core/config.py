@@ -43,11 +43,23 @@ COUPON_RULES: dict[str, CouponRule] = {
 # Orders & catalog
 ORDER_STAGES: tuple[tuple[str, int], ...] = (
     ("PLACED", 0),
-    ("CONFIRMED", 30),
+    ("ACCEPTED", 30),
     ("PREPARING", 90),
     ("OUT_FOR_DELIVERY", 240),
     ("DELIVERED", 480),
 )
+
+CONFIRMATION_TTL_SECONDS = 5 * 60
+HIGH_VALUE_THRESHOLD_RUPEES = 2000
+
+CITY_CENTERS: dict[str, tuple[float, float, str]] = {
+    "Bengaluru": (12.9716, 77.5946, "560001"),
+    "Mumbai": (19.0760, 72.8777, "400001"),
+    "Delhi": (28.6139, 77.2090, "110001"),
+    "Hyderabad": (17.3850, 78.4867, "500001"),
+    "Chennai": (13.0827, 80.2707, "600001"),
+    "Pune": (18.5204, 73.8567, "411001"),
+}
 
 SORT_FIELDS: dict[str, str] = {
     "rating": "rating",

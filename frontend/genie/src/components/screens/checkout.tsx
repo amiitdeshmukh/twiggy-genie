@@ -44,7 +44,11 @@ export function Checkout({ cart, token, onExpired, onClose, onPlaced, onCheckOrd
     setPhase("placing");
     setError("");
     try {
-      const order = await callTool<Order>(token, "place_order", { address_id: selected });
+      const preview = await callTool<{ confirmation_id: string }>(token, "preview_order", { address_id: selected });
+      const order = await callTool<Order>(token, "place_order", {
+        confirmation_id: preview.confirmation_id,
+        confirm_high_value: confirmHigh,
+      });
       const id = orderId(order.id);
       if (!id) throw new Error("Order placed, but we couldn't read its number. Check Orders.");
       onPlaced(id);

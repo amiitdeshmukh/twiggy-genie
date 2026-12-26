@@ -9,7 +9,7 @@ import { callTool } from "@/lib/mcp";
 
 const stages = [
   ["PLACED", "Order placed"],
-  ["CONFIRMED", "Confirmed"],
+  ["ACCEPTED", "Accepted"],
   ["PREPARING", "Preparing"],
   ["OUT_FOR_DELIVERY", "Out for delivery"],
   ["DELIVERED", "Delivered"],

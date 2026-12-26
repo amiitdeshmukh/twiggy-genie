@@ -185,7 +185,7 @@ def test_full_pkce_flow_refresh_bearer_fallback_and_revoke(oauth_client):
     mcp_headers = {"Authorization": f"Bearer {access_token}", "Accept": "application/json, text/event-stream"}
     mcp_res = client.post("/mcp", headers=mcp_headers, json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
     assert mcp_res.status_code == 200
-    assert len(mcp_res.json()["result"]["tools"]) == 10
+    assert len(mcp_res.json()["result"]["tools"]) == 12
     assert client.get("/api/cart", headers={"Authorization": f"Bearer {access_token}"}).status_code == 200
 
     # 5. Refresh token rotates both tokens and invalidates the old access token

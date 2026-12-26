@@ -69,7 +69,7 @@ def test_tracking_boundaries(cart, monkeypatch):
     order = checkout(cart).json()
     path = f"/orders/{order['id']}/track"
     timeline = []
-    for offset, status in [(0, "PLACED"), (30, "CONFIRMED"), (90, "PREPARING"),
+    for offset, status in [(0, "PLACED"), (30, "ACCEPTED"), (90, "PREPARING"),
                            (240, "OUT_FOR_DELIVERY"), (480, "DELIVERED")]:
         if timeline:
             monkeypatch.setattr(order_service, "time", lambda: 1000 + offset - 1)
