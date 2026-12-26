@@ -12,19 +12,12 @@ const FEATURES = [
 ] as const;
 
 const STEP_MS = 1450;
-const SEEN_KEY = "twiggy-genie-intro-seen";
 
 export function GenieIntro({ dismiss }: { dismiss: boolean }) {
   const [index, setIndex] = useState<number>(() => {
     if (typeof window === "undefined") return -1;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return -1;
-    try {
-      if (sessionStorage.getItem(SEEN_KEY)) return -1;
-      sessionStorage.setItem(SEEN_KEY, "1");
-      return 0;
-    } catch {
-      return 0;
-    }
+    return 0;
   });
 
   useEffect(() => {
