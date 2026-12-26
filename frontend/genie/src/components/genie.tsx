@@ -37,6 +37,16 @@ export function Genie({ ref, token, city, prompts, actions, onExpired, onCartCha
 
   useEffect(() => () => request.current?.abort(), []);
   useEffect(() => { warmBackend(); }, []);
+  // The keyboard shrinks the thread; keep the latest reply in view.
+  useEffect(() => {
+    const box = scroll.current;
+    if (!box) return;
+    const observer = new ResizeObserver(() => {
+      if (follow.current && turnCount.current) box.scrollTop = box.scrollHeight;
+    });
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, []);
   useLayoutEffect(() => {
     const box = scroll.current;
     if (!box) return;
@@ -251,7 +261,7 @@ export function Genie({ ref, token, city, prompts, actions, onExpired, onCartCha
                 event.currentTarget.form?.requestSubmit();
               }
             }}
-            className="field-sizing-content max-h-24 min-h-9 min-w-0 flex-1 resize-none py-2 text-[14.5px] leading-5 outline-none placeholder:text-muted-foreground" />
+            className="field-sizing-content max-h-24 min-h-9 min-w-0 flex-1 resize-none py-2 leading-5 outline-none placeholder:text-muted-foreground" />
           <Button type="submit" size="icon" aria-label="Send message" disabled={busy || !draft.trim()}
             className="size-9 shrink-0 rounded-full disabled:bg-primary disabled:opacity-100">
             {busy ? <LoaderCircle className="size-4 motion-safe:animate-spin" /> : <ArrowUp className="size-4" />}

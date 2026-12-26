@@ -60,7 +60,7 @@ function Token({ token }: { token: string }) {
   return (
     <>
       <div className="flex items-center gap-1 rounded-lg border border-border bg-muted p-1">
-        <input aria-label="Bearer token" className="min-w-0 flex-1 truncate px-2 font-mono text-[12.5px]" readOnly
+        <input aria-label="Bearer token" className="min-w-0 flex-1 truncate px-2 font-mono" readOnly
           type={visible ? "text" : "password"} value={token} />
         <Button size="icon" variant="ghost" aria-label={visible ? "Hide token" : "Show token"}
           onClick={() => setVisible(!visible)}>{visible ? <EyeOff /> : <Eye />}</Button>

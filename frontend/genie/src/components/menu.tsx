@@ -63,7 +63,7 @@ export function Menu({ token, restaurant, actions, onBack, onExpired }: {
             <Search size={16} className="shrink-0 text-muted-foreground" aria-hidden />
             <input type="search" value={query} onChange={(event) => setQuery(event.target.value)}
               aria-label="Search this menu" placeholder="Search this menu"
-              className="min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-[14px] placeholder:text-muted-foreground" />
+              className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-[14px] placeholder:text-muted-foreground" />
           </label>
           <button type="button" aria-pressed={vegOnly} onClick={() => setVegOnly(!vegOnly)}
             className="h-10 shrink-0 rounded-md border border-border px-3 text-[13px] font-semibold aria-pressed:border-rating aria-pressed:bg-rating aria-pressed:text-background">

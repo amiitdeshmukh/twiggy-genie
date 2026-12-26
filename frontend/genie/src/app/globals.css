@@ -35,6 +35,9 @@
   ::selection { @apply bg-accent text-accent-foreground; }
 }
 
+/* iOS zooms the page when a focused field is under 16px. Unlayered, so it beats text utilities. */
+input, textarea, select { font-size: 16px; }
+
 .sheet {
   inset: auto 0 0;
   width: 100%;

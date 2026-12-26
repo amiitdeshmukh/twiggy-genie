@@ -82,13 +82,28 @@ function Shell({ session, onExpired }: { session: Session; onExpired: () => void
   // undefined while loading; "" when there is no address, which shows every city.
   const city = address === undefined ? undefined : address?.city ?? "";
 
+  // The iOS keyboard covers the page instead of resizing it, so the app follows the visible area.
   useEffect(() => {
     const viewport = window.visualViewport;
     if (!viewport) return;
-    const fit = () => document.documentElement.style.setProperty("--app-height", `${viewport.height}px`);
+    const root = document.documentElement;
+    const fit = () => {
+      if (viewport.scale > 1.01) return; // leave pinch-zoom alone
+      const opened = root.clientHeight - viewport.height > 150;
+      const justOpened = opened && !root.hasAttribute("data-keyboard");
+      root.style.setProperty("--app-height", `${viewport.height}px`);
+      root.style.setProperty("--app-top", `${viewport.offsetTop}px`);
+      root.toggleAttribute("data-keyboard", opened);
+      if (justOpened) document.activeElement?.scrollIntoView({ block: "nearest" });
+    };
     fit();
     viewport.addEventListener("resize", fit);
-    return () => viewport.removeEventListener("resize", fit);
+    viewport.addEventListener("scroll", fit);
+    return () => {
+      viewport.removeEventListener("resize", fit);
+      viewport.removeEventListener("scroll", fit);
+      root.removeAttribute("data-keyboard");
+    };
   }, []);
 
   const showToast = useCallback((message: string) => {
@@ -184,7 +199,7 @@ function Shell({ session, onExpired }: { session: Session; onExpired: () => void
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex h-[var(--app-height,100dvh)] flex-col">
+      <div className="fixed inset-x-0 top-[var(--app-top,0px)] flex h-[var(--app-height,100dvh)] flex-col">
         <header className="z-20 shrink-0 bg-background">
           <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4">
             <Wordmark compact />
@@ -267,7 +282,7 @@ function Shell({ session, onExpired }: { session: Session; onExpired: () => void
 
         <AnimatePresence initial={false}>
           {showCartBar && (
-            <motion.div key="cart-bar" className="shrink-0 overflow-hidden bg-background px-4"
+            <motion.div key="cart-bar" className="shrink-0 overflow-hidden bg-background px-4 in-data-keyboard:hidden"
               initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }}
               exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.24, ease: [0.32, 0.72, 0, 1] }}>
               <div className="mx-auto max-w-6xl py-2">
@@ -285,7 +300,7 @@ function Shell({ session, onExpired }: { session: Session; onExpired: () => void
           )}
         </AnimatePresence>
 
-        <nav aria-label="Main" className="relative flex shrink-0 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] lg:hidden">
+        <nav aria-label="Main" className="relative flex shrink-0 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] in-data-keyboard:hidden lg:hidden">
           {nav.map(([key, Icon, label]) => {
             const active = tab === key && !menu && !checkout;
             if (key === "genie") {

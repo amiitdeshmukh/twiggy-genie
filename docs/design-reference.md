@@ -96,6 +96,8 @@ Genie tab only" rule.
   compact rows on phones and photo cards in two or three columns from 640px.
 - One fluid type scale in `globals.css` (`display`, `title`, `name`, `body`,
   `meta`). Home content is up to 1152px wide.
+- Phone keyboard: text fields are at least 16px (stops iOS zooming), the app
+  follows the visible area above the keyboard, and the tab bar hides while typing.
 
 ## V5 direction (26 December)
 

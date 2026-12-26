@@ -103,7 +103,7 @@ export function Home({ token, city, onExpired, onOpen, onAsk, onPrompts }: {
           onSubmit={(event) => { event.preventDefault(); ask(wish); }}>
           <input value={wish} onChange={(event) => setWish(event.target.value)} enterKeyHint="send"
             aria-label="Tell Genie what you want" placeholder="Tell Genie what you want…"
-            className="h-9 min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-muted-foreground" />
+            className="h-9 min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground" />
           <button type="submit" aria-label="Send to Genie"
             className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
             <ArrowUp size={18} strokeWidth={2.5} aria-hidden />
@@ -120,7 +120,8 @@ export function Home({ token, city, onExpired, onOpen, onAsk, onPrompts }: {
       </section>
 
       {cuisines.length > 0 && (
-        <div className="rail -mx-4 mt-4 flex gap-4 overflow-x-auto px-4 sm:mt-8 sm:gap-8" aria-label="Cuisines">
+        // Vertical padding keeps the selected ring from being clipped by the scroller.
+        <div className="rail -mx-4 mt-2.5 flex gap-4 overflow-x-auto px-4 py-1.5 sm:mt-6 sm:gap-8" aria-label="Cuisines">
           {cuisines.map((name) => (
             <button key={name} type="button" aria-pressed={category === name}
               onClick={() => setCategory(category === name ? "All" : name)}
@@ -147,10 +148,10 @@ export function Home({ token, city, onExpired, onOpen, onAsk, onPrompts }: {
             <Search size={16} className="shrink-0 text-muted-foreground" aria-hidden />
             <input type="search" value={query} onChange={(event) => setQuery(event.target.value)}
               aria-label="Search restaurants or cuisines" placeholder="Search restaurants"
-              className="min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-meta placeholder:text-muted-foreground" />
+              className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-meta placeholder:text-muted-foreground" />
           </label>
           <select aria-label="Sort by" value={sort} onChange={(event) => setSort(event.target.value as keyof typeof sorts)}
-            className="bg-background py-1 text-meta font-bold text-primary">
+            className="bg-background py-1 font-bold text-primary">
             {Object.keys(sorts).map((name) => <option key={name}>{name}</option>)}
           </select>
         </div>
