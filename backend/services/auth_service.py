@@ -101,6 +101,7 @@ def signup(
         while user_id in users:
             user_id = "U" + secrets.token_hex(4).upper()
         address_id = "A" + secrets.token_hex(3).upper()
+        lat, lng, _ = CITY_CENTERS.get(city, (12.9716, 77.5946, "560001"))
         user_record = {
             "name": name.strip(),
             "email": normalized,
@@ -117,6 +118,8 @@ def signup(
                 "line": address_line.strip(),
                 "city": city,
                 "pincode": pincode,
+                "lat": lat,
+                "lng": lng,
             }],
         }
         store.save("users", user_id, user_record)
@@ -130,7 +133,7 @@ def signup(
 def create_eval_user(*, diet: str = "nonveg", allergens: list[str] | None = None, city: str = "Bengaluru", budget: int | None = None) -> dict:
     """Create a fresh isolated user with a custom dietary/allergen profile for automated evals."""
     city_name = next((c for c in CITY_CENTERS if c.casefold() == city.strip().casefold()), "Bengaluru")
-    _, _, pincode = CITY_CENTERS[city_name]
+    lat, lng, pincode = CITY_CENTERS[city_name]
     with store.LOCK:
         users = all_users()
         user_id = "UE" + secrets.token_hex(4).upper()
@@ -154,6 +157,8 @@ def create_eval_user(*, diet: str = "nonveg", allergens: list[str] | None = None
                 "line": f"100 Eval Street, {city_name}",
                 "city": city_name,
                 "pincode": pincode,
+                "lat": lat,
+                "lng": lng,
             }],
         }
         store.save("users", user_id, user_record)

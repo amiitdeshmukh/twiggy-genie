@@ -142,6 +142,31 @@ class FallbackTests(ChatTestCase):
         self.chat("make it two")
         self.assertEqual(self.calls[-1], ("update_cart_item", {"item_id": "D0123", "qty": 2}))
 
+    def test_swap_matches_named_item_and_adds_before_removing(self):
+        self.results["view_cart"] = {
+            "restaurant_id": "R005",
+            "restaurant_name": "Tadka",
+            "items": [
+                {"id": "D1", "name": "Paneer Tikka", "qty": 1},
+                {"id": "D2", "name": "Jeera Rice", "qty": 1},
+            ],
+            "totals": {"total": 400},
+        }
+        self.results["get_menu"] = {
+            "dishes": [
+                {"id": "D1", "name": "Paneer Tikka", "price": 250, "spice_level": 4},
+                {"id": "D3", "name": "Dal Makhani", "price": 220, "spice_level": 1},
+            ]
+        }
+        self.results["add_to_cart"] = {"items": [{"id": "D1"}, {"id": "D2"}, {"id": "D3"}], "totals": {"total": 620}}
+        self.results["remove_from_cart"] = {"items": [{"id": "D2"}, {"id": "D3"}], "totals": {"total": 370}}
+        events = self.chat("swap paneer for something less spicy")
+        self.assertEqual(self.calls[-2:], [
+            ("add_to_cart", {"dish_id": "D3", "qty": 1}),
+            ("remove_from_cart", {"item_id": "D1"}),
+        ])
+        self.assertIn("Swapped Paneer Tikka for Dal Makhani", events[-2]["delta"])
+
     def test_messy_typing_and_constraints(self):
         for message, args in [
             ("Can you orderbiryani for me?", {"cuisine": "Biryani"}),

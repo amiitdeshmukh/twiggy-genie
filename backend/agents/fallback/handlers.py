@@ -68,7 +68,13 @@ async def handle_swap(call, args: dict) -> str:
     cart = await call("view_cart")
     if not cart.get("items") or not cart.get("restaurant_id"):
         return f"Your cart is empty — which restaurant would you like {args['target']} from?"
-    current = cart["items"][-1]
+    source = args.get("source", "").casefold()
+    if source in ("", "it", "that", "this", "the dish"):
+        current = cart["items"][-1]
+    else:
+        current = next((item for item in cart["items"] if source in item["name"].casefold()), None)
+        if current is None:
+            return f"I couldn’t find “{args['source']}” in your cart — which item would you like to swap?"
     menu = (await call("get_menu", restaurant_id=cart["restaurant_id"], limit=30))["dishes"]
     target = args["target"].casefold()
     less_spicy = "less spicy" in target or "mild" in target
@@ -80,8 +86,9 @@ async def handle_swap(call, args: dict) -> str:
     if not candidates:
         return f"I couldn’t find “{args['target']}” on {cart['restaurant_name']}’s menu — which dish would you like instead?"
     replacement = candidates[0]
-    await call("remove_from_cart", item_id=current["id"])
-    updated = await call("add_to_cart", dish_id=replacement["id"], qty=current["qty"])
+    # Add replacement first so a guardrail failure never drops the user's original item.
+    await call("add_to_cart", dish_id=replacement["id"], qty=current["qty"])
+    updated = await call("remove_from_cart", item_id=current["id"])
     return f"Swapped {current['name']} for {replacement['name']}. Your cart total is ₹{updated['totals']['total']:,.2f}."
 
 

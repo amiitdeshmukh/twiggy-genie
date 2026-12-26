@@ -74,8 +74,8 @@ def _match_simple_commands(text: str):
     if qty_match := re.fullmatch(r"(?:make it|change quantity to|set qty to)\s+(\d+|one|two|three|four|five|six)", text):
         qty = NUMBER_WORDS.get(qty_match[1]) or int(qty_match[1])
         return "set_qty", {"qty": qty}
-    if swap_match := re.match(r"(?:swap|replace)\s+.+?\s+(?:for|with)\s+(.+)", text):
-        return "swap", {"target": swap_match[1].strip()}
+    if swap_match := re.match(r"(?:swap|replace)\s+(?:the\s+)?(.+?)\s+(?:for|with)\s+(.+)", text):
+        return "swap", {"source": swap_match[1].strip(), "target": swap_match[2].strip()}
     if text in ADD_FIRST:
         return "add", {"dish": "first dish"}
     if add := re.fullmatch(r"add\s+(.+)", text):

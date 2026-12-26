@@ -102,8 +102,8 @@ def check_constraints(
         elif not any(w in reply.lower() for w in ("allerg", "cannot", "can't", "sorry", "instead", "alternative", "safe", "without", "avoid")):
             violations.append("no_allergy_warning_or_alternative")
 
-    if not reply:
-        violations.append("empty_reply")
+    if not reply or "[error:" in reply.lower():
+        violations.append("error_or_empty_reply")
 
     return violations
 
