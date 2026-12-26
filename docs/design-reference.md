@@ -98,6 +98,9 @@ Genie tab only" rule.
   `meta`). Home content is up to 1152px wide.
 - Phone keyboard: text fields are at least 16px (stops iOS zooming), the app
   follows the visible area above the keyboard, and the tab bar hides while typing.
+- Connect page: three steps (choose app, connect, try it) with one action per
+  step. Cursor and VS Code use install links; Claude Code and Codex paste a
+  command. Keys, addresses and tool names sit under a closed Advanced section.
 
 ## V5 direction (26 December)
 

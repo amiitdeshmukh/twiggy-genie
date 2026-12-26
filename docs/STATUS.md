@@ -178,3 +178,7 @@ Client: **Codex CLI 0.166.0** (signed in with ChatGPT), Streamable HTTP to `http
 Steps and results: `view_cart` → `remove_from_cart` ×2 → `search_restaurants` (North Indian, rating 4) → `get_menu` (R073, veg) → `add_to_cart` (D1803) → `update_cart_item` (qty 2) → `view_cart` → `apply_coupon` FIRSTORDER (₹571.20 → ₹492.45) → `list_addresses` → `place_order` → `track_order` (ORDD339B9EA8B22, PLACED, ETA 21 min; later DELIVERED). Another user's token got "Order not found"; an invalid token got "Valid Bearer token required".
 
 Side effect: the demo account has now used all three coupons; reset before submission.
+
+## Step-by-step connect page · live (26 December)
+
+`/connect` is now three steps. Cursor (`cursor://anysphere.cursor-deeplink/mcp/install`) and VS Code (`vscode:mcp/install`) use their documented install links; Claude Code and Codex copy a command. The 24-hour key is shown only partly on screen and copied in full. Checked at 390px with a simulated sign-in; the links decode to the live address and Bearer header. Clicking them into Cursor or VS Code is not yet tested. Claude and ChatGPT web need OAuth (Slice D).
