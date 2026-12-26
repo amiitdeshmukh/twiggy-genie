@@ -132,6 +132,8 @@ def signup(
 
 def create_eval_user(*, diet: str = "nonveg", allergens: list[str] | None = None, city: str = "Bengaluru", budget: int | None = None) -> dict:
     """Create a fresh isolated user with a custom dietary/allergen profile for automated evals."""
+    if not login_limit("eval_token").acquire(blocking=False):
+        raise RateLimitError("Too many eval token requests. Try again shortly.")
     city_name = next((c for c in CITY_CENTERS if c.casefold() == city.strip().casefold()), "Bengaluru")
     lat, lng, pincode = CITY_CENTERS[city_name]
     with store.LOCK:
@@ -161,8 +163,27 @@ def create_eval_user(*, diet: str = "nonveg", allergens: list[str] | None = None
                 "lng": lng,
             }],
         }
-        store.save("users", user_id, user_record)
+        # Keep stored eval users bounded so repeated eval runs cannot bloat the state row.
+        stored_users = store.STATE.get("users", {}).copy()
+        eval_ids = [uid for uid in stored_users if uid.startswith("UE")]
+        for stale in eval_ids[:-99]:
+            stored_users.pop(stale, None)
+        stored_users[user_id] = user_record
+        store.persist({**store.STATE, "users": stored_users})
     return {"token": issue_session(user_id), "user_id": user_id, "profile": user_record["profile"]}
+
+
+def revoke_session(authorization_header: str) -> None:
+    scheme, _, token = authorization_header.partition(" ")
+    if scheme.casefold() != "bearer" or not token.strip():
+        raise UnauthorizedError("Valid Bearer token required")
+    digest = sha256(token.strip().encode()).hexdigest()
+    with store.LOCK:
+        tokens = store.STATE.get("tokens", {}).copy()
+        if digest not in tokens:
+            raise UnauthorizedError("Valid Bearer token required")
+        tokens.pop(digest, None)
+        store.persist({**store.STATE, "tokens": tokens})
 
 
 def get_profile(user_id: str) -> dict:

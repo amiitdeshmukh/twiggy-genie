@@ -44,6 +44,12 @@ def login(credentials: LoginRequest):
     return auth_service.login(credentials.email, credentials.password)
 
 
+@router.post("/auth/logout")
+def logout(request: Request):
+    auth_service.revoke_session(request.headers.get("Authorization", ""))
+    return {"logged_out": True}
+
+
 @router.get("/profile")
 def get_profile(user_id: str = Depends(current_user)):
     return auth_service.get_profile(user_id)

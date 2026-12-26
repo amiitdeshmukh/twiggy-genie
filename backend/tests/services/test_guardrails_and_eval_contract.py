@@ -102,7 +102,23 @@ def test_preview_confirmation_id_expiry_tamper_high_value_and_cancel(guarded_dis
     hv_id = ok_hv.json()["id"]
     placed_at = ok_hv.json()["placed_at"]
     monkeypatch.setattr(order_service, "time", lambda: placed_at + 250)
+    assert client.get(f"/orders/{hv_id}", headers=headers).json()["status"] == "OUT_FOR_DELIVERY"
+    assert client.get("/orders", headers=headers).json()["orders"][0]["status"] == "OUT_FOR_DELIVERY"
     assert client.post(f"/orders/{hv_id}/cancel", headers=headers).status_code == 409
+
+
+def test_qty_cap_and_logout_revoke(guarded_dishes):
+    client = guarded_dishes
+    headers = _eval_headers(client, diet="nonveg", allergens=[], city="Bengaluru", budget=5000)
+
+    # qty > 50 rejected
+    assert client.post("/cart/items", headers=headers, json={"dish_id": "D_JAIN", "qty": 10000}).status_code == 422
+    assert client.post("/cart/items", headers=headers, json={"dish_id": "D_JAIN", "qty": 50}).status_code == 200
+    assert client.post("/cart/items", headers=headers, json={"dish_id": "D_JAIN", "qty": 1}).status_code == 422
+
+    # Logout revokes Bearer token immediately
+    assert client.post("/auth/logout", headers=headers).status_code == 200
+    assert client.get("/cart", headers=headers).status_code == 401
 
 
 def test_profile_change_after_add_blocks_checkout_and_direct_rest_high_value(guarded_dishes):

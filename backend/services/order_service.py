@@ -204,8 +204,14 @@ def place_order(
         return order
 
 
+def _with_live_status(order: dict, now: float) -> dict:
+    status, _ = _derive_timeline(order, now)
+    return {**order, "status": status}
+
+
 def list_orders(user_id: str) -> dict:
-    orders = [order for order in store.STATE["orders"].values() if order["user_id"] == user_id]
+    now = time()
+    orders = [_with_live_status(o, now) for o in store.STATE["orders"].values() if o["user_id"] == user_id]
     return {"orders": sorted(orders, key=lambda order: order["placed_at"], reverse=True)}
 
 
@@ -213,7 +219,7 @@ def get_order(user_id: str, order_id: str) -> dict:
     order = store.STATE["orders"].get(order_id)
     if order is None or order["user_id"] != user_id:
         raise NotFoundError("Order not found")
-    return order
+    return _with_live_status(order, time())
 
 
 def _derive_timeline(order: dict, now: float) -> tuple[str, list[dict]]:

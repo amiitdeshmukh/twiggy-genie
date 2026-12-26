@@ -110,7 +110,7 @@ async def search_restaurants(
     sort: Literal["rating", "delivery_time", "price_low", "price_high"] = "rating",
     limit: Limit = 8,
 ) -> dict[str, Any]:
-    """Find restaurants before choosing a menu. No login required.
+    """Find restaurants before choosing a menu.
 
     q matches name, cuisine or city. Use short terms, never a full sentence —
     parse cravings yourself ("orderbiryani", "something sweet") into cuisine.
@@ -140,7 +140,7 @@ async def search_restaurants(
 async def get_menu(ctx: Context, restaurant_id: PathId, q: str = "", category: str = "",
                    veg: bool = False, max_price: Annotated[int, Field(ge=1)] | None = None,
                    limit: Limit = 20) -> dict[str, Any]:
-    """Find dishes at a restaurant before adding to the cart. No login required.
+    """Find dishes at a restaurant before adding to the cart.
 
     restaurant_id comes from search_restaurants. q matches part of a dish name,
     category matches exactly, veg=true keeps only vegetarian dishes, max_price caps
@@ -155,7 +155,7 @@ async def get_menu(ctx: Context, restaurant_id: PathId, q: str = "", category: s
 
 @mcp.tool(annotations=hints("Add to cart"))
 async def add_to_cart(
-    ctx: Context, dish_id: str, qty: Annotated[int, Field(ge=1)] = 1,
+    ctx: Context, dish_id: str, qty: Annotated[int, Field(ge=1, le=50)] = 1,
     idempotency_key: Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{1,64}$")] | None = None,
 ) -> dict[str, Any]:
     """Add qty units of a menu dish to the signed-in user's cart.
@@ -185,7 +185,7 @@ async def view_cart(ctx: Context) -> dict[str, Any]:
 
 
 @mcp.tool(annotations=hints("Change quantity", destructive=True))
-async def update_cart_item(ctx: Context, item_id: PathId, qty: Annotated[int, Field(ge=0)]) -> dict[str, Any]:
+async def update_cart_item(ctx: Context, item_id: PathId, qty: Annotated[int, Field(ge=0, le=50)]) -> dict[str, Any]:
     """Set the quantity of an existing line in the signed-in user's cart.
 
     item_id comes from view_cart. qty is the new total quantity for that line.

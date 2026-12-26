@@ -46,7 +46,10 @@ def add_item(user_id: str, dish_id: str, qty: int = 1, idempotency_key: str | No
         items = cart.get("items", {}).copy()
         if items and catalog_service.DISH_BY_ID[next(iter(items))]["restaurant_id"] != dish["restaurant_id"]:
             raise ConflictError("different_restaurant", "Clear the cart before adding from another restaurant")
-        items[dish_id] = items.get(dish_id, 0) + qty
+        new_qty = items.get(dish_id, 0) + qty
+        if new_qty > 50:
+            raise BusinessRuleError("invalid_quantity", "Maximum 50 units per dish in a single order")
+        items[dish_id] = new_qty
         return _save_cart(user_id, items, cart.get("coupon"), *changes)
 
 

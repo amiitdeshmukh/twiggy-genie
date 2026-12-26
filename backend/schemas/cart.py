@@ -4,12 +4,12 @@ from pydantic import BaseModel, Field
 
 class AddCartItemRequest(BaseModel):
     dish_id: str
-    qty: int = Field(1, ge=1, strict=True)
+    qty: int = Field(1, ge=1, le=50, strict=True)
     idempotency_key: str | None = Field(None, pattern=r"^[A-Za-z0-9_-]{1,64}$")
 
 
 class UpdateCartItemRequest(BaseModel):
-    qty: int = Field(ge=0, strict=True)
+    qty: int = Field(ge=0, le=50, strict=True)
 
 
 class ApplyCouponRequest(BaseModel):
