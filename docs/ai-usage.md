@@ -21,5 +21,6 @@ Amit Deshmukh owns scope, product and engineering decisions, and commit and depl
 | 26 Dec 2026 | Amit requested Account and user rate limits. Codex implemented the backend change and verified the cases recorded in STATUS. |
 | 26 Dec 2026 | Amit requested Agent-owned ADD keys and five-minute retries. Codex implemented the backend change and verified the cases recorded in STATUS. |
 | 26 Dec 2026 | Amit moved all remaining work to Copilot, with Codex reviewing. Copilot labelled the ten MCP tools and ran them from Codex CLI against the live server. |
+| 27 Dec 2026 | Copilot refactored backend (`core/`, `db/`, `schemas/`, `services/`, `api/`, `agents/`) and frontend (`hooks/`, `components/{layout,screens,chat,food}/`), removed dead code, implemented OAuth 2.1 plugin connect (Slice D) + interactive `/connect` wizard, and verified 70 backend tests + frontend build. |
 
 [Status](STATUS.md) records local evidence and remaining hosted checks. Live Gemini, deployment and intent evaluation results remain pending.

@@ -179,6 +179,14 @@ Steps and results: `view_cart` → `remove_from_cart` ×2 → `search_restaurant
 
 Side effect: the demo account has now used all three coupons; reset before submission.
 
+## Layered architecture, dead-code cleanup & OAuth 2.1 connect · deploying (27 December)
+
+- **Backend layered refactor:** split into `core/` (`config.py`, `errors.py`), `db/` (`connection.py`, `store.py`, `data.py`), `schemas/`, `services/` (`pricing.py` with data-driven `COUPON_RULES`, `auth_service.py`, `catalog_service.py`, `cart_service.py`, `order_service.py`, `oauth_service.py`), thin `api/` routers, `mcp_server/`, and `agents/` (with table-driven `fallback/`). Deleted `railway.json`, leftover `test-results/`, `.uv-cache/`, and empty `frontend/genie/public/`.
+- **Frontend refactor:** extracted `hooks/` (`use-cart`, `use-delivery-address`, `use-keyboard-viewport`) and `components/{layout,screens,chat,food,ui}/`; shrunk `app/page.tsx` from 380 to 132 lines with zero UX change.
+- **OAuth 2.1 plugin connect (Slice D):** wired `mcp` SDK `OAuthAuthorizationServerProvider` with RFC 9728 protected-resource metadata (`/.well-known/oauth-protected-resource` + `/mcp`), RFC 8414 authorization-server metadata, `401` + `WWW-Authenticate` challenge, Dynamic Client Registration (`POST /register`), PKCE `S256`, HTML login + consent screen (`/oauth/consent`), refresh token rotation, SHA-256 hashed token storage, and `GET/DELETE /api/auth/connections` for Connected apps revocation. Legacy Bearer login tokens keep working as fallback.
+- **Non-developer `/connect` UI:** interactive clickable 3-step wizard for ChatGPT, Claude, and Cursor using the public HTTPS endpoint, Connected apps with Revoke, and tabbed developer config under collapsed Advanced.
+- **Verified locally:** 70 backend tests (32 subtests), 104-request behavioral replay, frontend `tsc --noEmit`, `eslint` (0 errors), and `next build --webpack`.
+
 ## Backend restructure (27 December) · local, not pushed
 
 One Python project: `api/` split into accounts, catalog, cart and orders; `mcp_server/`; `agent/` split into app, turn, gemini, fallback and tools; `tests/` mirrors them. The three per-service dependency files and environments were replaced by one `pyproject.toml`; `requirements.txt` (Docker) is unchanged. A replay of 104 REST, MCP and agent requests, including both OpenAPI specs and the ten tool schemas, produced identical responses before and after. All 65 tests passed with only patch targets changed.
