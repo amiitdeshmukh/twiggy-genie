@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 
 from core.errors import NotFoundError
-from schemas.auth import LoginRequest, LoginResponse
+from schemas.auth import LoginRequest, LoginResponse, SignupRequest
 from services import auth_service, oauth_service
 
 router = APIRouter()
@@ -11,6 +11,18 @@ router = APIRouter()
 
 def current_user(request: Request) -> str:
     return auth_service.resolve_user(request.headers.get("Authorization", ""))
+
+
+@router.post("/auth/signup", status_code=201, response_model=LoginResponse)
+def signup(body: SignupRequest):
+    return auth_service.signup(
+        name=body.name,
+        email=body.email,
+        password=body.password,
+        city=body.city,
+        address_line=body.address_line,
+        pincode=body.pincode,
+    )
 
 
 @router.post("/auth/login", response_model=LoginResponse)

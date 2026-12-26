@@ -10,10 +10,7 @@ import { api, type Session } from "@/lib/api";
 import { loginPhoto } from "@/lib/food-images";
 import { warmBackend } from "@/lib/retry";
 
-const accounts = [
-  { name: "Demo", email: "demo@twiggy.in", password: "demo1234" },
-  { name: "Priya", email: "priya@twiggy.in", password: "priya1234" },
-];
+const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"] as const;
 
 export function Wordmark({ compact }: { compact?: boolean }) {
   return (
@@ -27,84 +24,136 @@ export function Wordmark({ compact }: { compact?: boolean }) {
 }
 
 export function Login({ onLogin }: { onLogin: (session: Session) => void }) {
-  const [pending, setPending] = useState("");
+  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  // Start waking Render while the user reads the login screen.
+
+  // Start waking Render while the user reads the screen.
   useEffect(() => { warmBackend(true); }, []);
 
-  async function login(email: string, password: string, source: string) {
-    setPending(source);
+  function switchMode(next: "signin" | "signup") {
+    setMode(next);
     setError("");
-    try {
-      onLogin(await api<Session>("/auth/login", {
-        method: "POST",
-        body: JSON.stringify({ email, password }),
-        retry: true,
-      }));
-    } catch (error) {
-      setError(error instanceof Error ? error.message : "Couldn’t sign in. Try again.");
-    } finally {
-      setPending("");
-    }
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
-    void login(String(fields.get("email")).trim(), String(fields.get("password")), "form");
+    setPending(true);
+    setError("");
+    try {
+      const endpoint = mode === "signup" ? "/auth/signup" : "/auth/login";
+      const payload = mode === "signup"
+        ? {
+            name: String(fields.get("name")).trim(),
+            email: String(fields.get("email")).trim(),
+            password: String(fields.get("password")),
+            city: String(fields.get("city")),
+            address_line: String(fields.get("address_line")).trim(),
+            pincode: String(fields.get("pincode")).trim(),
+          }
+        : {
+            email: String(fields.get("email")).trim(),
+            password: String(fields.get("password")),
+          };
+      onLogin(await api<Session>(endpoint, {
+        method: "POST",
+        body: JSON.stringify(payload),
+        retry: mode === "signin",
+      }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong. Try again.");
+    } finally {
+      setPending(false);
+    }
   }
 
   return (
     <main className="grid min-h-dvh place-items-center bg-muted p-3 sm:p-4">
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
-        className="grid w-full max-w-sm overflow-hidden rounded-xl border border-border bg-card shadow-[0_8px_32px_rgba(28,25,23,0.10)] md:max-w-3xl md:grid-cols-[1fr_24rem]">
+        className="grid w-full max-w-sm overflow-hidden rounded-xl border border-border bg-card shadow-[0_8px_32px_rgba(28,25,23,0.10)] md:max-w-3xl md:grid-cols-[1fr_25rem]">
         <header className="relative flex min-h-40 flex-col justify-end overflow-hidden px-5 py-4 text-white md:min-h-0 md:p-8">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={loginPhoto} alt="" className="absolute inset-0 h-full w-full object-cover" />
           <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-black/10" aria-hidden />
           <div className="relative">
-          <Wordmark />
-          <p className="mt-2 max-w-72 text-[13px] leading-snug font-medium text-white/90">
-            120 restaurants, 3,000 dishes. Browse, or ask Genie.
-          </p>
+            <Wordmark />
+            <p className="mt-2 max-w-72 text-[13px] leading-snug font-medium text-white/90">
+              120 restaurants, 3,000 dishes. Browse, or ask Genie.
+            </p>
           </div>
         </header>
 
         <section className="min-w-0 p-5 md:p-7">
-          <h1 className="text-[22px] font-bold tracking-tight">Sign in</h1>
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
+            {(["signin", "signup"] as const).map((tab) => (
+              <button key={tab} type="button" onClick={() => switchMode(tab)}
+                className={`rounded-lg py-2 text-[13px] font-bold transition-colors ${
+                  mode === tab ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
+                }`}>
+                {tab === "signin" ? "Sign in" : "Create account"}
+              </button>
+            ))}
+          </div>
 
-          <form className="mt-5 grid gap-3 text-[13px]" onSubmit={submit}>
+          <h1 className="mt-5 text-[22px] font-bold tracking-tight">
+            {mode === "signin" ? "Welcome back" : "Create your account"}
+          </h1>
+
+          <form className="mt-4 grid gap-3 text-[13px]" onSubmit={submit}>
+            {mode === "signup" && (
+              <label className="grid gap-1.5 font-medium">
+                Full name
+                <Input className="h-10 rounded-lg shadow-none" name="name" autoComplete="name"
+                  placeholder="Amit Deshmukh" required />
+              </label>
+            )}
             <label className="grid gap-1.5 font-medium">
               Email
-              <Input className="h-10 rounded-lg shadow-none" name="email" type="email" autoComplete="username" placeholder="you@example.com" required />
+              <Input className="h-10 rounded-lg shadow-none" name="email" type="email" autoComplete="username"
+                placeholder="you@example.com" required />
             </label>
             <label className="grid gap-1.5 font-medium">
               Password
-              <Input className="h-10 rounded-lg shadow-none" name="password" type="password" autoComplete="current-password" placeholder="Enter your password" required />
+              <Input className="h-10 rounded-lg shadow-none" name="password" type="password"
+                autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                minLength={mode === "signup" ? 6 : undefined}
+                placeholder={mode === "signup" ? "At least 6 characters" : "Enter your password"} required />
             </label>
+
+            {mode === "signup" && (
+              <>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <label className="grid gap-1.5 font-medium">
+                    City
+                    <select name="city" defaultValue="Bengaluru"
+                      className="h-10 rounded-lg border border-input bg-card px-2.5 text-foreground outline-none focus:border-ring">
+                      {CITIES.map((city) => <option key={city} value={city}>{city}</option>)}
+                    </select>
+                  </label>
+                  <label className="grid gap-1.5 font-medium">
+                    Pincode
+                    <Input className="h-10 rounded-lg shadow-none" name="pincode" inputMode="numeric"
+                      pattern="\d{6}" maxLength={6} placeholder="411007" required />
+                  </label>
+                </div>
+                <label className="grid gap-1.5 font-medium">
+                  Delivery address
+                  <Input className="h-10 rounded-lg shadow-none" name="address_line" autoComplete="street-address"
+                    placeholder="Flat 1, Block D, Aundh" required />
+                </label>
+              </>
+            )}
+
             {error && <p role="alert" className="text-destructive">{error}</p>}
-            <Button type="submit" className="mt-1 h-10 w-full rounded-lg font-semibold disabled:opacity-80" disabled={!!pending}>
-              {pending === "form" ? "Signing in…" : "Sign in"}
-              {pending === "form" ? <LoaderCircle className="animate-spin" /> : <ArrowRight />}
+            <Button type="submit" className="mt-1 h-10 w-full rounded-lg font-semibold disabled:opacity-80" disabled={pending}>
+              {pending
+                ? (mode === "signup" ? "Creating account…" : "Signing in…")
+                : (mode === "signup" ? "Create account" : "Sign in")}
+              {pending ? <LoaderCircle className="animate-spin" /> : <ArrowRight />}
             </Button>
           </form>
-
-          <div className="mt-5 border-t border-border pt-4">
-            <p className="mb-2 text-[11px] font-semibold tracking-wide uppercase text-muted-foreground">Try a demo account</p>
-            <div className="grid grid-cols-2 gap-2">
-              {accounts.map(({ name, email, password }) => (
-                <Button key={name} variant="outline" className="h-12 min-w-0 justify-start rounded-lg bg-card px-2.5 text-left shadow-none" disabled={!!pending}
-                  onClick={() => void login(email, password, name)}>
-                  <span className="min-w-0">
-                    <span className="block text-[13px] font-semibold">{name}</span>
-                    <span className="block truncate text-xs text-muted-foreground">{email}</span>
-                  </span>
-                  {pending === name && <LoaderCircle className="animate-spin" />}
-                </Button>
-              ))}
-            </div>
-          </div>
         </section>
       </motion.div>
     </main>

@@ -2,16 +2,15 @@
 import secrets
 from time import time
 
-from db.data import USERS
 from core.config import ORDER_STAGES
 from core.errors import BusinessRuleError, NotFoundError
 from db import store
-from services import catalog_service
+from services import auth_service, catalog_service
 from services.cart_service import cart_view
 
 
 def place_order(user_id: str, address_id: str) -> dict:
-    address = next((a for a in USERS[user_id]["addresses"] if a["id"] == address_id), None)
+    address = next((a for a in auth_service.list_addresses(user_id) if a["id"] == address_id), None)
     if address is None:
         raise NotFoundError("Address not found")
     with store.LOCK:

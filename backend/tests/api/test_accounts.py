@@ -57,11 +57,46 @@ def test_auth_expiry_and_pruning(client, monkeypatch):
 
 
 def test_login_limits(client):
+    from core.config import LOGIN_RATE_LIMIT_PER_MIN
+
     credentials = {"email": "DEMO@twiggy.in", "password": "wrong"}
-    for _ in range(12):
+    for _ in range(LOGIN_RATE_LIMIT_PER_MIN):
         assert client.post("/auth/login", json=credentials).status_code == 401
     forwarded = {"X-Forwarded-For": "192.0.2.7", "X-Real-IP": "192.0.2.8"}
     credentials["email"] = " demo@twiggy.in "
     assert client.post("/auth/login", json=credentials, headers=forwarded).status_code == 429
     credentials["email"] = "priya@twiggy.in"
     assert client.post("/auth/login", json=credentials).status_code == 401
+
+
+def test_signup_hashes_password_and_creates_address(client):
+    from db import store
+
+    payload = {
+        "name": "Amit Pune",
+        "email": "AMIT@Example.com",
+        "password": "my-secret-password",
+        "city": "Pune",
+        "address_line": "Flat 1, Block D, Suvarna Yug Society, Aundh",
+        "pincode": "411007",
+    }
+    res = client.post("/auth/signup", json=payload)
+    assert res.status_code == 201
+    data = res.json()
+    assert data["user"]["email"] == "amit@example.com"
+    assert data["user"]["name"] == "Amit Pune"
+
+    # Password stored as salted scrypt hash, never plaintext
+    saved = store.STATE["users"][data["user"]["id"]]
+    assert saved["password_hash"].startswith("scrypt$")
+    assert "my-secret-password" not in str(saved)
+
+    # Duplicate email rejected
+    assert client.post("/auth/signup", json=payload).status_code == 409
+
+    # Login with new credentials works and returns saved Pune address
+    login = client.post("/auth/login", json={"email": "amit@example.com", "password": "my-secret-password"})
+    assert login.status_code == 200
+    addrs = client.get("/addresses", headers={"Authorization": f"Bearer {login.json()['token']}"}).json()["addresses"]
+    assert len(addrs) == 1
+    assert addrs[0]["city"] == "Pune" and addrs[0]["pincode"] == "411007"

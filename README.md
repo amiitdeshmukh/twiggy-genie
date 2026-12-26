@@ -47,7 +47,7 @@ The table lists the implemented REST routes, including the mandatory commerce fl
 
 | Operation | REST routes |
 |---|---|
-| Health and login | `GET /api/health`, `POST /api/auth/login` |
+| Health and auth | `GET /api/health`, `POST /api/auth/signup`, `POST /api/auth/login`, `GET /api/auth/connections`, `DELETE /api/auth/connections/{client_id}` |
 | Catalog | `GET /api/restaurants`, `GET /api/restaurants/{id}`, `GET /api/restaurants/{id}/menu` |
 | Cart | `GET /api/cart`, `DELETE /api/cart`, `POST /api/cart/items`, `PATCH /api/cart/items/{item_id}`, `DELETE /api/cart/items/{item_id}` |
 | Coupon and saved addresses | `POST /api/cart/coupon`, `GET /api/addresses` |
@@ -61,9 +61,13 @@ Health, login and catalog routes are public. Cart, coupon, address and order rou
 
 Discovery and catalog tools are public. The other tools forward the caller's Bearer token to REST. See the [MCP contract](docs/contracts/mcp-tools.md) for tool arguments and REST mappings.
 
-### Connect Claude Code, Cursor, Codex or MCP Inspector
+### Connect ChatGPT, Claude, Cursor, Claude Code, Codex or MCP Inspector
 
-The live backend hostname is `twiggy-backend-1nuu.onrender.com`, so `<be>` below is already filled in with it. For local use, replace `https://twiggy-backend-1nuu.onrender.com` with `http://127.0.0.1:8000`. Use a test account to obtain the response's `token`:
+**OAuth 2.1 (recommended — no terminal or tokens):** Open **ChatGPT** (Settings → Apps & Connectors → Add custom MCP server) or **Claude** (Settings → Connectors → Add custom connector), paste `https://twiggy-backend-1nuu.onrender.com/mcp`, keep **OAuth** (auto-detected with Dynamic Client Registration and PKCE `S256`), sign in to Twiggy, and tap **Approve**. Manage or revoke connected apps anytime at [twiggy-genie-ten-alpha.vercel.app/connect](https://twiggy-genie-ten-alpha.vercel.app/connect).
+
+**Verified live with OAuth 2.1 (27 December 2026):** Both **Claude** and **ChatGPT** connected to `https://twiggy-backend-1nuu.onrender.com/mcp` via DCR + PKCE `S256`. Claude searched restaurants, added Gulab Jamun to cart, verified saved addresses, placed order `ORD37FB85EFB4AB` (₹236.35), and tracked it live in Genie Orders; both apps appear under Connected apps with Revoke.
+
+**Bearer token fallback (developer tools):** Direct Streamable HTTP clients must send `Accept: application/json, text/event-stream` (otherwise the MCP spec returns `406 Not Acceptable`). The live backend hostname is `twiggy-backend-1nuu.onrender.com`, so `<be>` below is already filled in with it. For local use, replace `https://twiggy-backend-1nuu.onrender.com` with `http://127.0.0.1:8000`. Use an account to obtain the response's `token`:
 
 ```sh
 curl -fsS 'https://twiggy-backend-1nuu.onrender.com/api/auth/login' \

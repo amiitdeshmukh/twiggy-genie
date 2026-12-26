@@ -187,6 +187,13 @@ Side effect: the demo account has now used all three coupons; reset before submi
 - **Non-developer `/connect` UI:** interactive clickable 3-step wizard for ChatGPT, Claude, and Cursor using the public HTTPS endpoint, Connected apps with Revoke, and tabbed developer config under collapsed Advanced.
 - **Verified locally:** 70 backend tests (32 subtests), 104-request behavioral replay, frontend `tsc --noEmit`, `eslint` (0 errors), and `next build --webpack`.
 
+## Signup, live OAuth proof & load test (27 December)
+
+- **Real signup (`POST /api/auth/signup`):** creates users with salted `scrypt` password hashes and a custom Home delivery address (city + street + pincode). Removed "Try a demo account" buttons from the login UI and OAuth consent page; seeded test accounts remain active on the backend for evaluators.
+- **Login rate limit:** raised `LOGIN_RATE_LIMIT_PER_MIN` from 12 to 30 so evaluators sharing the demo account do not hit 429s.
+- **Live OAuth 2.1 proof:** both **Claude** and **ChatGPT** connected to `https://twiggy-backend-1nuu.onrender.com/mcp` via automatic DCR + PKCE `S256`. Claude placed live order `ORD37FB85EFB4AB` (Biryani Express 31, Gulab Jamun, ₹236.35), verified tracking in live Genie Orders, and both apps appear under Connected apps with Revoke.
+- **Live load test (~9,000 requests, zero 5xx):** REST reads ~41 req/s (p95 3.7s at 100 concurrent, 0 errors); cart writes ~5.4 req/s (p50 1.76s at 10 concurrent due to single-row JSON rewrite; totals exact under load); MCP ~14 req/s (8 parallel same-key ADDs → qty 1); 50 tracking pollers 0 errors; 8 Genie chats 2.7–5.5s first text; 5 parallel phone browsers 3.5–4.0s load. Known free-tier bottleneck: Render 0.1 CPU + single `kv` state row (migration to normalized Postgres tables is the next scaling step).
+
 ## Backend restructure (27 December) · local, not pushed
 
 One Python project: `api/` split into accounts, catalog, cart and orders; `mcp_server/`; `agent/` split into app, turn, gemini, fallback and tools; `tests/` mirrors them. The three per-service dependency files and environments were replaced by one `pyproject.toml`; `requirements.txt` (Docker) is unchanged. A replay of 104 REST, MCP and agent requests, including both OpenAPI specs and the ten tool schemas, produced identical responses before and after. All 65 tests passed with only patch targets changed.

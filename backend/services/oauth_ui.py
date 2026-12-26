@@ -83,7 +83,7 @@ def render_consent_page(
       <input type="hidden" name="req" value="{safe_req}" />
       <input type="hidden" name="csrf" value="{safe_csrf}" />
       <label>Email
-        <input id="email" name="email" type="email" autocomplete="username" value="{safe_email}" placeholder="demo@twiggy.in" />
+        <input id="email" name="email" type="email" autocomplete="username" value="{safe_email}" placeholder="you@example.com" />
       </label>
       <label>Password
         <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" />
@@ -93,19 +93,6 @@ def render_consent_page(
         <button class="primary" type="submit" name="decision" value="approve">Approve</button>
       </div>
     </form>
-    <div class="demo">
-      <p>Try a demo account</p>
-      <div class="demo-row">
-        <button type="button" onclick="fill('demo@twiggy.in','demo1234')">Demo</button>
-        <button type="button" onclick="fill('priya@twiggy.in','priya1234')">Priya</button>
-      </div>
-    </div>
   </main>
-  <script>
-    function fill(e, p) {{
-      document.getElementById('email').value = e;
-      document.getElementById('password').value = p;
-    }}
-  </script>
 </body>
 </html>"""

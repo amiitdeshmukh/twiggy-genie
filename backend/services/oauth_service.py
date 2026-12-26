@@ -31,7 +31,6 @@ from core.config import (
     public_base_url,
 )
 from core.errors import DomainError
-from db.data import USERS
 
 
 def _store():
@@ -269,7 +268,7 @@ class TwiggyOAuthProvider(OAuthAuthorizationServerProvider[AuthorizationCode, Re
 
     async def load_access_token(self, token: str) -> AccessToken | None:
         session = _store().STATE.get("tokens", {}).get(_digest(token.strip()))
-        if not isinstance(session, dict) or session["expires_at"] <= time() or session["user_id"] not in USERS:
+        if not isinstance(session, dict) or session["expires_at"] <= time() or _auth_service().get_user(session["user_id"]) is None:
             return None
         return AccessToken(
             token=token,
