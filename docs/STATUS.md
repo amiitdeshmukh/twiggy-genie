@@ -120,3 +120,7 @@ submitting.
 ## Session security and request limits · local only
 
 31 API, 21 agent and 4 MCP tests passed with the existing environments and temporary SQLite. The combined app rejected unknown and expired sessions before calling the mocked turn and accepted a valid login. API lock check passed. Existing sessions require sign-in on rollout. Hosted proxy IP attribution and Neon checks remain pending.
+
+## Singapore configuration and connection reuse · local only
+
+32 API, 21 agent and 4 MCP tests passed. Mocked Psycopg covered reuse, idle recovery, failed writes and no replay. The combined app startup and shutdown smoke passed. Local YAML parsing confirmed one free web service in Singapore. Render region, free capacity, Blueprint sync and live database behavior are unverified.

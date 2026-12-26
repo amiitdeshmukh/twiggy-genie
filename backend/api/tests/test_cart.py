@@ -1,5 +1,4 @@
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing
 from importlib import reload
 from sqlite3 import IntegrityError
 
@@ -234,7 +233,7 @@ def test_failed_checkout_preserves_cart_and_coupon(cart, monkeypatch):
         patch.setitem(main.RESTAURANTS["R001"], "is_open", False)
         assert checkout(cart).json()["error"]["code"] == "restaurant_closed"
         assert cart.get("/cart").json() == original
-    with closing(store.connect()) as db, db:
+    with store.connection() as db:
         db.execute("CREATE TRIGGER block_checkout BEFORE UPDATE ON kv BEGIN SELECT raise(ABORT, 'blocked'); END")
 
     with pytest.raises(IntegrityError):

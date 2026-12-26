@@ -14,7 +14,7 @@ from .data import DATASET, USERS, load_data
 
 RESTAURANTS, DISHES = load_data(DATASET, store.DATABASE_URL)
 
-app = FastAPI(title="Twiggy API")
+app = FastAPI(title="Twiggy API", lifespan=store.lifespan)
 DISH_BY_ID = {dish["id"]: dish for dish in DISHES}
 COUPONS = {"TWIGGY50", "FREEDEL", "FIRSTORDER"}
 ORDER_STAGES = (

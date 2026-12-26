@@ -35,6 +35,8 @@ The seed upserts original IDs and JSON payloads in one transaction and checks fo
 
 ## Render backend
 
+The Blueprint requests Singapore on creation to match Neon. [Render regions](https://render.com/docs/regions) are fixed after creation. Before syncing, check the existing region and the Blueprint diff. If it differs, keep the existing service running and plan any move with Amit. Confirm free Singapore capacity in the creation screen. A second writer cannot safely share the current state row.
+
 1. In the Render dashboard, choose **New → Blueprint**. Connect `amiitdeshmukh/twiggy-genie`, choose `main`, name the Blueprint `twiggy`, and keep the root `render.yaml` path.
 2. In the setup form, paste the seeded Neon connection string into `DATABASE_URL`. Paste a Gemini key into `GEMINI_API_KEY` if using Gemini, or leave it empty for fallback. The loopback URLs are automatic.
 3. Review the single `twiggy-backend` Docker web service and click **Deploy Blueprint**. Once live, copy its HTTPS URL. Open `/api/health`, `/agent/health`, and `/api/restaurants?limit=1`. Expect both health checks to be OK and the restaurant total to be 120.

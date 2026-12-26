@@ -94,3 +94,5 @@ A cart belongs to one user and one restaurant. REST computes prices in paise, wi
 Checkout requires a nonempty cart, an open restaurant and an owned address. It snapshots the purchase, redeems the coupon and clears the cart in one write. The tracking simulator derives Placed, Confirmed, Preparing, Out for Delivery and Delivered from elapsed time. See the [domain rules](docs/domain-rules.md) for timing and eligibility details.
 
 [Testing and evaluations](docs/testing-and-evals.md) · [Security](docs/security.md) · [AI usage](docs/ai-usage.md)
+
+The Render Blueprint selects Singapore for new services. Check the [deployment runbook](docs/deployment.md#render-backend) before syncing an existing service. The backend reuses one PostgreSQL connection for state writes.

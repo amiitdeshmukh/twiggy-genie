@@ -26,7 +26,7 @@ def create_app():
 
     @asynccontextmanager
     async def lifespan(app):
-        async with mcp_app.router.lifespan_context(mcp_app):
+        async with api.router.lifespan_context(api), mcp_app.router.lifespan_context(mcp_app):
             yield
 
     app = FastAPI(lifespan=lifespan)

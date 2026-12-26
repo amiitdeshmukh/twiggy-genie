@@ -36,3 +36,5 @@ flowchart LR
 - **Tracking.** Elapsed-time stages need only the stored placement time and ETA, which avoids a background worker. The result simulates delivery progress.
 - **Fallback.** Recognized commands keep core journeys usable without a model key. They cover a narrower language surface than Gemini. A configured Gemini request failure surfaces a stream error.
 - **Bearer auth.** REST and chat share session validation before tool or model access. See [session expiry and request limits](docs/security.md). Header-based auth gives external clients the same user scope as Genie. OAuth is stretch work.
+
+The single worker reuses one autocommit Psycopg connection for the serialized state writes. The API probes the connection after 30 seconds idle and reconnects on a failed probe. It closes the connection on shutdown or transport failure. A failed write propagates without replay and memory updates only after success.
