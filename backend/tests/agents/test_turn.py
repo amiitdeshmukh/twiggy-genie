@@ -37,6 +37,24 @@ class TurnTests(ChatTestCase):
             self.assertEqual(self.client.get("/health").json()["mode"], "openai")
         self.assertEqual(events[-2]["delta"], "Gemini backup answered.")
 
+    def test_openai_caps_at_20_messages_per_user_then_uses_gemini(self):
+        from agents import turn as turn_mod
+
+        turn_mod._openai_usage.clear()
+        turn_mod._openai_usage["U001"] = 20
+        openai_mock = AsyncMock()
+
+        async def fake_gemini(chat, key, tools, emit, **_kwargs):
+            emit("text", delta="Routed to Gemini after cap.")
+
+        with patch.dict(os.environ, {"OPENAI_API_KEY": "sk-test", "GEMINI_API_KEY": "g-test"}), \
+                patch("agents.turn.run_llm", openai_mock), \
+                patch("agents.turn.run_gemini", fake_gemini):
+            events = self.chat("something sweet")
+        openai_mock.assert_not_called()
+        self.assertEqual(events[-2]["delta"], "Routed to Gemini after cap.")
+        turn_mod._openai_usage.clear()
+
     def test_tool_error(self):
         self.results["view_cart"] = "Valid Bearer token required"
         events = self.chat("Show my cart")

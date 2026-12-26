@@ -1,7 +1,7 @@
 """The Gemini path: a bounded LangGraph tool loop over the MCP tools."""
 import os
 
-from core.config import GEMINI_TIMEOUT_SECONDS
+from core.config import DEFAULT_OPENAI_MODEL, GEMINI_TIMEOUT_SECONDS
 
 from . import fallback
 from .tools import card_result, tool_result
@@ -57,7 +57,7 @@ def _build_model(provider: str, api_key: str):
         from langchain_openai import ChatOpenAI
 
         return ChatOpenAI(
-            model=os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
+            model=os.getenv("OPENAI_MODEL", DEFAULT_OPENAI_MODEL),
             api_key=api_key,
             streaming=True,
             timeout=GEMINI_TIMEOUT_SECONDS,

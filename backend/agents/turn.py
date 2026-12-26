@@ -4,7 +4,7 @@ import logging
 import os
 import re
 
-from core.config import GEMINI_TIMEOUT_SECONDS
+from core.config import GEMINI_TIMEOUT_SECONDS, OPENAI_MAX_MESSAGES_PER_USER
 
 from . import fallback
 from .gemini import run_gemini, run_llm
@@ -12,10 +12,22 @@ from .tools import cached_tools, card_result, tool_result
 
 log = logging.getLogger(__name__)
 last_gemini_error = None
+_openai_usage: dict[str, int] = {}
 
 
 class ToolFailure(Exception):
     pass
+
+
+def _can_use_openai(user_id: str | None) -> bool:
+    if not user_id:
+        return True
+    return _openai_usage.get(user_id, 0) < OPENAI_MAX_MESSAGES_PER_USER
+
+
+def _record_openai_use(user_id: str | None) -> None:
+    if user_id:
+        _openai_usage[user_id] = _openai_usage.get(user_id, 0) + 1
 
 
 async def run_turn(chat, token, emit, user_id: str | None = None):
@@ -26,9 +38,9 @@ async def run_turn(chat, token, emit, user_id: str | None = None):
     tools = await cached_tools(token)
     llm_tools = [tool for name, tool in tools.items() if name != "place_order"]
 
-    # 3-tier chain: OpenAI (gpt-4o-mini) -> Gemini (gemini-3.5-flash-lite) -> deterministic fallback.
+    # 3-tier chain: OpenAI (first 20 messages/user) -> Gemini (free) -> deterministic fallback.
     providers = [
-        *(("openai", openai_key) for _ in (1,) if openai_key),
+        *(("openai", openai_key) for _ in (1,) if openai_key and _can_use_openai(user_id)),
         *(("gemini", gemini_key) for _ in (1,) if gemini_key),
     ]
     if providers and action != "checkout":
@@ -51,6 +63,7 @@ async def run_turn(chat, token, emit, user_id: str | None = None):
                         await run_gemini(chat, api_key, llm_tools, tracked, **kwargs)
                     else:
                         await run_llm(chat, api_key, llm_tools, tracked, provider=provider, **kwargs)
+                        _record_openai_use(user_id)
                 last_gemini_error = None
                 return
             except Exception as error:  # Model/quota failure falls through cleanly to the next tier.
