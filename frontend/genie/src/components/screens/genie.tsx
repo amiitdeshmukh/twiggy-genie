@@ -230,7 +230,7 @@ export function Genie({ ref, userId, token, city, prompts, actions, onExpired, o
   return (
     <section aria-label="Genie" className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col">
       {activeOrderId && (
-        <div className="shrink-0 px-4 pt-2">
+        <div className="shrink-0 border-b border-border bg-background px-4 pt-2 pb-3">
           <LiveOrderCard orderId={activeOrderId} token={token} onOpen={() => onTrack(activeOrderId)} />
         </div>
       )}
