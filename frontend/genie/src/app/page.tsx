@@ -73,7 +73,7 @@ function Shell({ session, onExpired }: { session: Session; onExpired: () => void
               onPrompts={setPrompts} onAsk={(text) => { go("genie"); genie.current?.ask(text); }} />
           </div>
           <div className={screen === "genie" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
-            <Genie ref={genie} city={city} prompts={prompts} token={session.token} actions={actions}
+            <Genie ref={genie} userId={session.user.id} city={city} prompts={prompts} token={session.token} actions={actions}
               onExpired={onExpired} onCartChange={refreshCart} onTrack={openTracking} onOpen={setMenu}
               onViewCart={() => go("cart")} />
           </div>

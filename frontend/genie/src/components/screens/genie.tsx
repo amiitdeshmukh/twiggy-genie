@@ -22,24 +22,41 @@ type Suggestion = { label: string; run: () => void };
 
 export type GenieHandle = { ask: (text: string) => void };
 
-export function Genie({ ref, token, city, prompts, actions, onExpired, onCartChange, onTrack, onOpen, onViewCart }: {
-  ref: Ref<GenieHandle>; token: string; city?: string; prompts: string[]; actions: DishActions;
+export function Genie({ ref, userId, token, city, prompts, actions, onExpired, onCartChange, onTrack, onOpen, onViewCart }: {
+  ref: Ref<GenieHandle>; userId: string; token: string; city?: string; prompts: string[]; actions: DishActions;
   onExpired: () => void; onCartChange: () => void;
   onTrack: (id?: string, placed?: boolean) => void;
   onOpen: (row: Restaurant) => void;
   onViewCart: () => void;
 }) {
+  const storageKey = `twiggy-chat:${userId}`;
   const [draft, setDraft] = useState("");
-  const [turns, setTurns] = useState<Turn[]>([]);
+  const [turns, setTurns] = useState<Turn[]>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
+      return Array.isArray(saved) ? saved.slice(-30) : [];
+    } catch {
+      return [];
+    }
+  });
   const [busy, setBusy] = useState(false);
   const request = useRef<AbortController | null>(null);
   const scroll = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
-  const turnCount = useRef(0);
+  const turnCount = useRef(turns.length);
   const voice = useVoice((transcript) => {
     setDraft(transcript);
   });
-  const lastSpoken = useRef<number>(0);
+  const lastSpoken = useRef<number>(turns.length);
+
+  useEffect(() => {
+    try {
+      if (turns.length) localStorage.setItem(storageKey, JSON.stringify(turns.slice(-30)));
+      else localStorage.removeItem(storageKey);
+    } catch {
+      // Ignore storage quota errors.
+    }
+  }, [turns, storageKey]);
 
   useEffect(() => {
     const latest = turns[turns.length - 1];
@@ -213,7 +230,14 @@ export function Genie({ ref, token, city, prompts, actions, onExpired, onCartCha
             </ul>
           </div>
         ) : (
-          <div className="space-y-6 px-4 pt-5 pb-6">
+          <div className="space-y-6 px-4 pt-3 pb-6">
+            <div className="flex justify-end">
+              <button type="button" disabled={busy}
+                onClick={() => { setTurns([]); turnCount.current = 0; lastSpoken.current = 0; }}
+                className="rounded-full px-3 py-1 text-[12px] font-semibold text-muted-foreground hover:bg-card hover:text-foreground">
+                New chat
+              </button>
+            </div>
             {turns.map((turn, index) => {
               const running = busy && index === turns.length - 1;
               return (
