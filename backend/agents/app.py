@@ -135,7 +135,8 @@ def chat(body: Chat, auth: Annotated[HTTPAuthorizationCredentials, Depends(HTTPB
 
 @app.get("/health")
 def health():
-    body = {"status": "ok", "mode": "gemini" if os.getenv("GEMINI_API_KEY") else "fallback"}
+    mode = "openai" if os.getenv("OPENAI_API_KEY") else "gemini" if os.getenv("GEMINI_API_KEY") else "fallback"
+    body = {"status": "ok", "mode": mode}
     if turn.last_gemini_error:
         body["gemini_error"] = turn.last_gemini_error
     return body

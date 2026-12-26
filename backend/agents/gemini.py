@@ -52,36 +52,44 @@ and show concrete picks — do not ask what cuisine they want.
 """
 
 
-async def run_gemini(chat, api_key, tools, emit, user_id: str | None = None):
+def _build_model(provider: str, api_key: str):
+    if provider == "openai":
+        from langchain_openai import ChatOpenAI
+
+        return ChatOpenAI(
+            model=os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
+            api_key=api_key,
+            streaming=True,
+            timeout=GEMINI_TIMEOUT_SECONDS,
+            max_retries=0,
+        )
+    from langchain_google_genai import ChatGoogleGenerativeAI
+
+    return ChatGoogleGenerativeAI(
+        model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
+        api_key=api_key,
+        streaming=True,
+        timeout=GEMINI_TIMEOUT_SECONDS,
+        max_retries=0,
+    )
+
+
+async def run_llm(chat, api_key, tools, emit, *, provider: str = "gemini", user_id: str | None = None):
     from langchain_core.messages import SystemMessage
     from langchain_core.runnables import RunnableConfig
-    from langchain_google_genai import ChatGoogleGenerativeAI
     from langgraph.graph import START, MessagesState, StateGraph
     from langgraph.prebuilt import ToolNode, tools_condition
     from langgraph.store.base import BaseStore
 
-    from .memory import MEMORY_STORE, sync_user_preferences
+    from .memory import MEMORY_STORE, format_memory_note, sync_user_preferences
 
     sync_user_preferences(user_id)
-
-    model = ChatGoogleGenerativeAI(
-        model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
-        api_key=api_key, streaming=True, timeout=GEMINI_TIMEOUT_SECONDS, max_retries=0,
-    ).bind_tools(tools)
+    model = _build_model(provider, api_key).bind_tools(tools)
 
     async def call_model(state: MessagesState, config: RunnableConfig, *, store: BaseStore):
         uid = (config.get("configurable") or {}).get("user_id")
-        memory_note = ""
-        if uid:
-            item = store.get(("users", uid), "preferences")
-            if item and isinstance(item.value, dict):
-                prefs = item.value
-                parts = [p for p in (
-                    f"often orders from {prefs['favourite_restaurant']}" if prefs.get("favourite_restaurant") else "",
-                    f"favourite dish: {prefs['favourite_dish']}" if prefs.get("favourite_dish") else "",
-                ) if p]
-                memory_note = "; ".join(parts)
-        system_prompt = f"{PROMPT}\n\nUser past-order memory: {memory_note}" if memory_note else PROMPT
+        memory_note = format_memory_note(store, uid)
+        system_prompt = f"{PROMPT}\n\n{memory_note}"
         response = await model.ainvoke([SystemMessage(content=system_prompt), *state["messages"]])
         return {"messages": [response]}
 
@@ -97,8 +105,11 @@ async def run_gemini(chat, api_key, tools, emit, user_id: str | None = None):
     run_config = {"recursion_limit": 8, "configurable": {"user_id": user_id}}
     async for event in graph.astream_events({"messages": messages}, run_config, version="v2"):
         kind, name, data = event["event"], event["name"], event["data"]
-        if kind == "on_chat_model_stream" and (delta := str(data["chunk"].text)):
-            emit("text", delta=delta)
+        if kind == "on_chat_model_stream":
+            chunk = data["chunk"]
+            delta = chunk.text if isinstance(getattr(chunk, "text", None), str) else str(getattr(chunk, "content", "") or "")
+            if delta:
+                emit("text", delta=delta)
         elif kind == "on_tool_start":
             args = data["input"]
             if name == "add_to_cart" and isinstance(args, dict):
@@ -108,3 +119,7 @@ async def run_gemini(chat, api_key, tools, emit, user_id: str | None = None):
             emit("tool_result", name=name, result=card_result(tool_result(data["output"])))
         elif kind == "on_tool_error":
             emit("tool_result", name=name, result={"error": "MCP tool failed."})
+
+
+async def run_gemini(chat, api_key, tools, emit, user_id: str | None = None):
+    return await run_llm(chat, api_key, tools, emit, provider="gemini", user_id=user_id)
