@@ -1,14 +1,14 @@
 from unittest.mock import patch
 
-from agent import app as agent_app
-from agent.app import app
-from tests.agent.harness import ChatTestCase
+from agents import app as agent_app
+from agents.app import app
+from tests.agents.harness import ChatTestCase
 
 
 class ChatEndpointTests(ChatTestCase):
     def test_chat_rejects_unknown_token_before_stream(self):
         app.dependency_overrides.clear()
-        with patch("agent.app.httpx.get") as get:
+        with patch("agents.app.httpx.get") as get:
             get.return_value.status_code = 401
             response = self.client.post("/chat", headers={"Authorization": "Bearer invalid"},
                                         json={"message": "show menu"})

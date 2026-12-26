@@ -8,15 +8,15 @@ from unittest.mock import AsyncMock, patch
 from fastapi.testclient import TestClient
 from langchain_core.messages import ToolMessage
 
-from agent import app as agent_app, tools as agent_tools
-from agent.app import app
+from agents import app as agent_app, tools as agent_tools
+from agents.app import app
 
 
 class ChatTestCase(unittest.TestCase):
     def setUp(self):
         self.addCleanup(patch.stopall)
         patch.dict(os.environ, {"GEMINI_API_KEY": ""}).start()
-        patch("agent.turn.last_gemini_error", None).start()
+        patch("agents.turn.last_gemini_error", None).start()
         agent_tools._tools_cache.clear()
         agent_app.chat_limit.cache_clear()
         app.dependency_overrides[agent_app.chat_user] = lambda: "U001"
@@ -47,7 +47,7 @@ class ChatTestCase(unittest.TestCase):
             return ToolMessage(content="", artifact={"structured_content": result}, tool_call_id=name)
 
         tools = [SimpleNamespace(name=name, ainvoke=invoke) for name in self.results]
-        self.mcp = patch("agent.tools.MultiServerMCPClient").start()
+        self.mcp = patch("agents.tools.MultiServerMCPClient").start()
         self.mcp.return_value.get_tools = AsyncMock(return_value=tools)
 
     def chat(self, message, *history):

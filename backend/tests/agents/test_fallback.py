@@ -1,6 +1,6 @@
 """Rule-based intents and the replies they produce through the chat endpoint."""
-from agent.fallback import intent
-from tests.agent.harness import ChatTestCase
+from agents.fallback import intent
+from tests.agents.harness import ChatTestCase
 
 
 class FallbackTests(ChatTestCase):

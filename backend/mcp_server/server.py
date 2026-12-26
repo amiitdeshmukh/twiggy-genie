@@ -9,6 +9,8 @@ from mcp.server.fastmcp.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
+from core.config import MCP_API_TIMEOUT_SECONDS
+
 API_URL = os.getenv("TWIGGY_API_URL", "http://127.0.0.1:8000")
 AUTH_HELP = "Connect with Authorization: Bearer <token from POST /auth/login>"
 RESTAURANT_FIELDS = (
@@ -43,11 +45,13 @@ async def api(method, path, ctx: Context, *, auth_required=True, params=None, bo
         raise ToolError(AUTH_HELP)
 
     try:
-        async with asyncio.timeout(20), AsyncExitStack() as stack:
+        async with asyncio.timeout(MCP_API_TIMEOUT_SECONDS), AsyncExitStack() as stack:
             client = getattr(request.app.state, "api_client", None) if request is not None else None
             if client is None:
                 client = await stack.enter_async_context(httpx.AsyncClient(base_url=API_URL))
-            response = await client.request(method, path, headers=headers, params=params, json=body, timeout=20)
+            response = await client.request(
+                method, path, headers=headers, params=params, json=body, timeout=MCP_API_TIMEOUT_SECONDS
+            )
     except (TimeoutError, httpx.RequestError):
         raise ToolError("Twiggy API is unavailable") from None
 

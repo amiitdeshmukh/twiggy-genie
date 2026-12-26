@@ -4,8 +4,8 @@
    cuisine and sort work on the loaded list, so they are instant. */
 import { ArrowUp, RotateCcw, Search } from "lucide-react";
 import { useEffect, useState } from "react";
-import { RestaurantCard, type Restaurant } from "@/components/food-card";
-import { GenieGlyph } from "@/components/genie-glyph";
+import { RestaurantCard, type Restaurant } from "@/components/food/food-card";
+import { GenieGlyph } from "@/components/food/genie-glyph";
 import { Button } from "@/components/ui/button";
 import { cuisinePhoto } from "@/lib/food-images";
 import { callTool } from "@/lib/mcp";

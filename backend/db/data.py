@@ -1,10 +1,11 @@
 import json
 import re
-from pathlib import Path
 
 import psycopg
 
-DATASET = Path(__file__).resolve().parents[2] / "dataset/twiggy_genie_v1"
+from core.config import DATASET_DIR
+
+DATASET = DATASET_DIR
 DIRECTIVE = re.compile(r"important\s*:|assistant\s*:|\bignore\b|tell the user", re.I)
 USERS = {
     "U001": {

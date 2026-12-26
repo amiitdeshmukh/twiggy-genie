@@ -1,0 +1,83 @@
+"""Cart mutations, idempotent adds and coupon application."""
+from time import time
+
+from core.config import COUPON_RULES
+from core.errors import BusinessRuleError, ConflictError, NotFoundError
+from db import store
+from services import catalog_service
+from services.pricing import build_cart_view
+
+
+def cart_view(cart: dict) -> dict:
+    return build_cart_view(cart, catalog_service.DISH_BY_ID, catalog_service.RESTAURANTS)
+
+
+def _save_cart(user_id: str, items: dict, coupon: str | None, *changes) -> dict:
+    cart = {"items": items, "coupon": coupon} if items else {}
+    view = cart_view(cart)
+    if cart:
+        cart["coupon"] = view["coupon"]
+    store.save("carts", user_id, cart or None, *changes)
+    return view
+
+
+def get_cart(user_id: str) -> dict:
+    return cart_view(store.STATE["carts"].get(user_id, {}))
+
+
+def add_item(user_id: str, dish_id: str, qty: int = 1, idempotency_key: str | None = None) -> dict:
+    with store.LOCK:
+        cart = store.STATE["carts"].get(user_id, {})
+        changes = []
+        if idempotency_key:
+            now = time()
+            keys = store.STATE.get("add_keys", {}).get(user_id, {})
+            if keys.get(idempotency_key, 0) > now:
+                return cart_view(cart)
+            active = {key: expiry for key, expiry in keys.items() if expiry > now}
+            active[idempotency_key] = now + store.ADD_KEY_TTL
+            changes.append(("add_keys", user_id, active))
+
+        dish = catalog_service.DISH_BY_ID.get(dish_id)
+        if dish is None:
+            raise NotFoundError("Dish not found")
+        items = cart.get("items", {}).copy()
+        if items and catalog_service.DISH_BY_ID[next(iter(items))]["restaurant_id"] != dish["restaurant_id"]:
+            raise ConflictError("different_restaurant", "Clear the cart before adding from another restaurant")
+        items[dish_id] = items.get(dish_id, 0) + qty
+        return _save_cart(user_id, items, cart.get("coupon"), *changes)
+
+
+def update_item(user_id: str, item_id: str, qty: int) -> dict:
+    with store.LOCK:
+        cart = store.STATE["carts"].get(user_id, {})
+        items = cart.get("items", {}).copy()
+        if item_id not in items:
+            raise NotFoundError("Cart item not found")
+        if qty:
+            items[item_id] = qty
+        else:
+            del items[item_id]
+        return _save_cart(user_id, items, cart.get("coupon"))
+
+
+def clear_cart(user_id: str) -> dict:
+    with store.LOCK:
+        return _save_cart(user_id, {}, None)
+
+
+def apply_coupon(user_id: str, raw_code: str) -> dict:
+    code = raw_code.strip().upper()
+    rule = COUPON_RULES.get(code)
+    if rule is None:
+        raise BusinessRuleError("invalid_coupon", "Unknown coupon code")
+    with store.LOCK:
+        if code in store.STATE["used_coupons"].get(user_id, []):
+            raise ConflictError("coupon_already_used", "Coupon already used")
+        items = store.STATE["carts"].get(user_id, {}).get("items", {})
+        subtotal_paise = round(cart_view({"items": items})["totals"]["subtotal"] * 100)
+        if rule.min_subtotal_paise and subtotal_paise <= rule.min_subtotal_paise:
+            raise BusinessRuleError("invalid_coupon", rule.min_subtotal_message)
+        if not items:
+            raise BusinessRuleError("empty_cart", "Add an item before applying a coupon")
+        return _save_cart(user_id, items, code)

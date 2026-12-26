@@ -50,7 +50,7 @@ export class ApiError extends Error {
   }
 }
 
-export type ApiOptions = RequestInit & { retry?: boolean };
+type ApiOptions = RequestInit & { retry?: boolean };
 
 export async function api<T>(path: string, options: ApiOptions = {}, token?: string): Promise<T> {
   const { retry, signal, ...rest } = options;

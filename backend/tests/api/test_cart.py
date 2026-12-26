@@ -90,7 +90,7 @@ def test_coupon_eligibility(cart):
 
 
 def test_used_coupon(cart):
-    from api import store
+    from db import store
 
     original = add(cart).json()
     store.save("used_coupons", "U001", ["TWIGGY50"])
@@ -105,7 +105,7 @@ def test_parallel_adds_keep_all_quantities(cart):
 
 
 def test_parallel_add_retries_survive_restart_and_checkout(cart):
-    from api import store
+    from db import store
 
     key = "83f96385-5dad-4fec-b142-81326895e840"
     with ThreadPoolExecutor(max_workers=4) as pool:
@@ -120,9 +120,10 @@ def test_parallel_add_retries_survive_restart_and_checkout(cart):
 
 
 def test_add_key_window_across_upgrade_and_restart(cart, monkeypatch):
-    from api import cart as cart_routes, store
+    from db import store
+    from services import cart_service
 
-    start = cart_routes.time()
+    start = cart_service.time()
     old = store.STATE.copy()
     old.pop("add_key_ttl")
     old["add_keys"] = {"U001": {"prior": start + 86400, "older": start - 301 + 86400}}
@@ -132,9 +133,9 @@ def test_add_key_window_across_upgrade_and_restart(cart, monkeypatch):
     assert add(cart, idempotency_key="older").json()["items"][0]["qty"] == 1
     assert add(cart, idempotency_key="new").json()["items"][0]["qty"] == 2
     reload(store)
-    monkeypatch.setattr(cart_routes, "time", lambda: start + 299)
+    monkeypatch.setattr(cart_service, "time", lambda: start + 299)
     assert add(cart, idempotency_key="new").json()["items"][0]["qty"] == 2
-    monkeypatch.setattr(cart_routes, "time", lambda: start + 301)
+    monkeypatch.setattr(cart_service, "time", lambda: start + 301)
     assert add(cart, idempotency_key="new").json()["items"][0]["qty"] == 3
 
 
@@ -149,16 +150,16 @@ def test_add_keys_are_user_scoped(cart):
 
 
 def test_only_successful_add_consumes_key(cart, monkeypatch):
-    from api import store
+    from db import connection as db_conn, store
 
     for key in ("", "x" * 65, "bad key"):
         assert add(cart, idempotency_key=key).status_code == 422
     assert add(cart, "unknown", idempotency_key="retry").status_code == 404
-    with store.connection() as db:
+    with db_conn.connection() as db:
         db.execute("CREATE TRIGGER fail_add BEFORE UPDATE ON kv BEGIN SELECT raise(ABORT, 'blocked'); END")
     with pytest.raises(IntegrityError):
         add(cart, idempotency_key="retry")
-    with store.connection() as db:
+    with db_conn.connection() as db:
         db.execute("DROP TRIGGER fail_add")
     reload(store)
     assert cart.get("/cart").json()["items"] == []

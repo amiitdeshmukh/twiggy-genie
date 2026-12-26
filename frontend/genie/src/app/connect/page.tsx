@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, Check, ChevronRight, Copy, ExternalLink } from "lucide-react";
-import { GenieGlyph } from "@/components/genie-glyph";
-import { Login, Wordmark } from "@/components/login";
+import { GenieGlyph } from "@/components/food/genie-glyph";
+import { Login, Wordmark } from "@/components/screens/login";
 import { Button } from "@/components/ui/button";
 import { saveSession, useSession } from "@/lib/session";
 

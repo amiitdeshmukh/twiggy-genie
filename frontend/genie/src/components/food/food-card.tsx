@@ -2,7 +2,7 @@
 
 /* One card per restaurant. Menu rows are text only. */
 import { Minus, Plus, Star } from "lucide-react";
-import { DietMark } from "@/components/diet-mark";
+import { DietMark } from "@/components/food/diet-mark";
 import { rupees } from "@/lib/api";
 import { restaurantPhoto } from "@/lib/food-images";
 

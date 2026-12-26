@@ -6,6 +6,8 @@ from uuid import uuid4
 
 from langchain_mcp_adapters.client import MultiServerMCPClient
 
+from core.config import AGENT_MCP_TIMEOUT_SECONDS, TOOLS_CACHE_MAX_SIZE, TOOLS_CACHE_TTL_SECONDS
+
 _tools_cache = {}
 
 
@@ -16,9 +18,9 @@ async def cached_tools(token):
     if hit and hit[0] > time.monotonic():
         return hit[1]
     tools = {tool.name: tool for tool in await mcp_client(token).get_tools()}
-    if len(_tools_cache) > 64:
+    if len(_tools_cache) > TOOLS_CACHE_MAX_SIZE:
         _tools_cache.clear()
-    _tools_cache[key] = (time.monotonic() + 600, tools)
+    _tools_cache[key] = (time.monotonic() + TOOLS_CACHE_TTL_SECONDS, tools)
     return tools
 
 
@@ -30,7 +32,9 @@ async def assign_add_key(request, handler):
 
 def mcp_client(token):
     return MultiServerMCPClient({"twiggy": {
-        "transport": "streamable_http", "timeout": 25, "sse_read_timeout": 25,
+        "transport": "streamable_http",
+        "timeout": AGENT_MCP_TIMEOUT_SECONDS,
+        "sse_read_timeout": AGENT_MCP_TIMEOUT_SECONDS,
         "url": os.getenv("TWIGGY_MCP_URL", "http://127.0.0.1:8001/mcp"),
         "headers": {"Authorization": f"Bearer {token}"},
     }}, tool_interceptors=[assign_add_key])

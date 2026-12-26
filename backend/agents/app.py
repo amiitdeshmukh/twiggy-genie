@@ -10,16 +10,24 @@ import httpx
 import uvicorn
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from langchain_core.rate_limiters import InMemoryRateLimiter
 from pydantic import BaseModel, Field
+
+from core.config import AGENT_TURN_TIMEOUT_SECONDS, CHAT_RATE_LIMIT_PER_MIN
+from core.errors import DomainError
 
 from . import turn
 
 app = FastAPI(title="Twiggy Genie Agent")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 log = logging.getLogger(__name__)
+
+
+@app.exception_handler(DomainError)
+async def domain_error(request: Request, error: DomainError):
+    return JSONResponse(status_code=error.status_code, content={"detail": {"code": error.code, "message": error.message}})
 
 
 class Message(BaseModel):
@@ -40,7 +48,7 @@ async def stream(chat, token):
 
     async def produce():
         try:
-            async with asyncio.timeout(60):
+            async with asyncio.timeout(AGENT_TURN_TIMEOUT_SECONDS):
                 await turn.run_turn(chat, token, emit)
         except turn.ToolFailure as error:
             emit("error", message=str(error))
@@ -67,8 +75,11 @@ async def stream(chat, token):
 
 @lru_cache
 def chat_limit(user_id):
-    bucket = InMemoryRateLimiter(requests_per_second=20 / 60, max_bucket_size=20)
-    bucket.available_tokens = 20
+    bucket = InMemoryRateLimiter(
+        requests_per_second=CHAT_RATE_LIMIT_PER_MIN / 60,
+        max_bucket_size=CHAT_RATE_LIMIT_PER_MIN,
+    )
+    bucket.available_tokens = CHAT_RATE_LIMIT_PER_MIN
     return bucket
 
 

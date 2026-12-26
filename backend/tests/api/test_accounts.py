@@ -36,20 +36,21 @@ def test_addresses_only_show_authenticated_users_addresses(client):
 
 
 def test_auth_expiry_and_pruning(client, monkeypatch):
-    from api import accounts, store
+    from db import store
+    from services import auth_service
 
     credentials = {"email": "demo@twiggy.in", "password": "demo1234"}
     store.STATE["tokens"]["legacy"] = "U001"
     client.headers["Authorization"] = "Bearer legacy"
     assert client.get("/cart").status_code == 401
-    monkeypatch.setattr(accounts, "time", lambda: 100)
+    monkeypatch.setattr(auth_service, "time", lambda: 100)
     tokens = [client.post("/auth/login", json=credentials).json()["token"] for _ in range(11)]
     assert len(store.STATE["tokens"]) == 10
     client.headers["Authorization"] = f"Bearer {tokens[0]}"
     assert client.get("/cart").status_code == 401
     client.headers["Authorization"] = f"Bearer {tokens[-1]}"
     assert client.get("/cart").status_code == 200
-    monkeypatch.setattr(accounts, "time", lambda: 86500)
+    monkeypatch.setattr(auth_service, "time", lambda: 86500)
     assert client.get("/cart").status_code == 401
     assert client.post("/auth/login", json=credentials).status_code == 200
     assert len(store.load()["tokens"]) == 1

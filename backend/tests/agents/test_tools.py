@@ -6,7 +6,7 @@ from uuid import UUID
 from langchain_mcp_adapters.tools import convert_mcp_tool_to_langchain_tool
 from mcp.types import CallToolResult, Tool
 
-from agent import tools as agent_tools
+from agents import tools as agent_tools
 
 
 class AgentToolTests(unittest.IsolatedAsyncioTestCase):

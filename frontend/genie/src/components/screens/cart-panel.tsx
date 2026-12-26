@@ -4,7 +4,7 @@
    Every tap is a direct MCP call. */
 import { Check, Minus, Plus, ShoppingBag } from "lucide-react";
 import { useRef, useState } from "react";
-import { DietMark } from "@/components/diet-mark";
+import { DietMark } from "@/components/food/diet-mark";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiError, billingRows, humanError, rupees, type Address, type Cart } from "@/lib/api";

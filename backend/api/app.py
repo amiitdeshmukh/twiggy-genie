@@ -2,9 +2,17 @@
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 
-from . import accounts, cart, catalog, orders, store
+from core.errors import DomainError
+from db import connection as db_conn
 
-app = FastAPI(title="Twiggy API", lifespan=store.lifespan)
+from . import accounts, cart, catalog, orders
+
+app = FastAPI(title="Twiggy API", lifespan=db_conn.lifespan)
+
+
+@app.exception_handler(DomainError)
+async def domain_error(request: Request, error: DomainError):
+    return JSONResponse(status_code=error.status_code, content=error.to_payload())
 
 
 @app.exception_handler(HTTPException)

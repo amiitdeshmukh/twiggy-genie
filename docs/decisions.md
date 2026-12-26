@@ -12,7 +12,7 @@
 | One coupon per order and 5% GST | Pricing and coupon eligibility follow the [domain rules](domain-rules.md#cart-and-pricing). |
 | Delivery ₹40, free above ₹499 or with FREEDEL | Approved target. The current REST API waives the fee at ₹499 inclusive. |
 | Order simulator with roughly 45-second steps | Approved target. Current elapsed-time [tracking offsets](domain-rules.md#addresses-ordering-and-tracking) remain in effect. |
-| Agent SSE with five event types | Text, tool calls, structured results, errors and completion follow the [agent contract](../backend/agent/README.md#chat-and-suggestion-chips). |
+| Agent SSE with five event types | Text, tool calls, structured results, errors and completion follow the [agent contract](../backend/agents/README.md#chat-and-suggestion-chips). |
 | Test accounts and Bearer MCP auth | REST validates the demo login token and owns user scope. OAuth depends on verified requirements. |
 | Vercel frontend and one Docker service for API, MCP and agent | Render Blueprint and Railway config use the same image. Deployment remains pending. |
 | Focused docs + three skills | Amit required agent knowledge and handover; no duplicated definitions |

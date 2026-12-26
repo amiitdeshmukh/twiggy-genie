@@ -3,8 +3,8 @@
 /* Menu is its own screen: find a dish, add it. Taps call MCP directly. */
 import { ArrowLeft, RotateCcw, Search } from "lucide-react";
 import { useEffect, useState } from "react";
-import { DishGroupRow, groupDishes } from "@/components/dish-group";
-import { Rating, type Dish, type DishActions, type Restaurant } from "@/components/food-card";
+import { DishGroupRow, groupDishes } from "@/components/food/dish-group";
+import { Rating, type Dish, type DishActions, type Restaurant } from "@/components/food/food-card";
 import { Button } from "@/components/ui/button";
 import { humanError } from "@/lib/api";
 import { callTool } from "@/lib/mcp";

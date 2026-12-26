@@ -4,14 +4,14 @@
    per dish and pick the version in a bottom sheet. Dish IDs stay untouched. */
 import { X } from "lucide-react";
 import { useRef } from "react";
-import { DietMark } from "@/components/diet-mark";
-import { AddControl, addButton, DishCard, Rating, type Dish, type DishActions } from "@/components/food-card";
+import { DietMark } from "@/components/food/diet-mark";
+import { AddControl, addButton, DishCard, Rating, type Dish, type DishActions } from "@/components/food/food-card";
 import { Button } from "@/components/ui/button";
 import { rupees } from "@/lib/api";
 
 const versionSuffix = /\s*\((Regular|Large|Combo|Special)\)$/;
 
-export type DishGroup = { key: string; name: string; veg_type: string; rating: number; options: Dish[] };
+type DishGroup = { key: string; name: string; veg_type: string; rating: number; options: Dish[] };
 
 export function groupDishes(dishes: Dish[]): DishGroup[] {
   const groups = new Map<string, DishGroup>();

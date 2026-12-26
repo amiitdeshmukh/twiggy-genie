@@ -1,6 +1,6 @@
 # Twiggy Genie web
 
-Start the [commerce API and MCP server](../../README.md#local-setup) on ports 8000 and 8001 and the [agent](../../backend/agent/README.md) on port 8002. Start Genie from this directory.
+Start the [commerce API and MCP server](../../README.md#local-setup) on ports 8000 and 8001 and the [agent](../../backend/agents/README.md) on port 8002. Start Genie from this directory.
 
 ```sh
 npm install

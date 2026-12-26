@@ -5,11 +5,11 @@
 import { ArrowUp, ArrowUpRight, LoaderCircle, RotateCcw } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from "react";
-import type { DishActions, Restaurant } from "@/components/food-card";
-import { GenieGlyph } from "@/components/genie-glyph";
-import { Reply } from "@/components/reply";
-import { TurnTools } from "@/components/tool-activity";
-import { WorkingPhrases } from "@/components/working-phrases";
+import type { DishActions, Restaurant } from "@/components/food/food-card";
+import { GenieGlyph } from "@/components/food/genie-glyph";
+import { Reply } from "@/components/chat/reply";
+import { TurnTools } from "@/components/chat/tool-activity";
+import { WorkingPhrases } from "@/components/chat/working-phrases";
 import { Button } from "@/components/ui/button";
 import { ApiError, orderId } from "@/lib/api";
 import { cartTools, streamChat, type Message, type Tool } from "@/lib/chat";

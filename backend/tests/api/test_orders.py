@@ -8,7 +8,7 @@ from tests.api.helpers import add, checkout, coupon
 
 
 def test_order_flow(cart):
-    from api import store
+    from db import store
 
     assert add(cart).status_code == 200
     discounted = coupon(cart, "TWIGGY50").json()
@@ -62,9 +62,9 @@ def test_order_access_is_user_scoped(cart):
 
 
 def test_tracking_boundaries(cart, monkeypatch):
-    from api import orders
+    from services import order_service
 
-    monkeypatch.setattr(orders, "time", lambda: 1000)
+    monkeypatch.setattr(order_service, "time", lambda: 1000)
     add(cart)
     order = checkout(cart).json()
     path = f"/orders/{order['id']}/track"
@@ -72,10 +72,10 @@ def test_tracking_boundaries(cart, monkeypatch):
     for offset, status in [(0, "PLACED"), (30, "CONFIRMED"), (90, "PREPARING"),
                            (240, "OUT_FOR_DELIVERY"), (480, "DELIVERED")]:
         if timeline:
-            monkeypatch.setattr(orders, "time", lambda: 1000 + offset - 1)
+            monkeypatch.setattr(order_service, "time", lambda: 1000 + offset - 1)
             assert cart.get(path).json()["timeline"] == timeline
         timeline.append({"status": status, "at": 1000 + offset})
-        monkeypatch.setattr(orders, "time", lambda: 1000 + offset)
+        monkeypatch.setattr(order_service, "time", lambda: 1000 + offset)
         tracking = cart.get(path).json()
         assert tracking["timeline"] == timeline
         assert tracking["status"] == status
@@ -91,15 +91,16 @@ def test_parallel_checkout_places_one_order(cart):
 
 
 def test_failed_checkout_preserves_cart_and_coupon(cart, monkeypatch):
-    from api import catalog, store
+    from db import connection as db_conn, store
+    from services import catalog_service
 
     add(cart)
     original = coupon(cart, "TWIGGY50").json()
     with monkeypatch.context() as patch:
-        patch.setitem(catalog.RESTAURANTS["R001"], "is_open", False)
+        patch.setitem(catalog_service.RESTAURANTS["R001"], "is_open", False)
         assert checkout(cart).json()["error"]["code"] == "restaurant_closed"
         assert cart.get("/cart").json() == original
-    with store.connection() as db:
+    with db_conn.connection() as db:
         db.execute("CREATE TRIGGER block_checkout BEFORE UPDATE ON kv BEGIN SELECT raise(ABORT, 'blocked'); END")
 
     with pytest.raises(IntegrityError):

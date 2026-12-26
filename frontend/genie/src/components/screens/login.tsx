@@ -3,14 +3,14 @@
 import { ArrowRight, LoaderCircle } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useState, type FormEvent } from "react";
-import { GenieGlyph } from "@/components/genie-glyph";
+import { GenieGlyph } from "@/components/food/genie-glyph";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api, type Session } from "@/lib/api";
 import { loginPhoto } from "@/lib/food-images";
 import { warmBackend } from "@/lib/retry";
 
-export const accounts = [
+const accounts = [
   { name: "Demo", email: "demo@twiggy.in", password: "demo1234" },
   { name: "Priya", email: "priya@twiggy.in", password: "priya1234" },
 ];

@@ -6,7 +6,7 @@ import psycopg
 from psycopg import sql
 from psycopg.types.json import Jsonb
 
-from api.data import read_dataset
+from db.data import read_dataset
 
 
 def seed(directory):

@@ -6,8 +6,8 @@
 import { Check, ChevronDown, LoaderCircle } from "lucide-react";
 import { motion } from "motion/react";
 import { useState } from "react";
-import { DishGroupRow, groupDishes } from "@/components/dish-group";
-import { RestaurantCard, type Dish, type DishActions, type Restaurant } from "@/components/food-card";
+import { DishGroupRow, groupDishes } from "@/components/food/dish-group";
+import { RestaurantCard, type Dish, type DishActions, type Restaurant } from "@/components/food/food-card";
 import { Button } from "@/components/ui/button";
 import { rupees } from "@/lib/api";
 import type { Tool } from "@/lib/chat";
@@ -24,40 +24,30 @@ function cartSummary(result: Record<string, unknown> | undefined) {
   return `${n} ${n === 1 ? "item" : "items"}${totals?.total !== undefined ? ` · ${rupees(totals.total)}` : ""}`;
 }
 
+const SUMMARIES: Record<string, (args: Record<string, unknown>, result?: Record<string, unknown>) => string> = {
+  search_restaurants: (args, result) => {
+    const what = typeof args.cuisine === "string" ? args.cuisine
+      : typeof args.q === "string" && args.q ? args.q : "restaurants";
+    return result ? `Searched ${what} · ${count(result.restaurants)} places` : `Searching ${what}…`;
+  },
+  get_menu: (_, result) => result ? `Read the menu · ${count(result.dishes)} dishes` : "Reading the menu…",
+  add_to_cart: (_, result) => result ? `Added to cart · ${cartSummary(result)}` : "Adding to cart…",
+  view_cart: (_, result) => result ? `Checked cart · ${cartSummary(result) || "empty"}` : "Checking cart…",
+  update_cart_item: (_, result) => result ? `Updated cart · ${cartSummary(result)}` : "Updating cart…",
+  remove_from_cart: (_, result) => result ? `Removed from cart · ${cartSummary(result) || "empty"}` : "Removing…",
+  apply_coupon: (args, result) => result ? `Applied ${String(args.code ?? "coupon")} · ${cartSummary(result)}` : "Applying coupon…",
+  list_addresses: (_, result) => result ? `Found ${count(result.addresses)} saved addresses` : "Finding addresses…",
+  place_order: (_, result) => result ? "Order placed" : "Placing order…",
+  track_order: (_, result) => {
+    const status = typeof result?.status === "string" ? result.status.toLowerCase().replaceAll("_", " ") : "";
+    return result ? `Order status · ${status}` : "Checking order…";
+  },
+};
+
 function summary(tool: Tool): string {
-  const args = tool.args ?? {};
-  const result = tool.result;
-  if (result?.error) return "That didn't work";
-  switch (tool.name) {
-    case "search_restaurants": {
-      const what = typeof args.cuisine === "string" ? args.cuisine
-        : typeof args.q === "string" && args.q ? args.q : "restaurants";
-      return result ? `Searched ${what} · ${count(result.restaurants)} places` : `Searching ${what}…`;
-    }
-    case "get_menu":
-      return result ? `Read the menu · ${count(result.dishes)} dishes` : "Reading the menu…";
-    case "add_to_cart":
-      return result ? `Added to cart · ${cartSummary(result)}` : "Adding to cart…";
-    case "view_cart":
-      return result ? `Checked cart · ${cartSummary(result) || "empty"}` : "Checking cart…";
-    case "update_cart_item":
-      return result ? `Updated cart · ${cartSummary(result)}` : "Updating cart…";
-    case "remove_from_cart":
-      return result ? `Removed from cart · ${cartSummary(result) || "empty"}` : "Removing…";
-    case "apply_coupon":
-      return result ? `Applied ${String(args.code ?? "coupon")} · ${cartSummary(result)}` : "Applying coupon…";
-    case "list_addresses":
-      return result ? `Found ${count(result.addresses)} saved addresses` : "Finding addresses…";
-    case "place_order":
-      return result ? "Order placed" : "Placing order…";
-    case "track_order": {
-      const status = typeof result?.status === "string"
-        ? result.status.toLowerCase().replaceAll("_", " ") : "";
-      return result ? `Order status · ${status}` : "Checking order…";
-    }
-    default:
-      return "Working…";
-  }
+  if (tool.result?.error) return "That didn't work";
+  const format = SUMMARIES[tool.name];
+  return format ? format(tool.args ?? {}, tool.result) : "Working…";
 }
 
 function detailRows(tool: Tool): Row[] {

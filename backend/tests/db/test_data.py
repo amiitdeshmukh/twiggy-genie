@@ -1,6 +1,6 @@
 import json
 
-from api.data import load_data
+from db.data import load_data
 
 
 def test_sample_data(tmp_path):

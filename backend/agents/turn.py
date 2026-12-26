@@ -4,6 +4,8 @@ import logging
 import os
 import re
 
+from core.config import GEMINI_TIMEOUT_SECONDS
+
 from . import fallback
 from .gemini import run_gemini
 from .tools import cached_tools, card_result, tool_result
@@ -34,7 +36,7 @@ async def run_turn(chat, token, emit):
             emit(kind, **fields)
 
         try:
-            async with asyncio.timeout(30):
+            async with asyncio.timeout(GEMINI_TIMEOUT_SECONDS):
                 await run_gemini(chat, key, [tool for name, tool in tools.items() if name != "place_order"], tracked)
             last_gemini_error = None
             return

@@ -1,6 +1,6 @@
 import json
 
-from api.data import load_data
+from db.data import load_data
 
 
 def test_restaurant_filters_and_pagination(client):
@@ -34,7 +34,7 @@ def test_unknown_restaurant(client):
 
 
 def test_menu_filters_and_pagination(client, tmp_path, monkeypatch):
-    from api import catalog
+    from services import catalog_service
 
     restaurants = [{"id": id, "cuisine": "Indian", "city": "Mumbai"} for id in ("R001", "R002")]
     dishes = [
@@ -52,7 +52,7 @@ def test_menu_filters_and_pagination(client, tmp_path, monkeypatch):
     (tmp_path / "restaurants.json").write_text(json.dumps(restaurants))
     (tmp_path / "dishes.json").write_text(json.dumps(dishes))
     _, dishes = load_data(tmp_path)
-    monkeypatch.setattr(catalog, "DISHES", dishes)
+    monkeypatch.setattr(catalog_service, "DISHES", dishes)
 
     url = "/restaurants/R001/menu"
     response = client.get(url, params={"q": " DOSA ", "category": "south indian", "veg": True, "limit": 1, "offset": 1})

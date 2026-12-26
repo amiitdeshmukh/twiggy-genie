@@ -1,6 +1,8 @@
 """The Gemini path: a bounded LangGraph tool loop over the MCP tools."""
 import os
 
+from core.config import GEMINI_TIMEOUT_SECONDS
+
 from . import fallback
 from .tools import card_result, tool_result
 
@@ -50,7 +52,7 @@ async def run_gemini(chat, api_key, tools, emit):
 
     model = ChatGoogleGenerativeAI(
         model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
-        api_key=api_key, streaming=True, timeout=30, max_retries=0,
+        api_key=api_key, streaming=True, timeout=GEMINI_TIMEOUT_SECONDS, max_retries=0,
     )
     graph = create_react_agent(model, tools, prompt=PROMPT)
     messages = [(m.role, m.content[:600]) for m in chat.history[-6:]] + [("user", chat.message)]
