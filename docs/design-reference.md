@@ -82,3 +82,35 @@ contextual suggestion chips sit under the latest reply. New turns scroll to
 the question, not under tool results; the Browse bar is solid, never
 overlapping content. Prices: whole rupees clean (₹286), paise two digits
 (₹300.30). Errors are human sentences, never raw tool plumbing.
+
+## V5 direction (26 December, current)
+
+Replaces the colours and photography above. Near-black `#100f0e`, text
+`#f6f1e9`, one amber accent `#ffb52e`, DM Sans. Home opens with a large count of
+open kitchens, then search, underlined cuisine tabs, one full-width photo for
+the first result and 96px rows after it. Menus have one cover photo and
+text-only dish rows: stock photos could not match dishes. Square-ish 6px
+corners; no white surfaces.
+
+Logo: a wisp rising from a bowl, ink `#1b1204` on amber. Master files are
+`frontend/genie/src/app/icon.svg` and `components/genie-glyph.tsx` (also the
+Genie tab icon). Tab bar: lucide outlines, soft fill and a top mark when active.
+
+## V4 direction (26 December)
+
+One goal: pick food and pay with the least reading. Replaces the V3 layout
+above where they differ.
+
+- Header: brand mark and the real delivery address; no placeholder location.
+- Home: only the delivery city, then search, cuisine chips, count with sort.
+  72px photo rows with name, rating/time/price and cuisine. No repeated offer
+  line and no Ask Genie pill; AI lives in the Genie tab.
+- Menu: sticky name, search and Veg only. Versions of a dish share one row
+  ("from ₹272 · 4 options") and are picked in a bottom sheet.
+- Cart and checkout: primary button stays at the bottom. Each coupon says what
+  it does; codes that would be wasted are disabled with the reason.
+- Orders: arrival time first, then the timeline. No order IDs on screen.
+- Closed restaurants: grey photo, listed last, no ADD buttons. Say "Closed
+  right now" once, with no instructions (Amit, 26 Dec).
+- A dish from a second restaurant asks "Start a new cart?" instead of failing.
+- Each screen scrolls on its own; Home and Genie keep their state.

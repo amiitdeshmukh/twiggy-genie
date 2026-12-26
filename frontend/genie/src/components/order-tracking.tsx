@@ -45,6 +45,10 @@ export function OrdersScreen({ id, placed, token, onExpired, onBrowse }: {
     let timer: ReturnType<typeof setTimeout>;
 
     async function poll(orderId: string) {
+      if (document.hidden) {
+        timer = setTimeout(() => void poll(orderId), 5000);
+        return;
+      }
       try {
         const next = await callTool<Tracking>(token, "track_order", { order_id: orderId }, controller.signal);
         if (controller.signal.aborted) return;
@@ -67,14 +71,12 @@ export function OrdersScreen({ id, placed, token, onExpired, onBrowse }: {
   const current = stages.findIndex(([key]) => key === status);
   const delivered = status === "DELIVERED";
   const eta = tracking?.eta_mins ?? order?.eta_mins ?? 0;
+  const deliveredAt = tracking?.timeline.find((entry) => entry.status === "DELIVERED")?.at;
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 pt-5 pb-6">
-      <h1 className="text-[26px] font-bold tracking-tight">Orders</h1>
-      <p className="mt-1 text-[13.5px] text-muted-foreground">
-        {placed ? "Order placed — here's your live status." : "Your most recent order, live."}
-      </p>
-      <div className="mt-5 space-y-4 text-[14px] [overflow-wrap:anywhere]">
+    <div className="mx-auto w-full max-w-2xl px-4 pt-2 pb-6">
+      <h1 className="text-[20px] font-bold tracking-tight">{placed ? "Order placed" : "Latest order"}</h1>
+      <div className="mt-3 space-y-4 text-[14px] [overflow-wrap:anywhere]">
         {loadError ? (
           <div className="space-y-2">
             <p role="alert" className="text-destructive">{loadError}</p>
@@ -88,19 +90,18 @@ export function OrdersScreen({ id, placed, token, onExpired, onBrowse }: {
           <p className="rounded-xl bg-muted p-4 text-sm">Your orders will appear here after checkout.</p>
         ) : (
           <>
-            <div role="status">
-              <p className="text-[16px] font-bold">{order.restaurant_name}</p>
-              <p className="text-[12.5px] text-muted-foreground">Order #{order.id}</p>
-              <p className="text-muted-foreground">
-                {!tracking ? "Checking delivery status…" : delivered ? "Delivery complete" : eta > 0 ? `Arriving in ~${eta} min` : "Awaiting delivery update"}
+            <div role="status" className="rounded-2xl bg-accent px-4 py-3">
+              <p className="text-[12.5px] font-semibold text-muted-foreground">{order.restaurant_name}</p>
+              <p className="text-[32px] leading-tight font-bold tracking-tight text-accent-foreground tabular-nums">
+                {!tracking ? "Checking…" : delivered ? "Delivered" : eta > 0 ? `${eta} min` : "Any moment"}
+              </p>
+              <p className="text-[13.5px] font-semibold">
+                {delivered
+                  ? deliveredAt && `Arrived at ${time.format(deliveredAt * 1000)}`
+                  : stages[Math.max(0, current)][1]}
               </p>
             </div>
 
-            <div className="h-1 overflow-hidden rounded-full bg-muted" aria-hidden>
-              <motion.div className="h-full rounded-full bg-primary"
-                animate={{ width: `${Math.max(0, current) / (stages.length - 1) * 100}%` }}
-                transition={{ duration: 0.6, ease: [0.32, 0.72, 0, 1] }} />
-            </div>
             <ol aria-label="Delivery timeline">
               {stages.map(([key, label], index) => {
                 const reached = index <= current;

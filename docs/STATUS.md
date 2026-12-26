@@ -38,6 +38,14 @@ Headless Chrome ran against Next.js, the fallback agent, FastMCP and REST with d
 
 Retry refreshed the cart after a simulated connection failure. Mobile checkout and tracking through Confirmed exercised `list_addresses` and `track_order`. An invalid token signed the user out. The flow passed with default stateless JSON and again with stateful SSE, closing all 18 browser sessions.
 
+## V5 dark redesign (26 December) · live
+
+Amit delegated the choice: dark theme (near-black, warm white, amber), large Home headline, one big photo for the top restaurant, restaurant photos kept, no photos on menu rows. Published to the live Vercel site from the working tree with the CLI; **not committed**. Vercel is linked to GitHub, so a push to `main` without these changes would restore the old UI. Rollback: Vercel deployment `dpl_9tWcSqEBCW8VRgWw8GWq4qNTnUSD`.
+
+Lint (one existing warning) and the production build passed; screens were checked at 390x844 with simulated private calls. On the live site, search and menu calls succeeded. Live sign-in, cart, checkout, tracking and Genie chat were not exercised. The backend is unchanged and still the pre-24-hour-token version.
+
+A new logo (a wisp rising from a bowl), favicon, home-screen icon and tab icons were published afterwards the same way; the live page serves both icon files. The logo was drawn as SVG, not in Figma: the connected Figma account is a college account, which the personal-accounts rule excludes.
+
 ## Remaining before submission
 
 1. Confirm the target Neon database is seeded, then deploy the Render Blueprint and verify backend health and catalog counts. Follow the [exact dashboard steps](deployment.md#render-backend).
@@ -124,3 +132,21 @@ submitting.
 ## Singapore configuration and connection reuse · local only
 
 32 API, 21 agent and 4 MCP tests passed. Mocked Psycopg covered reuse, idle recovery, failed writes and no replay. The combined app startup and shutdown smoke passed. Local YAML parsing confirmed one free web service in Singapore. Render region, free capacity, Blueprint sync and live database behavior are unverified.
+
+## UI redesign (26 Dec night) · local only, awaiting Amit's phone review
+
+Frontend only. Fixed the Genie tab using half its height and menus showing 20 of 25 dishes. The menu groups versions into one dish with an options sheet and adds search and a veg toggle. Home shows the delivery address's city with search and sort. Cart offers explain each code, and tracking leads with the arrival time. See [design reference](design-reference.md#v4-direction-26-december).
+
+Lint (one existing PostCSS warning) and the webpack production build passed. Screens were checked at 390x844, and Home width at 320, on a local dev server with real public search and menu calls and simulated cart, address, order and chat responses. Desktop appearance, the live cart/checkout journey and a phone check remain pending.
+
+Follow-up fixes, same night: closed restaurants are marked, sorted last and cannot be added from; adding from a second restaurant offers to start a new cart; a typed coupon code works again; Genie menus group versions like the menu screen; one MCP handshake per sign-in makes each tap a single request; server rejections are no longer retried; tracking pauses in a hidden tab; rate-limit and token-expiry messages match the new backend limits. Checked with mocked writes at 390x844.
+
+Open, needs backend: per-user tables instead of one state row (one process only today), more than two accounts, idempotency dedupe, and city-limited Genie search. Open decision: recent orders and login still use REST because MCP has no tool for them.
+
+## ADD idempotency key · frontend only, server dedupe pending
+
+Each ADD tap sends MCP `tools/call` `add_to_cart` with `arguments.idempotency_key` (string; a UUID on HTTPS and localhost, four random numbers joined by `-` on plain-HTTP LAN). It is not an HTTP header.
+
+The frontend re-sends once with the same key after a timeout, dropped connection, 5xx or "Twiggy API is unavailable", **only when `tools/list` shows `idempotency_key` on `add_to_cart`**. Until then nothing is re-sent, so deploy order does not matter.
+
+Server work: declare an optional `idempotency_key` on the MCP tool, pass it to REST and return the current cart for a key already applied by that user. Declaring the field turns the re-send on, so ship both together. The agent and external clients send no key. Checked with mocked MCP: one send without the field, two sends with the same key once it is declared.

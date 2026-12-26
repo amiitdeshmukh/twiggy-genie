@@ -6,7 +6,8 @@
 import { Check, ChevronDown, LoaderCircle } from "lucide-react";
 import { motion } from "motion/react";
 import { useState } from "react";
-import { DishCard, RestaurantCard, type Dish, type DishActions, type Restaurant } from "@/components/food-card";
+import { DishGroupRow, groupDishes } from "@/components/dish-group";
+import { RestaurantCard, type Dish, type DishActions, type Restaurant } from "@/components/food-card";
 import { Button } from "@/components/ui/button";
 import { rupees } from "@/lib/api";
 import type { Tool } from "@/lib/chat";
@@ -95,7 +96,6 @@ function detailRows(tool: Tool): Row[] {
   if (typeof result.coupon === "string") add("Coupon applied", result.coupon);
   const addresses = result.addresses as { label: string; city: string }[] | undefined;
   if (addresses?.length) add("Addresses", addresses.map((a) => `${a.label}, ${a.city}`).join(" · "));
-  if (typeof result.id === "string" && tool.name === "place_order") add("Order", `#${result.id}`);
   if (typeof result.status === "string") add("Status", result.status.toLowerCase().replaceAll("_", " "));
   if (typeof result.eta_mins === "number") add("Arriving in", `~${result.eta_mins} min`);
   if (typeof result.error === "string") {
@@ -110,7 +110,8 @@ function Catalog({ tool, actions, onOpen }: {
   const [expanded, setExpanded] = useState(false);
   const restaurants = tool.name === "search_restaurants" ? tool.result?.restaurants as Restaurant[] | undefined : undefined;
   const dishes = tool.name === "get_menu" ? tool.result?.dishes as Dish[] | undefined : undefined;
-  const total = restaurants?.length ?? dishes?.length ?? 0;
+  const groups = dishes && groupDishes(dishes);
+  const total = restaurants?.length ?? groups?.length ?? 0;
   if (!total) return null;
   const shown = expanded ? total : 3;
   return (
@@ -122,10 +123,10 @@ function Catalog({ tool, actions, onOpen }: {
             <RestaurantCard row={row} onOpen={onOpen} />
           </motion.div>
         ))}
-        {dishes?.slice(0, shown).map((row, index) => (
-          <motion.div key={row.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+        {groups?.slice(0, shown).map((group, index) => (
+          <motion.div key={group.key} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
             transition={{ delay: Math.min(index * 0.04, 0.2), duration: 0.2, ease: "easeOut" }}>
-            <DishCard row={row} actions={actions} />
+            <DishGroupRow group={group} actions={actions} />
           </motion.div>
         ))}
       </div>
@@ -149,7 +150,7 @@ export function TurnTools({ tools, running, actions, onOpen }: {
       <details className="group">
         <summary className="flex cursor-pointer list-none items-center gap-1.5 py-1 text-[12.5px] text-muted-foreground [&::-webkit-details-marker]:hidden">
           {done
-            ? <Check size={13} className="shrink-0 text-[#15803d]" aria-hidden />
+            ? <Check size={13} className="shrink-0 text-rating" aria-hidden />
             : <LoaderCircle size={13} className="shrink-0 text-primary motion-safe:animate-spin" aria-hidden />}
           <span className="min-w-0 flex-1 truncate">
             {line}<span className="text-muted-foreground/70"> · via MCP</span>

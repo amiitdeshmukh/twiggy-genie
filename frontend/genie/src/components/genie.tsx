@@ -2,7 +2,7 @@
 
 /* Genie is its own screen: chat only. Typing talks to the agent;
    every tap (ADD, menu, coupon, cart) is a direct MCP call, never a prompt. */
-import { ArrowUp, LoaderCircle, RotateCcw, Sparkles } from "lucide-react";
+import { ArrowUp, ArrowUpRight, LoaderCircle, RotateCcw } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { DishActions, Restaurant } from "@/components/food-card";
@@ -17,14 +17,14 @@ import { warmBackend } from "@/lib/retry";
 type Turn = { message: string; label: string; reply: string; tools: Tool[]; error?: string; retry?: boolean; waking?: boolean };
 type Suggestion = { label: string; run: () => void };
 
-const starters = ["Something sweet", "Spicy biryani", "Veg dinner for 2", "Healthy under ₹250"];
+const starters = ["Spicy biryani", "Something sweet", "Veg dinner for 2", "Healthy under ₹250"];
 
-export function Genie({ token, actions, onExpired, onCartChange, onTrack, onOpen, onViewCart, onApplyCoupon }: {
+export function Genie({ token, actions, onExpired, onCartChange, onTrack, onOpen, onViewCart }: {
   token: string; actions: DishActions;
   onExpired: () => void; onCartChange: () => void;
   onTrack: (id?: string, placed?: boolean) => void;
   onOpen: (row: Restaurant) => void;
-  onViewCart: () => void; onApplyCoupon: (code: string) => void;
+  onViewCart: () => void;
 }) {
   const [draft, setDraft] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -58,7 +58,6 @@ export function Genie({ token, actions, onExpired, onCartChange, onTrack, onOpen
     if (tools.has("add_to_cart") || tools.has("apply_coupon") || tools.has("view_cart")) {
       return [
         { label: "View cart", run: onViewCart },
-        { label: "Apply FREEDEL", run: () => onApplyCoupon("FREEDEL") },
         say("Something sweet"),
       ];
     }
@@ -129,7 +128,7 @@ export function Genie({ token, actions, onExpired, onCartChange, onTrack, onOpen
           const unreachable = error instanceof ApiError || error instanceof TypeError;
           if (attempt === 0 && unreachable && !turn.tools.length && !turn.reply
             && !controller.signal.aborted
-            && !(error instanceof ApiError && error.status === 401)) {
+            && !(error instanceof ApiError && [401, 429].includes(error.status))) {
             turn = { ...turn, waking: true };
             publish();
             warmBackend(true);
@@ -144,9 +143,10 @@ export function Genie({ token, actions, onExpired, onCartChange, onTrack, onOpen
       if (error instanceof ApiError && error.status === 401) { onExpired(); return; }
       const unreachable = error instanceof ApiError || error instanceof TypeError;
       const canRetry = unreachable && !turn.tools.length && !turn.reply;
-      turn = { ...turn, retry: canRetry, error: canRetry
-        ? "Couldn't connect to Genie. Please try again."
-        : "Genie's reply was interrupted. Check your cart before repeating an action." };
+      const limited = error instanceof ApiError && error.status === 429;
+      turn = { ...turn, retry: canRetry, error: limited ? "Too many messages. Try again in a minute."
+        : canRetry ? "Couldn't connect to Genie. Please try again."
+          : "Genie's reply got cut off. Your cart shows what was added." };
       if (turn.tools.some((tool) => cartTools.has(tool.name))) onCartChange();
       publish();
     } finally {
@@ -163,24 +163,22 @@ export function Genie({ token, actions, onExpired, onCartChange, onTrack, onOpen
           follow.current = scrollHeight - scrollTop - clientHeight < 64;
         }}>
         {turns.length === 0 ? (
-          <div className="px-4 pt-14 pb-6 text-center">
-            <span className="mx-auto grid size-12 place-items-center rounded-full bg-accent text-primary">
-              <Sparkles size={22} aria-hidden />
-            </span>
-            <h1 className="mt-4 text-[26px] font-bold tracking-tight">What are you craving?</h1>
-            <p className="mx-auto mt-1.5 max-w-sm text-[14px] text-muted-foreground">
-              Ask in your own words. Genie searches, builds your cart and tracks your order over MCP.
+          <div className="flex min-h-full flex-col justify-end px-4 pt-6">
+            <h1 className="text-[22px] font-bold tracking-tight">What are you craving?</h1>
+            <p className="mt-1 text-[13.5px] text-muted-foreground">
+              Say a dish, a budget or a mood. Genie finds it and fills your cart.
             </p>
-            <div className="mt-6 flex flex-wrap justify-center gap-2" aria-label="Try asking">
-              {starters.map((text, index) => (
-                <motion.span key={text} initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: index * 0.05, type: "spring", stiffness: 500, damping: 28 }}>
-                  <Button type="button" variant="outline" size="sm" disabled={busy}
-                    className="h-9 rounded-full border-border bg-white px-4 text-[13px] font-semibold shadow-none"
-                    onClick={() => void send(text)}>{text}</Button>
-                </motion.span>
+            <ul className="mt-4 divide-y divide-border border-t border-border" aria-label="Try asking">
+              {starters.map((text) => (
+                <li key={text}>
+                  <button type="button" disabled={busy} onClick={() => void send(text)}
+                    className="flex w-full items-center justify-between py-3 text-left text-[14.5px] font-semibold">
+                    {text}
+                    <ArrowUpRight size={16} className="shrink-0 text-muted-foreground" aria-hidden />
+                  </button>
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
         ) : (
           <div className="space-y-6 px-4 pt-5 pb-6">
@@ -216,7 +214,7 @@ export function Genie({ token, actions, onExpired, onCartChange, onTrack, onOpen
                             animate={{ opacity: 1, scale: 1 }}
                             transition={{ delay: chipIndex * 0.05, type: "spring", stiffness: 500, damping: 28 }}>
                             <Button type="button" variant="outline" size="sm"
-                              className="h-9 rounded-full border-border bg-white px-4 text-[13px] font-semibold shadow-none"
+                              className="h-9 rounded-full border-border bg-card px-4 text-[13px] font-semibold shadow-none"
                               onClick={chip.run}>{chip.label}</Button>
                           </motion.span>
                         ))}
@@ -236,7 +234,7 @@ export function Genie({ token, actions, onExpired, onCartChange, onTrack, onOpen
         setDraft("");
         void send(message);
       }}>
-        <div className="flex items-center gap-1 rounded-full border border-input bg-white py-1 pr-1 pl-4 shadow-[0_2px_12px_rgba(28,25,23,0.08)] transition-shadow focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
+        <div className="flex items-center gap-1 rounded-full border border-input bg-card py-1 pr-1 pl-4 transition-shadow focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
           <textarea rows={1} maxLength={4000} value={draft} onChange={(event) => setDraft(event.target.value)}
             aria-label="Ask Genie" placeholder="Ask Genie anything…"
             onKeyDown={(event) => {
@@ -247,7 +245,7 @@ export function Genie({ token, actions, onExpired, onCartChange, onTrack, onOpen
             }}
             className="field-sizing-content max-h-24 min-h-9 min-w-0 flex-1 resize-none py-2 text-[14.5px] leading-5 outline-none placeholder:text-muted-foreground" />
           <Button type="submit" size="icon" aria-label="Send message" disabled={busy || !draft.trim()}
-            className="size-9 shrink-0 rounded-full bg-primary text-white hover:bg-[#9a3412] disabled:bg-primary disabled:opacity-100">
+            className="size-9 shrink-0 rounded-full disabled:bg-primary disabled:opacity-100">
             {busy ? <LoaderCircle className="size-4 motion-safe:animate-spin" /> : <ArrowUp className="size-4" />}
           </Button>
         </div>

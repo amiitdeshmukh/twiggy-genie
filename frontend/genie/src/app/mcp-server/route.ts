@@ -33,4 +33,4 @@ async function proxy(request: Request) {
   }
 }
 
-export { proxy as POST, proxy as DELETE };
+export { proxy as POST };

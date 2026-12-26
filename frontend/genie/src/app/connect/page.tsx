@@ -166,7 +166,7 @@ export default function Connect() {
             </dl>
             <h2 className="mt-4 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">Copy an example prompt</h2>
             <div className="mt-2 flex flex-wrap gap-2">
-              {["Find veg biryani under ₹400", "Reorder my usual"].map((prompt) => (
+              {["Find veg biryani under ₹400", "Add the best-rated one to my cart"].map((prompt) => (
                 <CopyButton key={prompt} label={prompt} value={prompt} />
               ))}
             </div>

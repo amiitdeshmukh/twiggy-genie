@@ -1,14 +1,14 @@
 "use client";
 
-/* Menu is its own screen: restaurant, dishes, ADD. Taps call MCP directly. */
-import { ArrowLeft, RotateCcw } from "lucide-react";
-import { motion } from "motion/react";
+/* Menu is its own screen: find a dish, add it. Taps call MCP directly. */
+import { ArrowLeft, RotateCcw, Search } from "lucide-react";
 import { useEffect, useState } from "react";
-import { DishCard, RatingPill, type Dish, type DishActions, type Restaurant } from "@/components/food-card";
+import { DishGroupRow, groupDishes } from "@/components/dish-group";
+import { Rating, type Dish, type DishActions, type Restaurant } from "@/components/food-card";
 import { Button } from "@/components/ui/button";
 import { humanError } from "@/lib/api";
-import { restaurantPhoto } from "@/lib/food-images";
 import { callTool } from "@/lib/mcp";
+import { restaurantPhoto } from "@/lib/food-images";
 
 export function Menu({ token, restaurant, actions, onBack, onExpired }: {
   token: string; restaurant: Restaurant; actions: DishActions;
@@ -17,10 +17,13 @@ export function Menu({ token, restaurant, actions, onBack, onExpired }: {
   const [dishes, setDishes] = useState<Dish[] | null>(null);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
+  const [query, setQuery] = useState("");
+  const [vegOnly, setVegOnly] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
-    callTool<{ dishes: Dish[] }>(token, "get_menu", { restaurant_id: restaurant.id },
+    // 50 is the tool's maximum; the default of 20 would hide dishes.
+    callTool<{ dishes: Dish[] }>(token, "get_menu", { restaurant_id: restaurant.id, limit: 50 },
       controller.signal, { retry: true })
       .then((result) => { if (!controller.signal.aborted) setDishes(result.dishes); })
       .catch((err: Error) => {
@@ -31,38 +34,56 @@ export function Menu({ token, restaurant, actions, onBack, onExpired }: {
     return () => controller.abort();
   }, [token, restaurant.id, reload, onExpired]);
 
+  const term = query.trim().toLowerCase();
+  const closed = restaurant.is_open === false;
+  const groups = groupDishes(dishes ?? []).filter((group) =>
+    (!vegOnly || group.veg_type === "veg") && group.name.toLowerCase().includes(term));
+
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 pt-3 pb-6 lg:max-w-5xl">
-      <button type="button" onClick={onBack}
-        className="flex items-center gap-1 py-1 text-[14px] font-semibold text-primary">
-        <ArrowLeft size={17} aria-hidden /> Back
-      </button>
-      <div className="mt-2 flex items-center gap-4">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={restaurantPhoto(restaurant.id, restaurant.cuisines, 320)} alt=""
-          className="size-[72px] shrink-0 rounded-2xl object-cover" />
-        <div className="min-w-0">
-          <h1 className="flex items-center gap-2 text-[22px] font-bold tracking-tight">
-            <span className="truncate">{restaurant.name}</span>
-            <RatingPill rating={restaurant.rating} />
-          </h1>
-          <p className="mt-0.5 truncate text-[13px] text-muted-foreground">
-            {restaurant.cuisines.join(", ")} · {restaurant.city} · {restaurant.delivery_mins} min
-          </p>
-          <p className="mt-0.5 text-[12.5px] font-semibold text-primary">50% off up to ₹100 · TWIGGY50</p>
+    <div className="mx-auto w-full max-w-3xl px-4 pb-4 lg:max-w-5xl">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={restaurantPhoto(restaurant.id, restaurant.cuisines, 800)} alt=""
+        className={`-mx-4 h-36 w-[calc(100%+2rem)] max-w-none object-cover ${closed ? "opacity-50 grayscale" : ""}`} />
+      <div className="sticky top-0 z-10 -mx-4 bg-background px-4 pt-2 pb-2">
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={onBack} aria-label="Back"
+            className="-ml-2 grid size-10 shrink-0 place-items-center rounded-full">
+            <ArrowLeft size={20} aria-hidden />
+          </button>
+          <div className="min-w-0">
+            <h1 className="truncate text-[24px] leading-tight font-extrabold tracking-tight">{restaurant.name}</h1>
+            <p className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+              <Rating value={restaurant.rating} />
+              <span className="truncate">· {restaurant.delivery_mins} min · {restaurant.cuisines.join(", ")}</span>
+            </p>
+          </div>
+        </div>
+        <div className="mt-2 flex gap-2">
+          <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-md bg-muted px-3 focus-within:ring-2 focus-within:ring-ring">
+            <Search size={16} className="shrink-0 text-muted-foreground" aria-hidden />
+            <input type="search" value={query} onChange={(event) => setQuery(event.target.value)}
+              aria-label="Search this menu" placeholder="Search this menu"
+              className="min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-[14px] placeholder:text-muted-foreground" />
+          </label>
+          <button type="button" aria-pressed={vegOnly} onClick={() => setVegOnly(!vegOnly)}
+            className="h-10 shrink-0 rounded-md border border-border px-3 text-[13px] font-semibold aria-pressed:border-rating aria-pressed:bg-rating aria-pressed:text-background">
+            Veg only
+          </button>
         </div>
       </div>
 
+      {closed && (
+        <p className="rounded-lg bg-accent px-3 py-2 text-[13px] font-bold text-accent-foreground">Closed right now</p>
+      )}
       {dishes === null && !error && (
-        <div role="status" aria-label="Loading menu" className="mt-4">
-          {[0, 1, 2, 3].map((row) => (
-            <div key={row} className="skeleton-row flex items-center gap-4 py-4">
+        <div role="status" aria-label="Loading menu">
+          {[0, 1, 2, 3, 4].map((row) => (
+            <div key={row} className="skeleton-row flex items-center gap-3 py-4">
               <div className="min-w-0 flex-1 space-y-2">
                 <div className="h-4 w-2/5 rounded bg-muted" />
                 <div className="h-3 w-1/4 rounded bg-muted" />
-                <div className="h-4 w-1/5 rounded bg-muted" />
               </div>
-              <div className="size-[84px] shrink-0 rounded-2xl bg-muted" />
+              <div className="h-9 w-[84px] shrink-0 rounded-md bg-muted" />
             </div>
           ))}
         </div>
@@ -77,14 +98,11 @@ export function Menu({ token, restaurant, actions, onBack, onExpired }: {
         </div>
       )}
       {dishes !== null && (
-        <div className="mt-2 lg:grid lg:grid-cols-2 lg:gap-x-12">
-          {dishes.map((row, index) => (
-            <motion.div key={row.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: Math.min(index * 0.03, 0.24), duration: 0.2, ease: "easeOut" }}>
-              <DishCard row={row} actions={actions} />
-            </motion.div>
-          ))}
-        </div>
+        groups.length ? (
+          <div className="divide-y divide-border lg:grid lg:grid-cols-2 lg:gap-x-12 lg:divide-y-0">
+            {groups.map((group) => <DishGroupRow key={group.key} group={group} actions={{ ...actions, closed }} />)}
+          </div>
+        ) : <p className="py-10 text-center text-sm text-muted-foreground">No dishes match.</p>
       )}
     </div>
   );

@@ -2,22 +2,20 @@
 
 @theme inline {
   --font-sans: "DM Sans Variable", Arial, sans-serif;
-  --color-background: #ffffff;
-  --color-foreground: #1c1917;
-  --color-card: #fff;
-  --color-primary: #c2410c;
-  --color-primary-foreground: #fff;
-  --color-muted: #f5f5f4;
-  --color-muted-foreground: #78716c;
-  --color-accent: #fff1e6;
-  --color-accent-foreground: #9a3412;
-  --color-border: #e7e5e4;
-  --color-input: #d6d3d1;
-  --color-ring: #c2410c;
-  --color-destructive: #a13224;
-  --color-rating: #15803d;
-  --color-rating-soft: #dcfce7;
-  --color-amber: #995c08;
+  --color-background: #100f0e;
+  --color-foreground: #f6f1e9;
+  --color-card: #1a1816;
+  --color-primary: #ffb52e;
+  --color-primary-foreground: #1b1204;
+  --color-muted: #1f1d1a;
+  --color-muted-foreground: #a59d92;
+  --color-accent: #2b2215;
+  --color-accent-foreground: #ffcb6b;
+  --color-border: #2e2a26;
+  --color-input: #413c36;
+  --color-ring: #ffb52e;
+  --color-destructive: #ff8f7a;
+  --color-rating: #4ade80;
   --radius-lg: 8px;
   --radius-xl: 10px;
   --radius-2xl: 12px;
@@ -25,21 +23,25 @@
 }
 
 @layer base {
+  :root { color-scheme: dark; }
   body { @apply bg-background text-foreground font-sans antialiased; }
   button:not(:disabled) { cursor: pointer; }
   ::selection { @apply bg-accent text-accent-foreground; }
 }
 
-.cart-sheet {
+.sheet {
   inset: auto 0 0;
   width: 100%;
-  max-width: 100%;
-  max-height: min(85dvh, 48rem);
-  margin: 0;
+  max-width: 32rem;
+  max-height: 85dvh;
+  margin: 0 auto;
+  border-radius: 16px 16px 0 0;
   padding-bottom: env(safe-area-inset-bottom);
+  background: var(--color-card);
+  color: var(--color-foreground);
 }
 
-.cart-sheet::backdrop { background: #251b1666; }
+.sheet::backdrop { background: #000000b3; }
 
 /* Horizontal rails: hidden scrollbar + right fade = scroll affordance. */
 .rail { scrollbar-width: none; -webkit-mask-image: linear-gradient(to right, black calc(100% - 28px), transparent); mask-image: linear-gradient(to right, black calc(100% - 28px), transparent); }
@@ -49,21 +51,15 @@
 @media (prefers-reduced-motion: no-preference) {
   button:not(:disabled) { transition: transform 0.15s ease, background-color 0.15s ease, color 0.15s ease; }
   button:not(:disabled):active { transform: scale(0.97); }
-  .cart-sheet[open] { animation: sheet-up 0.28s cubic-bezier(0.32, 0.72, 0, 1); }
-  .cart-sheet::backdrop { animation: fade-in 0.2s ease; }
-  .order-dialog { animation: sheet-up 0.28s cubic-bezier(0.32, 0.72, 0, 1); }
-  .order-overlay { animation: fade-in 0.2s ease; }
-  @media (min-width: 40rem) {
-    .order-dialog { animation: pop-in 0.22s cubic-bezier(0.32, 0.72, 0, 1); }
-  }
+  .sheet[open] { animation: sheet-up 0.28s cubic-bezier(0.32, 0.72, 0, 1); }
+  .sheet::backdrop { animation: fade-in 0.2s ease; }
   .skeleton-row { position: relative; overflow: hidden; }
   .skeleton-row::after {
     content: ""; position: absolute; inset: 0;
-    background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,0.65) 50%, transparent 70%);
+    background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,0.06) 50%, transparent 70%);
     animation: shimmer 1.3s infinite;
   }
 }
 @keyframes sheet-up { from { transform: translateY(48px); opacity: 0.6; } }
 @keyframes fade-in { from { opacity: 0; } }
-@keyframes pop-in { from { opacity: 0; scale: 0.96; } }
 @keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }

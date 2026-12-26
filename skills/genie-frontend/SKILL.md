@@ -19,7 +19,7 @@ For the shared backend, point Next.js at the `/api` and `/agent` bases and the f
 
 Commands from frontend/genie: `npm install`, `npm run dev`, `npm run lint`, `npm run build`. Use the [browser smoke flow](../../docs/testing-and-evals.md#commands) to check chat, cart, desktop and mobile checkout, and live tracking against the fallback agent.
 
-For catalog and cart layout, check 390 and 1440 px in Chrome. Use a long restaurant name and expanded tool arguments, check the four-card preview and verify the mobile bar clears the composer. Select a coupon chip and press Apply.
+For catalog and cart layout, check 390 and 1440 px in Chrome. Use a long restaurant name and expanded tool arguments, check the four-card preview and verify the mobile bar clears the composer. Open a dish's options sheet, add and remove a version, and apply a coupon from Offers.
 
 Use the [responsive checkout checks](../../docs/testing-and-evals.md#commands) for login, the mobile bar, address selection and tracking. Keep ETA and step times tied to reported data.
 

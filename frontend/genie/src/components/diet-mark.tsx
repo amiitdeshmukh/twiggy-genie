@@ -1,7 +1,7 @@
 const diets: Record<string, { label: string; color: string }> = {
-  veg: { label: "Vegetarian", color: "text-green-700" },
-  nonveg: { label: "Non-vegetarian", color: "text-red-700" },
-  egg: { label: "Contains egg", color: "text-amber-700" },
+  veg: { label: "Vegetarian", color: "text-green-500" },
+  nonveg: { label: "Non-vegetarian", color: "text-red-500" },
+  egg: { label: "Contains egg", color: "text-amber-500" },
 };
 
 export function DietMark({ type }: { type: string }) {

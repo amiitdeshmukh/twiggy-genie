@@ -66,17 +66,16 @@ export function Checkout({ cart, token, onExpired, onClose, onPlaced, onCheckOrd
 
   const busy = phase === "placing";
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 pt-3 pb-6">
+    <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col px-4 pt-1">
       <button type="button" onClick={onClose} disabled={busy}
-        className="flex items-center gap-1 py-1 text-[14px] font-semibold text-primary">
-        <ArrowLeft size={17} aria-hidden /> Cart
+        className="flex w-fit items-center gap-2 py-2 text-[20px] font-bold tracking-tight">
+        <ArrowLeft size={20} aria-hidden /> Checkout
       </button>
-      <h1 className="mt-2 text-[26px] font-bold tracking-tight">Checkout</h1>
 
-      <form className="mt-5" onSubmit={(event) => { event.preventDefault(); void place(); }}>
+      <form className="mt-2 flex flex-1 flex-col" onSubmit={(event) => { event.preventDefault(); void place(); }}>
         <fieldset disabled={phase !== "ready"}>
-          <legend className="text-[15px] font-bold">Delivery address</legend>
-          <div className="mt-3 space-y-2">
+          <legend className="text-[14px] font-bold">Delivery address</legend>
+          <div className="mt-2 space-y-2">
             {addresses?.length === 0 && (
               <p className="text-[13.5px] text-muted-foreground">You have no saved delivery addresses.</p>
             )}
@@ -95,7 +94,7 @@ export function Checkout({ cart, token, onExpired, onClose, onPlaced, onCheckOrd
             )}
             {addresses?.map((address) => (
               <label key={address.id}
-                className="flex cursor-pointer items-start gap-3 rounded-2xl border border-border p-4 has-[:checked]:border-primary has-[:checked]:bg-accent/50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
+                className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-3 has-[:checked]:border-primary has-[:checked]:bg-accent/50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
                 <span className="min-w-0 flex-1">
                   <span className="block text-[14.5px] font-bold">{address.label}</span>
                   <span className="mt-0.5 block text-[13.5px] text-muted-foreground">
@@ -111,8 +110,8 @@ export function Checkout({ cart, token, onExpired, onClose, onPlaced, onCheckOrd
           </div>
         </fieldset>
 
-        <section aria-label="Order summary" className="mt-7">
-          <h2 className="text-[15px] font-bold">{cart.restaurant_name}</h2>
+        <section aria-label="Order summary" className="mt-5 mb-4">
+          <h2 className="text-[14px] font-bold">{cart.restaurant_name}</h2>
           <ul className="mt-2.5 space-y-1.5 text-[14px] tabular-nums">
             {cart.items.map((item) => (
               <li key={item.id} className="flex justify-between gap-3">
@@ -122,8 +121,9 @@ export function Checkout({ cart, token, onExpired, onClose, onPlaced, onCheckOrd
           </ul>
           <dl className="mt-3 space-y-1.5 border-t border-border pt-3 text-[14px] tabular-nums">
             {billingRows(cart.totals).map(([label, amount]) => (
-              <div key={label} className={`flex justify-between ${amount < 0 ? "text-[#15803d]" : "text-muted-foreground"}`}>
-                <dt>{label === "Subtotal" ? "Item total" : label}</dt><dd>{rupees(amount)}</dd>
+              <div key={label} className={`flex justify-between ${amount < 0 ? "text-rating" : "text-muted-foreground"}`}>
+                <dt>{label === "Subtotal" ? "Item total" : label}</dt>
+                <dd>{label === "Delivery" && amount === 0 ? "Free" : rupees(amount)}</dd>
               </div>
             ))}
             <div className="flex justify-between border-t border-border pt-3 text-[16px] font-bold">
@@ -131,23 +131,24 @@ export function Checkout({ cart, token, onExpired, onClose, onPlaced, onCheckOrd
             </div>
           </dl>
           {cart.coupon && (
-            <p className="mt-2 text-[13px] font-semibold text-[#15803d]">{cart.coupon} applied</p>
+            <p className="mt-2 text-[13px] font-semibold text-rating">{cart.coupon} applied</p>
           )}
         </section>
 
-        {error && <p role="alert" className="mt-5 rounded-xl bg-accent px-3.5 py-2.5 text-[13.5px] font-medium text-destructive">{error}</p>}
+        <div className="sticky bottom-0 -mx-4 mt-auto bg-background px-4 py-3">
+        {error && <p role="alert" className="mb-2 rounded-xl bg-accent px-3.5 py-2.5 text-[13.5px] font-medium text-destructive">{error}</p>}
         {confirmHigh && !error && (
-          <p role="status" className="mt-5 text-[13.5px] text-muted-foreground">
+          <p role="status" className="mb-2 text-[13.5px] text-muted-foreground">
             Orders over ₹2,000 need a second confirmation.
           </p>
         )}
         {phase === "check" ? (
-          <Button type="button" className="mt-6 h-12 w-full rounded-full text-[15px] font-bold" onClick={onCheckOrders}>
+          <Button type="button" className="h-12 w-full rounded-xl text-[15px] font-bold" onClick={onCheckOrders}>
             Check my orders
           </Button>
         ) : (
           <Button type="submit" disabled={!selected || busy}
-            className="mt-6 flex h-12 w-full items-center justify-between rounded-full px-5 text-[15px] font-bold tabular-nums disabled:opacity-70">
+            className="flex h-12 w-full items-center justify-between rounded-xl px-5 text-[15px] font-bold tabular-nums disabled:opacity-70">
             <span>{busy ? "Placing order…" : confirmHigh ? "Confirm order" : "Place order"}</span>
             <span className="flex items-center gap-1.5">
               {rupees(cart.totals.total)}
@@ -157,6 +158,7 @@ export function Checkout({ cart, token, onExpired, onClose, onPlaced, onCheckOrd
             </span>
           </Button>
         )}
+        </div>
       </form>
     </div>
   );

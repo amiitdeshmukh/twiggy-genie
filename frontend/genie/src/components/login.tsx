@@ -1,8 +1,9 @@
 "use client";
 
-import { ArrowRight, LoaderCircle, Utensils } from "lucide-react";
+import { ArrowRight, LoaderCircle } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useState, type FormEvent } from "react";
+import { GenieGlyph } from "@/components/genie-glyph";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api, type Session } from "@/lib/api";
@@ -14,13 +15,13 @@ export const accounts = [
   { name: "Priya", email: "priya@twiggy.in", password: "priya1234" },
 ];
 
-export function Wordmark() {
+export function Wordmark({ compact }: { compact?: boolean }) {
   return (
     <div className="flex shrink-0 items-center gap-2 text-[15px] font-semibold tracking-tight">
       <span className="grid size-7 place-items-center rounded-lg bg-primary text-primary-foreground">
-        <Utensils size={16} aria-hidden />
+        <GenieGlyph size={19} />
       </span>
-      Twiggy Genie
+      <span className={compact ? "sr-only sm:not-sr-only" : undefined}>Twiggy Genie</span>
     </div>
   );
 }
@@ -71,8 +72,7 @@ export function Login({ onLogin }: { onLogin: (session: Session) => void }) {
         </header>
 
         <section className="min-w-0 p-5 md:p-7">
-          <h1 className="text-[22px] font-bold tracking-tight">Sign in to Twiggy Genie</h1>
-          <p className="mt-1 text-[13px] text-muted-foreground">Use your email and password or a demo account.</p>
+          <h1 className="text-[22px] font-bold tracking-tight">Sign in</h1>
 
           <form className="mt-5 grid gap-3 text-[13px]" onSubmit={submit}>
             <label className="grid gap-1.5 font-medium">
