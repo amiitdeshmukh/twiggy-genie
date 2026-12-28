@@ -94,7 +94,7 @@ async def run_llm(chat, api_key, tools, emit, *, provider: str = "gemini", user_
     graph = builder.compile(store=MEMORY_STORE)
 
     messages = [(m.role, m.content[:600]) for m in chat.history[-6:]] + [("user", chat.message)]
-    run_config = {"recursion_limit": 8, "configurable": {"user_id": user_id}}
+    run_config = {"recursion_limit": 16, "configurable": {"user_id": user_id}}
     async for event in graph.astream_events({"messages": messages}, run_config, version="v2"):
         kind, name, data = event["event"], event["name"], event["data"]
         if kind == "on_chat_model_stream":

@@ -24,7 +24,7 @@ class TurnTests(ChatTestCase):
         with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}), patch("agents.turn.run_gemini", interrupted):
             events = self.chat("add D0123")
         self.assertEqual(self.calls, [])
-        self.assertIn("check your cart", events[-2]["delta"])
+        self.assertIn("in your cart", events[-2]["delta"])
 
     def test_openai_failure_falls_back_to_gemini(self):
         async def fake_gemini(chat, key, tools, emit, **_kwargs):
@@ -60,3 +60,26 @@ class TurnTests(ChatTestCase):
         events = self.chat("Show my cart")
         self.assertEqual(events[-3]["result"], {"error": "Valid Bearer token required"})
         self.assertEqual(events[-2], {"type": "error", "message": "Valid Bearer token required"})
+
+
+    def test_order_it_places_current_cart_without_llm(self):
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}), \
+                patch("agents.turn.run_gemini", new=AsyncMock(side_effect=AssertionError("LLM must not run"))):
+            events = self.chat("Order it I said")
+        self.assertEqual([name for name, _ in self.calls], ["preview_order", "place_order"])
+        self.assertEqual(self.calls[-1][1]["confirmation_id"], "CNF123")
+        self.assertIn("Order placed! ORD123", events[-2]["delta"])
+
+    def test_yes_after_preview_question_places_order(self):
+        events = self.client.post(
+            "/chat", headers={"Authorization": "Bearer test-token"},
+            json={"message": "yes", "history": [
+                {"role": "assistant", "content": "Total ₹250. Shall I place this order?"},
+            ]},
+        )
+        self.assertEqual(events.status_code, 200)
+        self.assertEqual([name for name, _ in self.calls], ["preview_order", "place_order"])
+
+    def test_plain_yes_without_preview_does_not_place(self):
+        self.chat("yes")
+        self.assertNotIn("place_order", [name for name, _ in self.calls])
