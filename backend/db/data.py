@@ -27,6 +27,7 @@ USERS = {
 
 
 def dish_category(name):
+    """Infer a menu category (Biryani, South Indian or Mains) from a dish name."""
     name = name.casefold()
     if "biryani" in name:
         return "Biryani"
@@ -36,6 +37,7 @@ def dish_category(name):
 
 
 def sample_data():
+    """Generate deterministic fallback restaurants and dishes when no dataset is present."""
     restaurants = []
     dishes = []
     for number in range(1, 25):
@@ -59,11 +61,13 @@ def sample_data():
 
 
 def read_dataset(directory):
+    """Read restaurants.json and dishes.json from the local dataset directory."""
     return tuple(json.loads((directory / f"{name}.json").read_text(encoding="utf-8"))
                  for name in ("restaurants", "dishes"))
 
 
 def read_catalog(database_url):
+    """Load the seeded restaurant and dish JSONB catalog from Neon Postgres."""
     try:
         with psycopg.connect(database_url) as db:
             db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
@@ -75,6 +79,7 @@ def read_catalog(database_url):
 
 
 def haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    """Compute great-circle distance in kilometers between two lat/lng coordinates."""
     r = 6371.0
     p1, p2 = math.radians(lat1), math.radians(lat2)
     dp = math.radians(lat2 - lat1)
@@ -94,6 +99,7 @@ def estimate_eta_mins(restaurant: dict, prep_mins: int, dest_lat: float | None =
 
 
 def load_data(directory, database_url=None):
+    """Load, sanitize and enrich the restaurant and dish catalog at startup."""
     catalog = read_catalog(database_url) if database_url else None
     if catalog is None:
         try:

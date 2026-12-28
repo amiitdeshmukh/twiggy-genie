@@ -34,20 +34,24 @@ from core.errors import DomainError
 
 
 def _store():
+    """Lazily import db.store so MCP modules can be imported before DB config is set."""
     from db import store
     return store
 
 
 def _auth_service():
+    """Lazily import services.auth_service to avoid circular startup imports."""
     from services import auth_service
     return auth_service
 
 
 def _digest(raw: str) -> str:
+    """Return the hex SHA-256 hash of a raw token or authorization code."""
     return sha256(raw.encode()).hexdigest()
 
 
 def _is_allowed_redirect(uri: AnyUrl) -> bool:
+    """Allow only HTTPS redirect URIs or localhost/127.0.0.1 callbacks."""
     parsed = urlparse(str(uri))
     if parsed.scheme == "https" and parsed.hostname:
         return True
@@ -61,21 +65,25 @@ class TwiggyOAuthProvider(OAuthAuthorizationServerProvider[AuthorizationCode, Re
 
     def __init__(self) -> None:
         # Short-lived pending consent requests and one-time auth codes (5–10 min TTL).
+        """Initialize in-memory stores for short-lived consent requests and auth codes."""
         self._pending: dict[str, dict] = {}
         self._codes: dict[str, dict] = {}
 
     def _prune_ephemeral(self) -> None:
+        """Discard expired pending consent requests and unused authorization codes."""
         now = time()
         self._pending = {k: v for k, v in self._pending.items() if v["expires_at"] > now}
         self._codes = {k: v for k, v in self._codes.items() if v["expires_at"] > now}
 
     async def get_client(self, client_id: str) -> OAuthClientInformationFull | None:
+        """Load a dynamically registered OAuth client by client_id."""
         data = _store().STATE.get("oauth_clients", {}).get(client_id)
         if not data:
             return None
         return OAuthClientInformationFull.model_validate(data)
 
     async def register_client(self, client_info: OAuthClientInformationFull) -> None:
+        """Validate redirect URIs and persist a dynamically registered OAuth client."""
         uris = client_info.redirect_uris or []
         if not uris or not all(_is_allowed_redirect(uri) for uri in uris):
             raise RegistrationError(
@@ -87,6 +95,7 @@ class TwiggyOAuthProvider(OAuthAuthorizationServerProvider[AuthorizationCode, Re
             st.save("oauth_clients", client_info.client_id, client_info.model_dump(mode="json"))
 
     async def authorize(self, client: OAuthClientInformationFull, params: AuthorizationParams) -> str:
+        """Store a pending PKCE authorization request and redirect to the consent page."""
         self._prune_ephemeral()
         req_id = secrets.token_urlsafe(24)
         csrf = secrets.token_urlsafe(24)
@@ -105,6 +114,7 @@ class TwiggyOAuthProvider(OAuthAuthorizationServerProvider[AuthorizationCode, Re
         return f"{public_base_url()}/oauth/consent?req={req_id}"
 
     def get_pending_consent(self, req_id: str) -> dict | None:
+        """Look up an unexpired pending consent request by req_id."""
         self._prune_ephemeral()
         return self._pending.get(req_id)
 
@@ -146,6 +156,7 @@ class TwiggyOAuthProvider(OAuthAuthorizationServerProvider[AuthorizationCode, Re
     async def load_authorization_code(
         self, client: OAuthClientInformationFull, authorization_code: str
     ) -> AuthorizationCode | None:
+        """Load an unexpired one-time authorization code for a client."""
         self._prune_ephemeral()
         record = self._codes.get(_digest(authorization_code))
         if not record or record["client_id"] != client.client_id:
@@ -165,6 +176,7 @@ class TwiggyOAuthProvider(OAuthAuthorizationServerProvider[AuthorizationCode, Re
     def _mint_tokens(
         self, *, user_id: str, client_id: str, client_name: str, scopes: list[str], resource: str | None
     ) -> OAuthToken:
+        """Issue a paired access and refresh token and persist only their SHA-256 digests."""
         access_raw = secrets.token_hex(32)
         refresh_raw = secrets.token_urlsafe(36)
         now = time()
@@ -213,6 +225,7 @@ class TwiggyOAuthProvider(OAuthAuthorizationServerProvider[AuthorizationCode, Re
     async def exchange_authorization_code(
         self, client: OAuthClientInformationFull, authorization_code: AuthorizationCode
     ) -> OAuthToken:
+        """Consume a valid authorization code and mint OAuth access and refresh tokens."""
         record = self._codes.pop(_digest(authorization_code.code), None)
         if not record or record["client_id"] != client.client_id:
             raise AuthorizeError("invalid_request", "Authorization code is invalid or expired")
@@ -227,6 +240,7 @@ class TwiggyOAuthProvider(OAuthAuthorizationServerProvider[AuthorizationCode, Re
     async def load_refresh_token(
         self, client: OAuthClientInformationFull, refresh_token: str
     ) -> RefreshToken | None:
+        """Load an unexpired refresh token belonging to the requesting client."""
         record = _store().STATE.get("oauth_refresh_tokens", {}).get(_digest(refresh_token))
         if not record or record["client_id"] != client.client_id or record["expires_at"] <= time():
             return None
@@ -245,6 +259,7 @@ class TwiggyOAuthProvider(OAuthAuthorizationServerProvider[AuthorizationCode, Re
         refresh_token: RefreshToken,
         scopes: list[str],
     ) -> OAuthToken:
+        """Rotate a refresh token and invalidate its previous access token."""
         old_digest = _digest(refresh_token.token)
         st = _store()
         with st.LOCK:
@@ -267,6 +282,7 @@ class TwiggyOAuthProvider(OAuthAuthorizationServerProvider[AuthorizationCode, Re
         )
 
     async def load_access_token(self, token: str) -> AccessToken | None:
+        """Verify a hashed OAuth or Bearer login token and return its AccessToken info."""
         session = _store().STATE.get("tokens", {}).get(_digest(token.strip()))
         if not isinstance(session, dict) or session["expires_at"] <= time() or _auth_service().get_user(session["user_id"]) is None:
             return None
@@ -280,6 +296,7 @@ class TwiggyOAuthProvider(OAuthAuthorizationServerProvider[AuthorizationCode, Re
         )
 
     async def revoke_token(self, token: AccessToken | RefreshToken) -> None:
+        """Revoke an access or refresh token along with its paired token."""
         digest = _digest(token.token)
         st = _store()
         with st.LOCK:

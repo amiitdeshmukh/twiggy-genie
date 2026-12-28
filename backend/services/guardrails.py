@@ -28,6 +28,7 @@ ALLERGEN_ALIASES: dict[str, str] = {
 
 
 def normalize_allergens(raw: list[str] | None) -> list[str]:
+    """Map user-entered allergen names and plurals to canonical dataset keys."""
     result: list[str] = []
     for item in raw or []:
         key = item.strip().casefold().replace("-", "_")

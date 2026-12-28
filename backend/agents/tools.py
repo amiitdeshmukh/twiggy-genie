@@ -25,12 +25,14 @@ async def cached_tools(token):
 
 
 async def assign_add_key(request, handler):
+    """MCP interceptor that injects a fresh UUIDv4 idempotency_key on every add_to_cart."""
     if request.name == "add_to_cart":
         request = request.override(args={**request.args, "idempotency_key": str(uuid4())})
     return await handler(request)
 
 
 def mcp_client(token):
+    """Create a Streamable HTTP MultiServerMCPClient scoped to the caller's token."""
     return MultiServerMCPClient({"twiggy": {
         "transport": "streamable_http",
         "timeout": AGENT_MCP_TIMEOUT_SECONDS,
@@ -41,10 +43,12 @@ def mcp_client(token):
 
 
 def tool_result(output):
+    """Extract structured_content or a bounded error message from an MCP ToolMessage."""
     if output.status == "error":
         return {"error": str(output.text)[:500] or "MCP tool failed."}
     return (output.artifact or {}).get("structured_content") or {}
 
 
 def card_result(result):
+    """Cap top-level result lists at 30 entries before streaming to the UI."""
     return {key: value[:30] if isinstance(value, list) else value for key, value in result.items()}

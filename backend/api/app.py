@@ -12,16 +12,19 @@ app = FastAPI(title="Twiggy API", lifespan=db_conn.lifespan)
 
 @app.exception_handler(DomainError)
 async def domain_error(request: Request, error: DomainError):
+    """Convert a DomainError into its JSON HTTP error response."""
     return JSONResponse(status_code=error.status_code, content=error.to_payload())
 
 
 @app.exception_handler(HTTPException)
 async def api_error(request: Request, error: HTTPException):
+    """Wrap FastAPI HTTPExceptions in the standard error envelope."""
     return JSONResponse(status_code=error.status_code, content={"error": error.detail})
 
 
 @app.get("/health")
 def health():
+    """Return API liveness status."""
     return {"status": "ok"}
 
 

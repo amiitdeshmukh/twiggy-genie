@@ -22,6 +22,7 @@ from .rules import (
 
 
 def normalize(message: str) -> str:
+    """Clean punctuation, split glued words and fuzzy-correct common food typos."""
     text = message.strip().casefold().replace("₹", " rs ").replace("'", "")
     text = re.sub(r"(\d)\.(\d)", r"\1dot\2", text)
     text = re.sub(r"[^a-z0-9\s]", " ", text)
@@ -48,6 +49,7 @@ IntentMatcher = Callable[[str], tuple[str, dict] | None]
 
 
 def _match_checkout(text: str):
+    """Detect checkout review or confirmation commands."""
     if (
         text in {"confirm", "yes confirm"}
         or re.search(r"\bplace (?:my |an )?order\b", text)
@@ -59,6 +61,7 @@ def _match_checkout(text: str):
 
 
 def _match_track(text: str):
+    """Detect order tracking requests with or without an explicit order ID."""
     if order := re.search(r"\bord(?:[a-z0-9]*\d[a-z0-9]*|[a-f]{12})\b", text):
         return "track_order", {"order_id": order[0].upper()}
     if re.search(r"\btrack\b", text):
@@ -67,6 +70,7 @@ def _match_track(text: str):
 
 
 def _match_simple_commands(text: str):
+    """Match greetings, follow-ups, quantity edits, swaps and direct dish adds."""
     if text in GREETINGS or "what can you do" in text:
         return "help", {"text": f"Hi! {HELP}"}
     if text in FOLLOWUP_YES:
@@ -84,6 +88,7 @@ def _match_simple_commands(text: str):
 
 
 def _match_coupon_or_offers(text: str):
+    """Match coupon application commands and offer-list questions."""
     if coupon := re.search(r"\b(twiggy50|freedel|firstorder)\b", text):
         return "apply_coupon", {"code": coupon[0].upper()}
     if coupon := re.fullmatch(r"apply (?:coupon )?([\w-]+)", text):
@@ -94,6 +99,7 @@ def _match_coupon_or_offers(text: str):
 
 
 def _match_account_or_menu(text: str):
+    """Match address, cart, restaurant-ID and menu lookup requests."""
     if re.search(r"\baddresses?\b", text):
         return "list_addresses", {}
     if re.search(r"\bcart\b", text):
@@ -115,6 +121,7 @@ INTENT_MATCHERS: tuple[IntentMatcher, ...] = (
 
 
 def intent(message: str) -> tuple[str, dict]:
+    """Classify a user message into an (action, args) tuple."""
     if card := CARD_MENU.fullmatch(message.strip()):
         return "get_menu", {"restaurant_id": card[2].upper(), "name": card[1]}
     text = normalize(message)
@@ -125,6 +132,7 @@ def intent(message: str) -> tuple[str, dict]:
 
 
 def food_search(text: str) -> tuple[str, dict]:
+    """Extract cuisine, city, diet, budget, allergy, rating and speed filters from text."""
     args: dict = {}
     if budget := re.search(r"\b(?:under|below|max|upto|up to|within|less than)\s*(?:rs\s*)?(\d{2,5})\b", text):
         args["budget"] = int(budget[1])

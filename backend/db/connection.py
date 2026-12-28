@@ -16,6 +16,7 @@ _last_use = 0.0
 
 
 def close_connection():
+    """Close and clear the cached PostgreSQL connection if open."""
     global _connection
     if _connection is not None:
         _connection.close()
@@ -24,6 +25,7 @@ def close_connection():
 
 @asynccontextmanager
 async def lifespan(app):
+    """Close the shared database connection cleanly on app shutdown."""
     try:
         yield
     finally:

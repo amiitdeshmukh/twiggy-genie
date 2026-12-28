@@ -24,10 +24,12 @@ def _enforce_cart_safety(user_id: str, cart_raw: dict) -> None:
 
 
 def _public_address(address: dict) -> dict:
+    """Strip internal coordinates from an address before returning it in API responses."""
     return {k: address[k] for k in ("id", "label", "line", "city", "pincode")}
 
 
 def _cart_fingerprint(cart_raw: dict) -> str:
+    """Hash cart items and coupon so a confirmation_id invalidates on any cart edit."""
     payload = json.dumps(
         {"items": sorted(cart_raw.get("items", {}).items()), "coupon": cart_raw.get("coupon")},
         sort_keys=True,
@@ -36,6 +38,7 @@ def _cart_fingerprint(cart_raw: dict) -> str:
 
 
 def _resolve_address(user_id: str, address_id: str | None) -> dict:
+    """Resolve a requested address ID or fall back to the user's first saved address."""
     addresses = auth_service.list_addresses_raw(user_id)
     if address_id:
         found = next((a for a in addresses if a["id"] == address_id), None)
@@ -48,6 +51,7 @@ def _resolve_address(user_id: str, address_id: str | None) -> dict:
 
 
 def _order_eta_mins(restaurant: dict, cart_raw: dict, address: dict | None = None) -> int:
+    """Estimate order delivery ETA from max dish prep time and address distance."""
     preps = [
         catalog_service.DISH_BY_ID[did]["prep_minutes"]
         for did in cart_raw.get("items", {})
@@ -122,6 +126,7 @@ def place_order(
     confirm_high_value: bool = False,
     require_confirmation: bool = False,
 ) -> dict:
+    """Validate confirmation_id, guardrails and high-value consent, then record the order and clear the cart."""
     if require_confirmation and not confirmation_id:
         raise BusinessRuleError(
             "confirmation_required",
@@ -205,17 +210,20 @@ def place_order(
 
 
 def _with_live_status(order: dict, now: float) -> dict:
+    """Attach the current time-derived delivery status to a stored order snapshot."""
     status, _ = _derive_timeline(order, now)
     return {**order, "status": status}
 
 
 def list_orders(user_id: str) -> dict:
+    """Return all orders for a user sorted newest-first with live status."""
     now = time()
     orders = [_with_live_status(o, now) for o in store.STATE["orders"].values() if o["user_id"] == user_id]
     return {"orders": sorted(orders, key=lambda order: order["placed_at"], reverse=True)}
 
 
 def get_order(user_id: str, order_id: str) -> dict:
+    """Fetch a single owned order with its live status or raise NotFoundError."""
     order = store.STATE["orders"].get(order_id)
     if order is None or order["user_id"] != user_id:
         raise NotFoundError("Order not found")
@@ -223,6 +231,7 @@ def get_order(user_id: str, order_id: str) -> dict:
 
 
 def _derive_timeline(order: dict, now: float) -> tuple[str, list[dict]]:
+    """Compute the order's current stage and reached timeline from elapsed seconds."""
     placed_at = order["placed_at"]
     cancelled_at = order.get("cancelled_at")
     cutoff = cancelled_at if cancelled_at is not None else now
@@ -239,6 +248,7 @@ def _derive_timeline(order: dict, now: float) -> tuple[str, list[dict]]:
 
 
 def track_order(user_id: str, order_id: str) -> dict:
+    """Return live status, remaining ETA and stage timeline for an owned order."""
     order = get_order(user_id, order_id)
     now = time()
     status, timeline = _derive_timeline(order, now)
@@ -254,6 +264,7 @@ def track_order(user_id: str, order_id: str) -> dict:
 
 
 def cancel_order(user_id: str, order_id: str) -> dict:
+    """Mark an owned order CANCELLED if it has not yet reached OUT_FOR_DELIVERY."""
     with store.LOCK:
         order = get_order(user_id, order_id)
         now = time()

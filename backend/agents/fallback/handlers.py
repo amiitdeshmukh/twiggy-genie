@@ -6,6 +6,7 @@ from .search import recommendations, search
 
 
 async def _find_restaurant(call, action: str, args: dict, history: list) -> dict | None:
+    """Resolve the target restaurant from args or prior conversation history."""
     if action == "get_menu":
         return {"id": args["restaurant_id"], "name": args.get("name")}
     if name := args.get("name"):
@@ -22,6 +23,7 @@ async def _find_restaurant(call, action: str, args: dict, history: list) -> dict
 
 
 async def handle_checkout(call, args: dict, history: list) -> str:
+    """Run two-step (and >₹2,000) confirmation before calling preview_order and place_order."""
     command = args["command"]
     previous = history[-1][1].get("command", "") if history else ""
     addresses = (await call("list_addresses"))["addresses"]
@@ -56,6 +58,7 @@ async def handle_checkout(call, args: dict, history: list) -> str:
 
 
 async def handle_set_qty(call, args: dict) -> str:
+    """Update the last cart item's quantity or ask a clarifying question if empty."""
     cart = await call("view_cart")
     if not cart.get("items"):
         return f"Which dish would you like {args['qty']} of? Your cart is empty right now."
@@ -65,6 +68,7 @@ async def handle_set_qty(call, args: dict) -> str:
 
 
 async def handle_swap(call, args: dict) -> str:
+    """Safely swap a named cart dish by adding the replacement before removing the old item."""
     cart = await call("view_cart")
     if not cart.get("items") or not cart.get("restaurant_id"):
         return f"Your cart is empty — which restaurant would you like {args['target']} from?"
@@ -93,6 +97,7 @@ async def handle_swap(call, args: dict) -> str:
 
 
 async def _run_tool(call, action: str, args: dict) -> str:
+    """Invoke a single MCP tool and turn its result or error into a friendly reply."""
     try:
         result = await call(action, **args)
     except Exception as error:
@@ -119,6 +124,7 @@ async def _run_tool(call, action: str, args: dict) -> str:
 
 
 async def handle_menu_or_add(call, action: str, args: dict, history: list) -> str:
+    """Fetch a restaurant's menu or add a named/first dish from it."""
     if action == "add" and re.fullmatch(r"d\d+", args["dish"]):
         return await _run_tool(call, "add_to_cart", {"dish_id": args["dish"].upper()})
     found = await _find_restaurant(call, action, args, history)
@@ -139,6 +145,7 @@ async def handle_menu_or_add(call, action: str, args: dict, history: list) -> st
 
 
 async def handle_search(call, action: str, args: dict, history: list) -> str:
+    """Run a restaurant or name search and return recommendations or its menu."""
     budget, people = args.get("budget"), args.get("people")
     filters = {"q": args["name"], **{k: args[k] for k in ("veg", "budget", "people") if k in args}} if action == "name" else args
     rows, lead, note = await search(call, **filters)
@@ -152,10 +159,12 @@ async def handle_search(call, action: str, args: dict, history: list) -> str:
 
 
 async def _return(text: str) -> str:
+    """Async helper returning a static text reply for the dispatch table."""
     return text
 
 
 async def reply(call, action: str, args: dict, history: list) -> str:
+    """Dispatch a parsed fallback intent to its handler and return the text reply."""
     dispatch = {
         "checkout": lambda: handle_checkout(call, args, history),
         "help": lambda: _return(args["text"]),

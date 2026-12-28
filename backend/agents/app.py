@@ -27,6 +27,7 @@ log = logging.getLogger(__name__)
 
 @app.exception_handler(DomainError)
 async def domain_error(request: Request, error: DomainError):
+    """Convert a DomainError raised by shared auth dependencies into JSON."""
     return JSONResponse(status_code=error.status_code, content={"detail": {"code": error.code, "message": error.message}})
 
 
@@ -41,6 +42,7 @@ class Chat(BaseModel):
 
 
 async def stream(chat, token, user_id: str | None = None):
+    """Run one agent turn in a background task and yield SSE events as they arrive."""
     import sys
 
     events = asyncio.Queue()
@@ -48,6 +50,7 @@ async def stream(chat, token, user_id: str | None = None):
     recorded_tools: list[dict] = []
 
     def emit(kind, **fields):
+        """Record streamed text/tools for persistence and enqueue the SSE event."""
         if kind == "text":
             reply_parts.append(fields.get("delta", ""))
         elif kind == "tool_call":
@@ -60,6 +63,7 @@ async def stream(chat, token, user_id: str | None = None):
         events.put_nowait({"type": kind, **fields})
 
     async def produce():
+        """Execute the turn inside a 60s timeout, persist chat history and emit done."""
         try:
             async with asyncio.timeout(AGENT_TURN_TIMEOUT_SECONDS):
                 await turn.run_turn(chat, token, emit, user_id=user_id)
@@ -101,6 +105,7 @@ async def stream(chat, token, user_id: str | None = None):
 
 @lru_cache
 def chat_limit(user_id):
+    """Return the per-user 20-messages/min rate-limiter bucket."""
     bucket = InMemoryRateLimiter(
         requests_per_second=CHAT_RATE_LIMIT_PER_MIN / 60,
         max_bucket_size=CHAT_RATE_LIMIT_PER_MIN,
@@ -127,6 +132,7 @@ def chat_user(request: Request):
 @app.post("/chat")
 def chat(body: Chat, auth: Annotated[HTTPAuthorizationCredentials, Depends(HTTPBearer())],
          user_id: str = Depends(chat_user)):
+    """Authenticate, rate-limit and stream a Genie chat turn over SSE."""
     if not chat_limit(user_id).acquire(blocking=False):
         raise HTTPException(429, "Too many messages. Try again shortly.")
     return StreamingResponse(stream(body, auth.credentials, user_id=user_id), media_type="text/event-stream",
@@ -135,6 +141,7 @@ def chat(body: Chat, auth: Annotated[HTTPAuthorizationCredentials, Depends(HTTPB
 
 @app.get("/health")
 def health():
+    """Report active LLM tier (openai, gemini or fallback) and any last model error."""
     mode = "openai" if os.getenv("OPENAI_API_KEY") else "gemini" if os.getenv("GEMINI_API_KEY") else "fallback"
     body = {"status": "ok", "mode": mode}
     if turn.last_gemini_error:

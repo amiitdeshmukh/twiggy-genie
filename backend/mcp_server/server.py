@@ -28,6 +28,7 @@ Limit = Annotated[int, Field(ge=1, le=50)]
 
 
 def build_auth_settings(base_url: str | None = None) -> AuthSettings:
+    """Build FastMCP OAuth 2.1 issuer, protected-resource and DCR settings."""
     issuer = (base_url or public_base_url()).rstrip("/")
     return AuthSettings(
         issuer_url=AnyHttpUrl(issuer),
@@ -61,6 +62,7 @@ def hints(title, *, read_only=False, destructive=False):
 
 
 async def api(method, path, ctx: Context, *, auth_required=True, params=None, body=None):
+    """Forward an authenticated MCP tool call to REST and convert failures into ToolErrors."""
     request = ctx.request_context.request
     authorization = request.headers.get("Authorization", "") if request is not None else ""
     scheme, _, token = authorization.partition(" ")
@@ -98,6 +100,7 @@ async def api(method, path, ctx: Context, *, auth_required=True, params=None, bo
 
 
 def project_results(data, key, fields):
+    """Trim REST catalog rows to the compact field set returned to LLMs."""
     return {**data, key: [{field: row[field] for field in fields if field in row} for row in data[key]]}
 
 

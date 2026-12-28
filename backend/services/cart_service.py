@@ -9,10 +9,12 @@ from services.pricing import build_cart_view
 
 
 def cart_view(cart: dict) -> dict:
+    """Build a priced cart response view from raw stored cart data."""
     return build_cart_view(cart, catalog_service.DISH_BY_ID, catalog_service.RESTAURANTS)
 
 
 def _save_cart(user_id: str, items: dict, coupon: str | None, *changes) -> dict:
+    """Persist updated cart items and coupon alongside any extra state changes."""
     cart = {"items": items, "coupon": coupon} if items else {}
     view = cart_view(cart)
     if cart:
@@ -22,10 +24,12 @@ def _save_cart(user_id: str, items: dict, coupon: str | None, *changes) -> dict:
 
 
 def get_cart(user_id: str) -> dict:
+    """Read and price a user's current cart."""
     return cart_view(store.STATE["carts"].get(user_id, {}))
 
 
 def add_item(user_id: str, dish_id: str, qty: int = 1, idempotency_key: str | None = None) -> dict:
+    """Add dish quantity to cart with idempotency dedupe, safety guardrails and single-restaurant enforcement."""
     with store.LOCK:
         cart = store.STATE["carts"].get(user_id, {})
         changes = []
@@ -54,6 +58,7 @@ def add_item(user_id: str, dish_id: str, qty: int = 1, idempotency_key: str | No
 
 
 def update_item(user_id: str, item_id: str, qty: int) -> dict:
+    """Update or remove an existing dish line in a user's cart."""
     with store.LOCK:
         cart = store.STATE["carts"].get(user_id, {})
         items = cart.get("items", {}).copy()
@@ -67,11 +72,13 @@ def update_item(user_id: str, item_id: str, qty: int) -> dict:
 
 
 def clear_cart(user_id: str) -> dict:
+    """Remove all items and any active coupon from a user's cart."""
     with store.LOCK:
         return _save_cart(user_id, {}, None)
 
 
 def apply_coupon(user_id: str, raw_code: str) -> dict:
+    """Validate coupon existence, one-time usage and subtotal eligibility before applying."""
     code = raw_code.strip().upper()
     rule = COUPON_RULES.get(code)
     if rule is None:

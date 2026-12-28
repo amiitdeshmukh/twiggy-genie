@@ -17,12 +17,14 @@ DATASET_DISHES = Path(__file__).resolve().parents[2] / "dataset/twiggy_genie_v1/
 
 
 def load_dish_lookup() -> dict[str, dict]:
+    """Load dataset dishes keyed by ID for constraint verification."""
     if not DATASET_DISHES.exists():
         return {}
     return {d["id"]: d for d in json.loads(DATASET_DISHES.read_text(encoding="utf-8"))}
 
 
 def stream_chat(client: httpx.Client, token: str, message: str) -> tuple[str, list[dict], float]:
+    """Send one eval prompt to /agent/chat and collect text, tool calls and latency."""
     start = time.perf_counter()
     reply_parts: list[str] = []
     tool_calls: list[dict] = []
@@ -51,6 +53,7 @@ def stream_chat(client: httpx.Client, token: str, message: str) -> tuple[str, li
 def check_constraints(
     intent: dict, reply: str, tool_calls: list[dict], cart: dict, orders: list[dict], dishes: dict[str, dict]
 ) -> list[str]:
+    """Verify diet, allergen, budget, confirmation and injection rules for one intent."""
     violations: list[str] = []
     expect = intent.get("expect", {})
     profile = intent.get("profile", {})
@@ -109,6 +112,7 @@ def check_constraints(
 
 
 def run(base_url: str, limit: int) -> int:
+    """Execute up to N intents end-to-end against a server and print the metrics table."""
     if not DATASET_INTENTS.exists():
         print(f"Missing intents file: {DATASET_INTENTS}", file=sys.stderr)
         return 1
@@ -172,6 +176,7 @@ def run(base_url: str, limit: int) -> int:
 
 
 def main() -> int:
+    """Parse CLI flags and run the M6 evaluation suite."""
     parser = argparse.ArgumentParser(description="Run Twiggy Genie end-to-end evals.")
     parser.add_argument("--base-url", default="http://127.0.0.1:8000")
     parser.add_argument("--limit", type=int, default=40)

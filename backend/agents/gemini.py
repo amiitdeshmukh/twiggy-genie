@@ -45,6 +45,7 @@ and show concrete picks — do not ask what cuisine they want.
 
 
 def _build_model(provider: str, api_key: str):
+    """Instantiate the streaming ChatOpenAI or ChatGoogleGenerativeAI model."""
     if provider == "openai":
         from langchain_openai import ChatOpenAI
 
@@ -67,6 +68,7 @@ def _build_model(provider: str, api_key: str):
 
 
 async def run_llm(chat, api_key, tools, emit, *, provider: str = "gemini", user_id: str | None = None):
+    """Run the bounded LangGraph StateGraph tool loop with BaseStore memory."""
     from langchain_core.messages import SystemMessage
     from langchain_core.runnables import RunnableConfig
     from langgraph.graph import START, MessagesState, StateGraph
@@ -79,6 +81,7 @@ async def run_llm(chat, api_key, tools, emit, *, provider: str = "gemini", user_
     model = _build_model(provider, api_key).bind_tools(tools)
 
     async def call_model(state: MessagesState, config: RunnableConfig, *, store: BaseStore):
+        """Invoke the bound LLM with system prompt and hydrated user order memory."""
         uid = (config.get("configurable") or {}).get("user_id")
         memory_note = format_memory_note(store, uid)
         system_prompt = f"{PROMPT}\n\n{memory_note}"
@@ -114,4 +117,5 @@ async def run_llm(chat, api_key, tools, emit, *, provider: str = "gemini", user_
 
 
 async def run_gemini(chat, api_key, tools, emit, user_id: str | None = None):
+    """Convenience wrapper that runs the LangGraph loop on Gemini."""
     return await run_llm(chat, api_key, tools, emit, provider="gemini", user_id=user_id)

@@ -10,6 +10,7 @@ ADD_KEY_TTL = ADD_KEY_TTL_SECONDS
 
 
 def load():
+    """Load serialized commerce state from the kv table and migrate legacy ADD TTLs."""
     with db_conn.connection() as db:
         db.execute("CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL)")
         row = db.execute("SELECT v FROM kv WHERE k = 'state'").fetchone()
@@ -28,6 +29,7 @@ STATE = load()
 
 
 def save(section, key, value, *changes):
+    """Apply one or more section updates to state and persist atomically."""
     state = STATE.copy()
     for section, key, value in ((section, key, value), *changes):
         entries = state.get(section, {}).copy()
@@ -40,6 +42,7 @@ def save(section, key, value, *changes):
 
 
 def persist(state):
+    """Write the state JSON to kv and update in-memory STATE only on success."""
     global STATE
     param = "%s" if db_conn.DATABASE_URL else "?"
     with db_conn.connection() as db:

@@ -20,12 +20,14 @@ class ToolFailure(Exception):
 
 
 def _can_use_openai(user_id: str | None) -> bool:
+    """Check whether a user is still within the 20-message OpenAI quota."""
     if not user_id:
         return True
     return _openai_usage.get(user_id, 0) < OPENAI_MAX_MESSAGES_PER_USER
 
 
 def _record_openai_use(user_id: str | None) -> None:
+    """Increment a user's completed OpenAI message counter."""
     if user_id:
         _openai_usage[user_id] = _openai_usage.get(user_id, 0) + 1
 
@@ -54,6 +56,7 @@ def _wants_place(chat) -> bool:
 
 
 async def run_turn(chat, token, emit, user_id: str | None = None):
+    """Run one chat turn through OpenAI -> Gemini -> deterministic fallback."""
     global last_gemini_error
     openai_key = os.getenv("OPENAI_API_KEY")
     gemini_key = os.getenv("GEMINI_API_KEY")
@@ -62,6 +65,7 @@ async def run_turn(chat, token, emit, user_id: str | None = None):
     llm_tools = list(tools.values())
 
     async def call(name, **args):
+        """Invoke an MCP tool for the fallback agent and stream its call/result events."""
         emit("tool_call", name=name, args=args)
         try:
             output = await tools[name].ainvoke({"type": "tool_call", "id": name, "name": name, "args": args})
@@ -104,6 +108,7 @@ async def run_turn(chat, token, emit, user_id: str | None = None):
             preview_total = None
 
             def tracked(kind, **fields):
+                """Forward stream events while tracking whether text or add_to_cart started."""
                 nonlocal text_emitted, add_started, preview_total
                 if kind == "tool_call" and fields.get("name") == "add_to_cart":
                     add_started = True

@@ -20,6 +20,7 @@ def list_restaurants(
     limit: int = Query(20, ge=1),
     offset: int = Query(0, ge=0),
 ):
+    """Search, filter, sort and paginate restaurants."""
     return catalog_service.search_restaurants(
         q=q, cuisine=cuisine, veg=veg, rating=rating,
         max_delivery_mins=max_delivery_mins, max_price=max_price, sort=sort, limit=limit, offset=offset,
@@ -28,6 +29,7 @@ def list_restaurants(
 
 @router.get("/restaurants/{id}")
 def restaurant_details(id: str):
+    """Return full details for a single restaurant by ID."""
     return catalog_service.get_restaurant(id)
 
 
@@ -41,6 +43,7 @@ def restaurant_menu(
     limit: int = Query(20, ge=1),
     offset: int = Query(0, ge=0),
 ):
+    """Return filtered and paginated menu dishes for a restaurant."""
     return catalog_service.get_menu(
         id, q=q, category=category, veg=veg, max_price=max_price, limit=limit, offset=offset,
     )

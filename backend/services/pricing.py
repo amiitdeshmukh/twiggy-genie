@@ -26,6 +26,7 @@ def evaluate_coupon(code: str | None, subtotal_paise: int) -> tuple[str | None, 
 
 
 def build_cart_view(cart: dict, dishes_by_id: dict, restaurants: dict) -> dict:
+    """Calculate item line totals, coupon discount, delivery fee, GST and grand total in paise."""
     restaurant_id = None
     items = []
     subtotal = 0

@@ -10,6 +10,7 @@ def render_consent_page(
     error: str = "",
     email: str = "",
 ) -> str:
+    """Render the escaped HTML login and Approve/Cancel screen for OAuth connectors."""
     safe_client = escape(client_name or "An AI assistant")
     safe_req = escape(req_id)
     safe_csrf = escape(csrf_token)

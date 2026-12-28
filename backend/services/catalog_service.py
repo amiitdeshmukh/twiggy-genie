@@ -22,6 +22,7 @@ def search_restaurants(
     limit: int = 20,
     offset: int = 0,
 ) -> dict:
+    """Filter, sort and paginate restaurants by query, cuisine, diet, rating, ETA and max price."""
     q, cuisine = q.strip().casefold(), cuisine.strip().casefold()
     affordable = (
         {d["restaurant_id"] for d in DISHES if d.get("price", 0) <= max_price}
@@ -41,6 +42,7 @@ def search_restaurants(
 
 
 def get_restaurant(restaurant_id: str) -> dict:
+    """Look up a restaurant by ID or raise NotFoundError."""
     restaurant = RESTAURANTS.get(restaurant_id)
     if restaurant is None:
         raise NotFoundError("Restaurant not found")
@@ -57,6 +59,7 @@ def get_menu(
     limit: int = 20,
     offset: int = 0,
 ) -> dict:
+    """Filter and paginate a restaurant's dishes by name, category, veg and max price."""
     get_restaurant(restaurant_id)
     q, category = q.strip().casefold(), category.strip().casefold()
     matches = [

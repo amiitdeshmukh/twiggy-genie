@@ -15,12 +15,14 @@ from services.guardrails import normalize_allergens
 
 
 def hash_password(password: str) -> str:
+    """Hash a plaintext password with a random salt using scrypt."""
     salt = secrets.token_hex(16)
     derived = hashlib.scrypt(password.encode(), salt=salt.encode(), n=16384, r=8, p=1).hex()
     return f"scrypt${salt}${derived}"
 
 
 def verify_password(password: str, stored: str) -> bool:
+    """Verify a plaintext password against a stored scrypt hash in constant time."""
     if stored.startswith("scrypt$"):
         _, salt, expected = stored.split("$", 2)
         derived = hashlib.scrypt(password.encode(), salt=salt.encode(), n=16384, r=8, p=1).hex()
@@ -34,10 +36,12 @@ def all_users() -> dict[str, dict]:
 
 
 def get_user(user_id: str) -> dict | None:
+    """Look up a user record from persisted signups or seeded test accounts."""
     return store.STATE.get("users", {}).get(user_id) or USERS.get(user_id)
 
 
 def resolve_user(authorization_header: str) -> str:
+    """Validate a Bearer Authorization header and return the owning user ID."""
     scheme, _, token = authorization_header.partition(" ")
     key = sha256(token.strip().encode()).hexdigest()
     session = store.STATE["tokens"].get(key) if scheme.casefold() == "bearer" else None
@@ -48,6 +52,7 @@ def resolve_user(authorization_header: str) -> str:
 
 @lru_cache
 def login_limit(account: str) -> InMemoryRateLimiter:
+    """Return the per-account in-memory rate-limiter bucket."""
     bucket = InMemoryRateLimiter(
         requests_per_second=LOGIN_RATE_LIMIT_PER_MIN / 60,
         max_bucket_size=LOGIN_RATE_LIMIT_PER_MIN,
@@ -57,6 +62,7 @@ def login_limit(account: str) -> InMemoryRateLimiter:
 
 
 def issue_session(user_id: str) -> str:
+    """Mint a 24-hour Bearer token, store its SHA-256 digest and prune old sessions."""
     token = secrets.token_hex(32)
     with store.LOCK:
         now = time()
@@ -87,6 +93,7 @@ def signup(
     allergens: list[str] | None = None,
     budget: int | None = None,
 ) -> dict:
+    """Create a new user with hashed password, Home address and dietary profile."""
     normalized = email.strip().casefold()
     if "@" not in normalized or "." not in normalized.split("@", 1)[-1]:
         raise BusinessRuleError("invalid_email", "Enter a valid email address")
@@ -174,6 +181,7 @@ def create_eval_user(*, diet: str = "nonveg", allergens: list[str] | None = None
 
 
 def revoke_session(authorization_header: str) -> None:
+    """Delete the caller's hashed session token from storage."""
     scheme, _, token = authorization_header.partition(" ")
     if scheme.casefold() != "bearer" or not token.strip():
         raise UnauthorizedError("Valid Bearer token required")
@@ -187,6 +195,7 @@ def revoke_session(authorization_header: str) -> None:
 
 
 def get_profile(user_id: str) -> dict:
+    """Return a user's dietary, allergen, city and budget profile."""
     user = get_user(user_id)
     if not user:
         return {"diet": "nonveg", "allergens": [], "city": "Bengaluru", "budget": None}
@@ -198,6 +207,7 @@ def get_profile(user_id: str) -> dict:
 
 
 def update_profile(user_id: str, *, diet: str | None = None, allergens: list[str] | None = None, budget: int | None = None) -> dict:
+    """Persist updated diet, allergen or budget preferences for a user."""
     with store.LOCK:
         user = get_user(user_id)
         if not user:
@@ -216,6 +226,7 @@ def update_profile(user_id: str, *, diet: str | None = None, allergens: list[str
 
 
 def login(email: str, password: str) -> dict:
+    """Check rate limit and credentials, then return a new session token and user info."""
     normalized = email.strip().casefold()
     users = all_users()
     account = normalized if any(user["email"] == normalized for user in users.values()) else "unknown"
@@ -232,6 +243,7 @@ def login(email: str, password: str) -> dict:
 
 
 def list_addresses(user_id: str) -> list[dict]:
+    """Return a user's saved addresses with public fields only."""
     user = get_user(user_id)
     if not user:
         return []
@@ -239,5 +251,6 @@ def list_addresses(user_id: str) -> list[dict]:
 
 
 def list_addresses_raw(user_id: str) -> list[dict]:
+    """Return a user's saved addresses including internal lat/lng coordinates."""
     user = get_user(user_id)
     return user["addresses"] if user else []

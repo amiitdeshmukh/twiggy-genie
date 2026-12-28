@@ -14,6 +14,7 @@ MEMORY_STORE = InMemoryStore()
 
 
 def _format_order_line(order: dict) -> str:
+    """Format one past order with IST weekday, date, items, restaurant and total."""
     dt = datetime.fromtimestamp(order.get("placed_at", 0), tz=IST)
     date_str = dt.strftime("%a %d %b %Y, %I:%M %p IST")
     items = ", ".join(f"{i['qty']}x {i['name']}" for i in order.get("items", []))
@@ -46,6 +47,7 @@ def sync_user_preferences(user_id: str | None) -> str:
 
 
 def format_memory_note(store, user_id: str | None) -> str:
+    """Build the system-prompt memory block from LangGraph BaseStore."""
     today = datetime.now(tz=IST).strftime("%A, %d %b %Y (%I:%M %p IST)")
     if not user_id:
         return f"Current date/time: {today}."

@@ -9,6 +9,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 
 def create_app():
+    """Assemble and wire the combined FastAPI app for /api, /agent, /mcp and OAuth."""
     port = int(os.getenv("PORT", "8000"))
     os.environ.setdefault("TWIGGY_API_URL", f"http://127.0.0.1:{port}/api")
     os.environ.setdefault("TWIGGY_MCP_URL", f"http://127.0.0.1:{port}/mcp")
@@ -33,6 +34,7 @@ def create_app():
 
     @asynccontextmanager
     async def lifespan(app):
+        """Start and stop DB, MCP session manager and shared loopback HTTP pool."""
         async with (
             api.router.lifespan_context(api),
             mcp_app.router.lifespan_context(mcp_app),
@@ -46,6 +48,7 @@ def create_app():
 
     @app.get("/")
     def index():
+        """Return service discovery links for health, MCP and agent endpoints."""
         return {"service": "twiggy-backend", "api": "/api/health", "mcp": "/mcp", "agent": "/agent/health"}
 
     @app.get("/.well-known/oauth-protected-resource")
@@ -60,6 +63,7 @@ def create_app():
 
     @app.get("/oauth/consent", response_class=HTMLResponse)
     def consent_form(req: str = Query("")):
+        """Render the OAuth 2.1 login and approval screen for a pending request."""
         pending = oauth_provider.get_pending_consent(req)
         if not pending:
             return HTMLResponse(
@@ -81,6 +85,7 @@ def create_app():
         email: str = Form(""),
         password: str = Form(""),
     ):
+        """Process OAuth consent approval or denial and redirect back to the client."""
         redirect_url, error = oauth_provider.complete_consent(
             req_id=req, csrf=csrf, decision=decision, email=email, password=password,
         )

@@ -10,6 +10,7 @@ RELAXATION_STEPS: tuple[tuple[str, str | None, str], ...] = (
 
 
 async def _rows(call, filters: dict) -> list[dict]:
+    """Call search_restaurants via MCP and return its restaurant list."""
     return (await call("search_restaurants", **filters))["restaurants"]
 
 
@@ -76,7 +77,9 @@ async def _budget(call, rows: list[dict], budget: int | None, filters: dict) -> 
 
 
 def recommendations(rows: list[dict], lead: str, note: str = "", budget=None, people=None) -> str:
+    """Format the top two restaurant picks and any budget/people notes as prose."""
     def describe(row: dict) -> str:
+        """Format one restaurant's rating, ETA, price band and cheapest dish."""
         text = f"{row['name']} ({row['rating']}★, {row['delivery_mins']} min, {'₹' * row['price_band']}"
         if dish := row.get("_dish"):
             text += f", {dish['name']} ₹{dish['price']:,.0f}"

@@ -12,6 +12,7 @@ _INITIALIZED_TARGET: str | None = None
 
 
 def _ensure_table(db) -> None:
+    """Create the indexed chat_messages table once per database target."""
     global _INITIALIZED_TARGET
     target = db_conn.DATABASE_URL or db_conn.DB_PATH or ""
     if _INITIALIZED_TARGET == target:
@@ -39,10 +40,12 @@ def _ensure_table(db) -> None:
 
 
 def _param() -> str:
+    """Return the SQL placeholder syntax for Postgres (%s) or SQLite (?)."""
     return "%s" if db_conn.DATABASE_URL else "?"
 
 
 def save_turn(user_id: str, *, message: str, label: str, reply: str, tools: list[dict], created_at: float | None = None) -> None:
+    """Persist a completed chat turn and prune messages older than 30 days."""
     now = created_at if created_at is not None else time()
     cutoff = now - RETENTION_SECONDS
     p = _param()
@@ -61,6 +64,7 @@ def save_turn(user_id: str, *, message: str, label: str, reply: str, tools: list
 
 
 def list_turns(user_id: str, limit: int = 50) -> list[dict]:
+    """Fetch a user's recent chat turns within the 30-day retention window."""
     cutoff = time() - RETENTION_SECONDS
     p = _param()
     with db_conn.connection() as db:
@@ -83,6 +87,7 @@ def list_turns(user_id: str, limit: int = 50) -> list[dict]:
 
 
 def clear_turns(user_id: str) -> None:
+    """Delete all saved chat turns for a single user."""
     p = _param()
     with db_conn.connection() as db:
         _ensure_table(db)

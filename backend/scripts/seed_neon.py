@@ -10,6 +10,7 @@ from db.data import read_dataset
 
 
 def seed(directory):
+    """Validate and upsert all 120 restaurants and 3,000 dishes into Neon JSONB tables."""
     restaurants, dishes = read_dataset(directory)
     restaurant_ids = {row["id"] for row in restaurants}
     dish_ids = {row["id"] for row in dishes}

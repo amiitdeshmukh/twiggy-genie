@@ -8,6 +8,7 @@ from services import auth_service, cart_service, catalog_service
 
 
 def create_group(host_user_id: str, restaurant_id: str) -> dict:
+    """Open a new shareable group order for an open restaurant."""
     restaurant = catalog_service.get_restaurant(restaurant_id)
     if not restaurant["is_open"]:
         raise BusinessRuleError("restaurant_closed", "Restaurant is closed")
@@ -29,6 +30,7 @@ def create_group(host_user_id: str, restaurant_id: str) -> dict:
 
 
 def get_group(code: str) -> dict:
+    """Return group order details, running total and the restaurant's menu."""
     record = store.STATE.get("group_orders", {}).get(code.upper())
     if not record:
         raise NotFoundError("Group order not found")
@@ -38,6 +40,7 @@ def get_group(code: str) -> dict:
 
 
 def add_guest_item(code: str, guest: str, dish_id: str, qty: int = 1) -> dict:
+    """Append or increment a guest's dish pick on an open group order."""
     guest_name = guest.strip()[:40]
     if not guest_name:
         raise BusinessRuleError("invalid_guest", "Enter your name first")
@@ -71,6 +74,7 @@ def add_guest_item(code: str, guest: str, dish_id: str, qty: int = 1) -> dict:
 
 
 def merge_into_host_cart(code: str, user_id: str) -> dict:
+    """Transfer all group picks into the host's cart through cart_service and lock the group."""
     key = code.upper()
     record = store.STATE.get("group_orders", {}).get(key)
     if not record:
